@@ -23,6 +23,10 @@ public final class Prefs {
         return out;
     }
     public void myLanguages(java.util.List<String> v) { p.edit().putString("myLangs", android.text.TextUtils.join(",", v)).apply(); }
+    /** Your words / fixes, one per line (see {@link Vocabulary}). */
+    public String dictionary() { return p.getString("dictionary", ""); }
+    public void dictionary(String v) { p.edit().putString("dictionary", v).apply(); }
+
     public boolean limitToMyLanguages() { return p.getBoolean("limitLangs", true); }
     public void limitToMyLanguages(boolean v) { p.edit().putBoolean("limitLangs", v).apply(); }
 

@@ -120,6 +120,8 @@ public final class Groq {
             field(out, boundary, "response_format", "verbose_json");
             field(out, boundary, "temperature", "0");
             if (!"auto".equals(lang)) field(out, boundary, "language", lang);
+            String prompt = Vocabulary.whisperPrompt(prefs);
+            if (!prompt.isEmpty()) field(out, boundary, "prompt", prompt);
             out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n"
                     + "Content-Type: audio/wav\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             try (InputStream in = new FileInputStream(wav)) {

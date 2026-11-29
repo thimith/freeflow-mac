@@ -96,6 +96,15 @@ public class MainActivity extends Activity {
         myLangChips = hrow();
         voice.addView(scroll(myLangChips));
         buildMyLangs();
+        voice.addView(label("My words"));
+        EditText dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
+        dict.setSingleLine(false);
+        dict.setMinLines(3);
+        dict.setGravity(Gravity.TOP | Gravity.START);
+        dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        dict.addTextChangedListener(new Watcher(prefs::dictionary));
+        voice.addView(dict);
+        voice.addView(note("One per line. Names and places you add are spelled your way. If it still gets one wrong, add a fix like “in Vigado -> Envigado”."));
         voice.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 

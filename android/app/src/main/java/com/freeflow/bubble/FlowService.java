@@ -89,6 +89,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                 target = new TextTarget(src);
                 focusGraceUntil = android.os.SystemClock.uptimeMillis() + 1500;
                 h.removeCallbacks(refreshTask);
+                h.removeCallbacks(hideCheck);
                 setShown(true);
                 h.postDelayed(refreshTask, 1550);   // re-check once the keyboard has had time to open
                 return;
@@ -129,9 +130,24 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || keyboardVisible());
         if (f != null && !f.isPassword()) target = new TextTarget(f);
-        setShown(show);
-        if (!show) closePopup();
+        if (show) {
+            h.removeCallbacks(hideCheck);   // a hide was pending (e.g. the box blinked out while sending): cancel it
+            setShown(true);
+        } else if (shown) {
+            // Apps briefly drop focus when you send a message (the box clears and refocuses).
+            // Only hide if it's still gone a moment later, so the bubble doesn't blink out and slide back in.
+            h.removeCallbacks(hideCheck);
+            h.postDelayed(hideCheck, 450);
+        }
     }
+
+    private final Runnable hideCheck = () -> {
+        if (recording || busy) return;
+        AccessibilityNodeInfo f = focusedEditable();
+        boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
+        boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || keyboardVisible());
+        if (!show) { setShown(false); closePopup(); }
+    };
 
     private AccessibilityNodeInfo focusedEditable() {
         try {
@@ -277,6 +293,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         hideCancel();
         closePopup();
         hideUndo();
+        h.removeCallbacks(hideCheck);
         // no animation here: the bubble is being torn down or rebuilt
         if (slideAnim != null) slideAnim.cancel();
         try { if (bubble != null && bubble.getParent() != null) wm.removeView(bubble); } catch (Exception ignored) { }

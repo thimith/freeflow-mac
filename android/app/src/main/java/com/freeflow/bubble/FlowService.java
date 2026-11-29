@@ -245,13 +245,21 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     }
 
     private android.animation.ValueAnimator slideAnim;
+    /** The bubble view currently added to the window manager (null = none). */
+    private View attachedView;
 
     /** Slides in from (and back out to) the screen edge the bubble sits on. */
     private void setShown(boolean show) {
         try {
-            if (show && !shown) {
+            // (also self-heals if the bubble window got lost while we thought it was shown)
+            if (show && (!shown || attachedView != bubble)) {
                 if (slideAnim != null) slideAnim.cancel();
-                if (bubble.getParent() == null) wm.addView(bubble, lp);
+                // track attachment ourselves: after removeView the view still reports a parent for a moment
+                if (attachedView != bubble) {
+                    if (attachedView != null) { try { wm.removeViewImmediate(attachedView); } catch (Exception ignored) { } }
+                    wm.addView(bubble, lp);
+                    attachedView = bubble;
+                }
                 shown = true;
                 slide(true);
             } else if (!show && shown) {
@@ -282,7 +290,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
             @Override public void onAnimationEnd(android.animation.Animator a) {
                 if (in || cancelled || (shown && v == bubble)) return;
-                try { if (v.getParent() != null) wm.removeView(v); } catch (Exception ignored) { }
+                if (attachedView == v) {
+                    try { wm.removeViewImmediate(v); } catch (Exception ignored) { }
+                    attachedView = null;
+                }
                 v.setTranslationX(0);
             }
         });
@@ -296,7 +307,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         h.removeCallbacks(hideCheck);
         // no animation here: the bubble is being torn down or rebuilt
         if (slideAnim != null) slideAnim.cancel();
-        try { if (bubble != null && bubble.getParent() != null) wm.removeView(bubble); } catch (Exception ignored) { }
+        if (attachedView != null) { try { wm.removeViewImmediate(attachedView); } catch (Exception ignored) { } attachedView = null; }
+        if (bubble != null) bubble.setTranslationX(0);
         shown = false;
     }
 

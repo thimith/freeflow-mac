@@ -81,9 +81,25 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        int type = e.getEventType();
+        if (type == AccessibilityEvent.TYPE_VIEW_FOCUSED || type == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            // you just tapped into something: if it's a text box, show the bubble now — don't wait for the keyboard
+            AccessibilityNodeInfo src = e.getSource();
+            if (src != null && src.isEditable() && !src.isPassword() && !recording && !busy) {
+                target = new TextTarget(src);
+                focusGraceUntil = android.os.SystemClock.uptimeMillis() + 1500;
+                h.removeCallbacks(refreshTask);
+                setShown(true);
+                h.postDelayed(refreshTask, 1550);   // re-check once the keyboard has had time to open
+                return;
+            }
+        }
         h.removeCallbacks(refreshTask);
-        h.postDelayed(refreshTask, 200);
+        h.postDelayed(refreshTask, 60);
     }
+
+    /** Right after you tap a text box we show the bubble before the keyboard is up; don't hide it again meanwhile. */
+    private long focusGraceUntil;
 
     @Override public void onInterrupt() { }
 
@@ -110,7 +126,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     private void refresh() {
         if (recording || busy) return;   // never yank the bubble away mid-dictation
         AccessibilityNodeInfo f = focusedEditable();
-        boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || keyboardVisible());
+        boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
+        boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || keyboardVisible());
         if (f != null && !f.isPassword()) target = new TextTarget(f);
         setShown(show);
         if (!show) closePopup();
@@ -211,18 +228,59 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         lp.y = prefs.bubbleY((int) (screen().heightPixels * 0.28f));
     }
 
+    private android.animation.ValueAnimator slideAnim;
+
+    /** Slides in from (and back out to) the screen edge the bubble sits on. */
     private void setShown(boolean show) {
         try {
-            if (show && !shown) { wm.addView(bubble, lp); shown = true; }
-            else if (!show && shown) { wm.removeView(bubble); shown = false; }
+            if (show && !shown) {
+                if (slideAnim != null) slideAnim.cancel();
+                if (bubble.getParent() == null) wm.addView(bubble, lp);
+                shown = true;
+                slide(true);
+            } else if (!show && shown) {
+                shown = false;
+                closePopup();
+                slide(false);
+            }
         } catch (Exception ignored) { }
+    }
+
+    private float offEdge() {
+        float w = bubble.getWidth() > 0 ? bubble.getWidth() : dp(56);
+        return (prefs.bubbleLeft() ? -1 : 1) * (w + dp(8));
+    }
+
+    private void slide(boolean in) {
+        if (slideAnim != null) slideAnim.cancel();
+        final View v = bubble;   // reload() may swap in a new bubble while this one slides out
+        float from = in ? (bubble.getTranslationX() != 0 ? bubble.getTranslationX() : offEdge()) : bubble.getTranslationX();
+        float to = in ? 0 : offEdge();
+        bubble.setTranslationX(from);
+        slideAnim = android.animation.ValueAnimator.ofFloat(from, to);
+        slideAnim.setDuration(in ? 200 : 160);
+        slideAnim.setInterpolator(in ? new android.view.animation.DecelerateInterpolator(2f) : new android.view.animation.AccelerateInterpolator(1.5f));
+        slideAnim.addUpdateListener(a -> v.setTranslationX((float) a.getAnimatedValue()));
+        slideAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            boolean cancelled;
+            @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
+            @Override public void onAnimationEnd(android.animation.Animator a) {
+                if (in || cancelled || (shown && v == bubble)) return;
+                try { if (v.getParent() != null) wm.removeView(v); } catch (Exception ignored) { }
+                v.setTranslationX(0);
+            }
+        });
+        slideAnim.start();
     }
 
     private void removeAll() {
         hideCancel();
         closePopup();
         hideUndo();
-        setShown(false);
+        // no animation here: the bubble is being torn down or rebuilt
+        if (slideAnim != null) slideAnim.cancel();
+        try { if (bubble != null && bubble.getParent() != null) wm.removeView(bubble); } catch (Exception ignored) { }
+        shown = false;
     }
 
     /** Tap / hold / drag handling shared by both buttons. Drag moves the bubble; release snaps it to the nearest edge. */

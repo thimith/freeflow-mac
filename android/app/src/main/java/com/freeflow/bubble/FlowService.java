@@ -73,6 +73,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     protected void onServiceConnected() {
         instance = this;
         prefs = new Prefs(this);
+        Diag.init(this);
+        Diag.log("service started");
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         Mic.setListener(this);
         buildBubble();
@@ -81,10 +83,17 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        // never let a bug here crash the service (Android would quietly switch the bubble off)
+        try { handleEvent(e); } catch (Throwable t) { Diag.error("event", t); }
+    }
+
+    private void handleEvent(AccessibilityEvent e) {
         int type = e.getEventType();
         if (type == AccessibilityEvent.TYPE_VIEW_FOCUSED || type == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             // you just tapped into something: if it's a text box, show the bubble now — don't wait for the keyboard
             AccessibilityNodeInfo src = e.getSource();
+            if (src != null) Diag.log((type == AccessibilityEvent.TYPE_VIEW_FOCUSED ? "focus " : "tap ") + e.getPackageName()
+                    + " " + src.getClassName() + (src.isEditable() ? " [text box]" : "") + (recording ? " rec" : "") + (busy ? " busy" : ""));
             if (src != null && src.isEditable() && !src.isPassword() && !recording && !busy) {
                 target = new TextTarget(src);
                 focusGraceUntil = android.os.SystemClock.uptimeMillis() + 1500;
@@ -122,13 +131,17 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         s.refresh();
     }
 
-    private final Runnable refreshTask = this::refresh;
+    private final Runnable refreshTask = () -> { try { refresh(); } catch (Throwable t) { Diag.error("refresh", t); } };
 
     private void refresh() {
-        if (recording || busy) return;   // never yank the bubble away mid-dictation
+        if (recording || busy) { Diag.log("check skipped: " + (recording ? "recording" : "busy")); return; }   // never yank the bubble away mid-dictation
         AccessibilityNodeInfo f = focusedEditable();
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
-        boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || keyboardVisible());
+        boolean kbd = keyboardVisible();
+        boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || kbd);
+        Diag.log("check: box=" + (f == null ? "none" : f.getPackageName() + "/" + f.getClassName()) + " keyboard=" + (kbd ? "up" : "down")
+                + (waitingForKeyboard ? " (waiting for keyboard)" : "") + " → " + (show ? "show" : "hide")
+                + " [on screen=" + (shown && attachedView == bubble) + "]");
         if (f != null && !f.isPassword()) target = new TextTarget(f);
         if (show) {
             h.removeCallbacks(hideCheck);   // a hide was pending (e.g. the box blinked out while sending): cancel it
@@ -141,13 +154,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         }
     }
 
-    private final Runnable hideCheck = () -> {
+    private final Runnable hideCheck = () -> { try { hideCheckNow(); } catch (Throwable t) { Diag.error("hide", t); } };
+
+    private void hideCheckNow() {
         if (recording || busy) return;
         AccessibilityNodeInfo f = focusedEditable();
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || keyboardVisible());
+        Diag.log("hide check → " + (show ? "keep" : "hide"));
         if (!show) { setShown(false); closePopup(); }
-    };
+    }
 
     private AccessibilityNodeInfo focusedEditable() {
         try {
@@ -259,6 +275,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                     if (attachedView != null) { try { wm.removeViewImmediate(attachedView); } catch (Exception ignored) { } }
                     wm.addView(bubble, lp);
                     attachedView = bubble;
+                    Diag.log("bubble added to screen");
                 }
                 shown = true;
                 slide(true);
@@ -267,7 +284,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                 closePopup();
                 slide(false);
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ex) { Diag.error("show/hide", ex); }
     }
 
     private float offEdge() {

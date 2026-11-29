@@ -151,6 +151,33 @@ public class MainActivity extends Activity {
         tryIt.setGravity(Gravity.TOP | Gravity.START);
         tryCard.addView(tryIt);
 
+        // ── diagnostics
+        LinearLayout dg = card(root, "🩺", "Diagnostics", "If the bubble misbehaves: reproduce it, then copy this and send it over");
+        TextView log = note("");
+        log.setTypeface(Typeface.MONOSPACE);
+        log.setTextSize(11);
+        log.setTextIsSelectable(true);
+        Runnable load = () -> {
+            String d = Diag.read(this);
+            String[] ls = d.isEmpty() ? new String[0] : d.split("\n");
+            int from = Math.max(0, ls.length - 25);
+            StringBuilder sb = new StringBuilder();
+            for (int i = from; i < ls.length; i++) sb.append(ls[i]).append('\n');
+            log.setText(ls.length == 0 ? "Nothing yet." : sb.toString().trim());
+        };
+        load.run();
+        dg.addView(log);
+        LinearLayout dgb = hrow();
+        dgb.setPadding(0, dp(8), 0, 0);
+        dgb.addView(pill("Copy", true, v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("FreeFlow diagnostics", "FreeFlow Bubble v" + versionName() + "\n" + Diag.read(this)));
+            toast("Copied — paste it to Claude");
+        }));
+        dgb.addView(pill("Refresh", false, v -> load.run()));
+        dgb.addView(pill("Clear", false, v -> { Diag.clear(this); load.run(); }));
+        dg.addView(scroll(dgb));
+
         TextView ver = note("FreeFlow Bubble v" + versionName());
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(20), 0, 0);

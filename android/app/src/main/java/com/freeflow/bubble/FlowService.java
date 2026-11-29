@@ -535,8 +535,11 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                 String raw = Groq.transcribe(prefs, wav);
                 if (my != job) return;
                 if (raw.isEmpty()) { h.post(() -> { if (my != job) return; busy = false; hideCancel(); error("No speech detected"); }); return; }
-                final String out = Vocabulary.apply(prefs, m == Mode.EDIT ? Groq.voiceEdit(prefs, raw, source)
-                        : prefs.aiCleanup() ? Groq.cleanup(prefs, Vocabulary.apply(prefs, raw)) : Vocabulary.apply(prefs, raw));
+                final String snip = m == Mode.EDIT ? null : Snippets.exact(prefs, raw);
+                final String out = snip != null ? snip
+                        : m == Mode.EDIT ? Vocabulary.apply(prefs, Groq.voiceEdit(prefs, raw, source))
+                        : Snippets.inline(prefs, Vocabulary.apply(prefs,
+                                prefs.aiCleanup() ? Groq.cleanup(prefs, Vocabulary.apply(prefs, raw)) : Vocabulary.apply(prefs, raw)));
                 h.post(() -> {
                     if (my != job) return;   // cancelled with ✕
                     busy = false;

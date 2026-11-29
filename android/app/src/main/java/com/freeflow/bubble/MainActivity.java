@@ -104,6 +104,16 @@ public class MainActivity extends Activity {
         voice.addView(dict);
         voice.addView(note("One per line. Names and places you add are spelled your way. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — "
                 + "or select the wrong word in any text box and choose “Add to FreeFlow words” from the menu."));
+        voice.addView(label("Code words"));
+        EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
+        snip.setSingleLine(false);
+        snip.setMinLines(3);
+        snip.setGravity(Gravity.TOP | Gravity.START);
+        snip.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        snip.addTextChangedListener(new Watcher(prefs::snippets));
+        voice.addView(snip);
+        voice.addView(note("Say the phrase, get your text — on its own or mid-sentence (“send it to my email”). One per line: phrase => text. "
+                + "Several ways to say it: separate with |. Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values."));
         voice.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 

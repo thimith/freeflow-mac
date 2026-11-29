@@ -30,6 +30,10 @@ public final class Prefs {
     public String dictionary() { return p.getString("dictionary", ""); }
     public void dictionary(String v) { p.edit().putString("dictionary", v).apply(); }
 
+    /** Code words, one per line: "my email | email address => you@example.com" (see {@link Snippets}). */
+    public String snippets() { return p.getString("snippets", ""); }
+    public void snippets(String v) { p.edit().putString("snippets", v).apply(); }
+
     public boolean limitToMyLanguages() { return p.getBoolean("limitLangs", true); }
     public void limitToMyLanguages(boolean v) { p.edit().putBoolean("limitLangs", v).apply(); }
 

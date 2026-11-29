@@ -18,6 +18,9 @@ public final class Prefs {
 
     /** With Auto-detect, dictation is only ever written in these (ISO codes). */
     public java.util.List<String> myLanguages() {
+        // older versions had a single "I speak" choice: carry a fixed language over as your only language
+        String old = p.getString("spoken", "auto");
+        if (!"auto".equals(old)) { p.edit().putString("myLangs", old).putString("spoken", "auto").apply(); }
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String c : p.getString("myLangs", "en,fr,es").split(",")) if (!c.trim().isEmpty()) out.add(c.trim());
         return out;

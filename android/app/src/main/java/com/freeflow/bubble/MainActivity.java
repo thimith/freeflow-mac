@@ -40,7 +40,8 @@ public class MainActivity extends Activity {
     static final int PURPLE = 0xFF7C4DFF, BLUE = 0xFF286EFF, PINK = 0xFFEC4899, GREEN = 0xFF30C759, ORANGE = 0xFFFF9F0A;
 
     private Prefs prefs;
-    private LinearLayout checklist, langSlots, spokenChips, myLangChips, themeList;
+    private LinearLayout checklist, langSlots, myLangChips, themeList, legend;
+    private EditText dict;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -85,26 +86,24 @@ public class MainActivity extends Activity {
 
         // ── voice
         LinearLayout voice = card(root, "🎙", "Voice", "How you talk to the bubble");
-        voice.addView(label("I speak"));
-        spokenChips = hrow();
-        voice.addView(scroll(spokenChips));
-        buildSpoken();
-        voice.addView(note("Auto-detect follows you between your languages."));
-        voice.addView(toggle("Only my languages", "With Auto-detect, never write in a language you haven't picked below — stops it “hearing” Mandarin when you mumble",
-                prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
-        voice.addView(label("My languages"));
+        voice.addView(label("Languages I speak"));
         myLangChips = hrow();
         voice.addView(scroll(myLangChips));
         buildMyLangs();
+        voice.addView(note("Tap to pick. FreeFlow follows you between them; pick just one to always use that language."));
+        voice.addView(toggle("Stick to these languages when I speak",
+                "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
+                prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
         voice.addView(label("My words"));
-        EditText dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
+        dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
         dict.setSingleLine(false);
         dict.setMinLines(3);
         dict.setGravity(Gravity.TOP | Gravity.START);
         dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         dict.addTextChangedListener(new Watcher(prefs::dictionary));
         voice.addView(dict);
-        voice.addView(note("One per line. Names and places you add are spelled your way. If it still gets one wrong, add a fix like “in Vigado -> Envigado”."));
+        voice.addView(note("One per line. Names and places you add are spelled your way. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — "
+                + "or select the wrong word in any text box and choose “Add to FreeFlow words” from the menu."));
         voice.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
@@ -152,6 +151,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         buildChecklist();
+        // "Add to FreeFlow words" from another app may have changed the list
+        if (dict != null && !dict.getText().toString().equals(prefs.dictionary())) dict.setText(prefs.dictionary());
     }
 
     // ───────── hero ─────────
@@ -180,27 +181,36 @@ public class MainActivity extends Activity {
         top.addView(titles);
         h.addView(top);
 
-        LinearLayout legend = new LinearLayout(this);
+        legend = new LinearLayout(this);
         legend.setOrientation(LinearLayout.VERTICAL);
         legend.setPadding(0, dp(16), 0, 0);
-        legend.addView(legendRow(PINK, "✨", "Improve your text by voice"));
-        legend.addView(legendRow(0xFF404050, "文A", "Translate what you typed"));
-        legend.addView(legendRow(0xFF5B5BFF, "🎙", "Tap to talk · hold to push-to-talk"));
+        buildLegend();
         h.addView(legend);
         return h;
     }
 
-    private View legendRow(int color, String glyph, String what) {
+    /** The three buttons exactly as the bubble draws them, in the theme you picked. */
+    private void buildLegend() {
+        legend.removeAllViews();
+        Theme t = Theme.byId(prefs.theme());
+        legend.addView(legendRow(t, BubbleButton.Kind.EDIT, "Improve your text by voice"));
+        legend.addView(legendRow(t, BubbleButton.Kind.TRANSLATE, "Translate what you typed"));
+        legend.addView(legendRow(t, BubbleButton.Kind.MIC, "Tap to talk · hold to push-to-talk"));
+    }
+
+    private View legendRow(Theme t, BubbleButton.Kind kind, String what) {
         LinearLayout r = hrow();
         r.setPadding(0, dp(5), 0, dp(5));
-        TextView dot = text(glyph, 14, true, TEXT);
-        dot.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(color);
-        g.setStroke(dp(2), 0x55FFFFFF);
-        dot.setBackground(g);
-        r.addView(dot, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        // the button sits on a little piece of the bubble's capsule, like on screen
+        android.widget.FrameLayout pad = new android.widget.FrameLayout(this);
+        GradientDrawable cap = new GradientDrawable();
+        cap.setColor(t.capsule);
+        cap.setCornerRadius(t.cornerDp < 0 ? dp(40) : dp(t.cornerDp));
+        cap.setStroke(Math.max(1, dp(t.strokeDp)), t.stroke);
+        pad.setBackground(cap);
+        pad.setPadding(dp(3), dp(3), dp(3), dp(3));
+        pad.addView(new BubbleButton(this, kind, t), new android.widget.FrameLayout.LayoutParams(dp(34), dp(34)));
+        r.addView(pad, new LinearLayout.LayoutParams(-2, -2));
         TextView l = text(what, 15, false, TEXT);
         l.setPadding(dp(12), 0, 0, 0);
         r.addView(l);
@@ -286,7 +296,7 @@ public class MainActivity extends Activity {
             g.setColor(on ? 0x337C4DFF : CARD2);
             g.setStroke(dp(on ? 2 : 1), on ? PURPLE : LINE);
             row.setBackground(g);
-            row.addView(new ThemePreview(t), new LinearLayout.LayoutParams(dp(40), dp(96)));
+            row.addView(miniBubble(t), new LinearLayout.LayoutParams(-2, -2));
             LinearLayout names = new LinearLayout(this);
             names.setOrientation(LinearLayout.VERTICAL);
             names.setPadding(dp(16), 0, dp(8), 0);
@@ -296,55 +306,37 @@ public class MainActivity extends Activity {
             names.addView(text(t.blurb, 13, false, MUTED));
             row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
             if (on) row.addView(text("✓", 20, true, PURPLE));
-            row.setOnClickListener(v -> { prefs.theme(t.id); FlowService.reload(); buildThemes(); });
+            row.setOnClickListener(v -> { prefs.theme(t.id); FlowService.reload(); buildThemes(); buildLegend(); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.bottomMargin = dp(8);
             themeList.addView(row, lp);
         }
     }
 
-    /** A tiny drawing of the bubble in a given theme. */
-    private final class ThemePreview extends View {
-        final Theme t;
-        ThemePreview(Theme t) { super(MainActivity.this); this.t = t; }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas c) {
-            float w = getWidth(), h = getHeight(), d = getResources().getDisplayMetrics().density;
-            android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            android.graphics.RectF body = new android.graphics.RectF(d, d, w - d, h - d);
-            float rad = t.cornerDp < 0 ? w / 2 : t.cornerDp * d;
-            p.setColor(t.capsule);
-            c.drawRoundRect(body, rad, rad, p);
-            p.setStyle(android.graphics.Paint.Style.STROKE);
-            p.setStrokeWidth(t.strokeDp * d);
-            p.setColor(t.stroke);
-            c.drawRoundRect(body, rad, rad, p);
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            float r = w / 2 - 6 * d, cx = w / 2;
-            int[][] cols = {{t.editA, t.editB}, {t.chip, t.chip}, {t.micA, t.micB}};
-            for (int i = 0; i < 3; i++) {
-                float cy = 6 * d + r + i * (2 * r + 4 * d);
-                p.setShader(new android.graphics.LinearGradient(cx - r, cy - r, cx + r, cy + r, cols[i][0], cols[i][1], android.graphics.Shader.TileMode.CLAMP));
-                if (t.square) c.drawRoundRect(new android.graphics.RectF(cx - r, cy - r, cx + r, cy + r), 2 * d, 2 * d, p);
-                else c.drawCircle(cx, cy, r, p);
-                p.setShader(null);
-            }
+    /** The real bubble (same buttons, same capsule), just smaller — so the preview can't drift from the real thing. */
+    private View miniBubble(Theme t) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER_HORIZONTAL);
+        b.setPadding(dp(3), dp(4), dp(3), dp(4));
+        GradientDrawable cap = new GradientDrawable();
+        cap.setColor(t.capsule);
+        cap.setCornerRadius(t.cornerDp < 0 ? dp(40) : dp(t.cornerDp));
+        cap.setStroke(Math.max(1, dp(t.strokeDp)), t.stroke);
+        b.setBackground(cap);
+        int size = dp(26);
+        BubbleButton.Kind[] kinds = {BubbleButton.Kind.EDIT, BubbleButton.Kind.TRANSLATE, BubbleButton.Kind.MIC};
+        for (int i = 0; i < kinds.length; i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
+            if (i < kinds.length - 1) p.bottomMargin = dp(3);
+            BubbleButton btn = new BubbleButton(this, kinds[i], t);
+            btn.setClickable(false);
+            b.addView(btn, p);
         }
+        return b;
     }
 
     // ───────── spoken language chips ─────────
-
-    private void buildSpoken() {
-        spokenChips.removeAllViews();
-        String cur = prefs.spokenLanguage();
-        for (String[] l : Langs.SPOKEN) {
-            boolean on = l[0].equals(cur);
-            TextView chip = chip(l[1], on);
-            chip.setOnClickListener(v -> { prefs.spokenLanguage(l[0]); buildSpoken(); });
-            spokenChips.addView(chip);
-        }
-    }
 
     private void buildMyLangs() {
         myLangChips.removeAllViews();

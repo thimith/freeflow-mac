@@ -36,6 +36,22 @@
             android:launchMode="singleInstance"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- "Add to FreeFlow words" in the text-selection menu (Copy / Paste / … ) of other apps -->
+        <activity
+            android:name=".AddWordActivity"
+            android:exported="true"
+            android:label="Add to FreeFlow words"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".FlowService"
             android:exported="true"

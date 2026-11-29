@@ -71,9 +71,7 @@ public final class Groq {
 
     /** Auto-detect, but only among your languages: if Whisper "hears" Mandarin, re-listen as each of yours and keep the best. */
     private static String transcribeLimited(Prefs prefs, File wav, String model) throws Exception {
-        String fixed = prefs.spokenLanguage();
         java.util.List<String> mine = prefs.myLanguages();
-        if (!"auto".equals(fixed)) return transcribeWith(prefs, wav, model, fixed).text;
         if (!prefs.limitToMyLanguages() || mine.isEmpty()) return transcribeWith(prefs, wav, model, "auto").text;
         if (mine.size() == 1) return transcribeWith(prefs, wav, model, mine.get(0)).text;
 

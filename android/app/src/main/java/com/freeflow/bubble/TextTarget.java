@@ -25,8 +25,10 @@ public final class TextTarget {
         String t = cs.toString();
         // Many apps (WhatsApp, Instagram…) report their grey placeholder as the text of an empty box.
         CharSequence hint = node.getHintText();
-        if (hint != null && t.contentEquals(hint)) return "";
-        if (node.getTextSelectionStart() <= 0 && isPlaceholder(t)) return "";
+        if (hint != null && clean(t).equalsIgnoreCase(clean(hint.toString()))) return "";
+        // WhatsApp reports its grey "Message" as the text of an empty box and puts the cursor after it,
+        // so the cursor position can't be trusted: a box holding exactly a known placeholder is empty.
+        if (isPlaceholder(t)) return "";
         return t;
     }
 
@@ -35,10 +37,16 @@ public final class TextTarget {
             "escribe un mensaje", "escribir un mensaje", "écrire un message", "votre message", "message…", "mensaje…",
             "add a comment", "add a comment…", "agrega un comentario…", "search", "buscar", "rechercher",
             "type here", "enter text", "reply", "responder", "répondre", "text message", "rcs message", "sms",
-            "mensaje de texto", "chat", "aa"};
+            "mensaje de texto", "chat", "aa", "messaggio", "nachricht", "bericht", "écrire un message",
+            "escribe un mensaje aquí", "type a message here", "write a comment", "escribe un comentario"};
+
+    /** Trims spaces and invisible characters (zero-width spaces, direction marks) apps sometimes add to hints. */
+    private static String clean(String t) {
+        return t.replaceAll("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]", "").trim();
+    }
 
     private static boolean isPlaceholder(String t) {
-        String l = t.trim().toLowerCase();
+        String l = clean(t).toLowerCase().replaceAll("[.…]+$", "").trim();
         if (l.isEmpty()) return true;
         for (String p : PLACEHOLDERS) if (l.equals(p)) return true;
         return false;

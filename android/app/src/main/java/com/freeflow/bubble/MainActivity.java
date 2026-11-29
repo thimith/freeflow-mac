@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     static final int PURPLE = 0xFF7C4DFF, BLUE = 0xFF286EFF, PINK = 0xFFEC4899, GREEN = 0xFF30C759, ORANGE = 0xFFFF9F0A;
 
     private Prefs prefs;
-    private LinearLayout checklist, langSlots, spokenChips, themeList;
+    private LinearLayout checklist, langSlots, spokenChips, myLangChips, themeList;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -89,7 +89,13 @@ public class MainActivity extends Activity {
         spokenChips = hrow();
         voice.addView(scroll(spokenChips));
         buildSpoken();
-        voice.addView(note("Auto-detect follows you between French, English and Spanish."));
+        voice.addView(note("Auto-detect follows you between your languages."));
+        voice.addView(toggle("Only my languages", "With Auto-detect, never write in a language you haven't picked below — stops it “hearing” Mandarin when you mumble",
+                prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
+        voice.addView(label("My languages"));
+        myLangChips = hrow();
+        voice.addView(scroll(myLangChips));
+        buildMyLangs();
         voice.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
@@ -328,6 +334,23 @@ public class MainActivity extends Activity {
             TextView chip = chip(l[1], on);
             chip.setOnClickListener(v -> { prefs.spokenLanguage(l[0]); buildSpoken(); });
             spokenChips.addView(chip);
+        }
+    }
+
+    private void buildMyLangs() {
+        myLangChips.removeAllViews();
+        java.util.List<String> mine = prefs.myLanguages();
+        for (String[] l : Langs.SPOKEN) {
+            if ("auto".equals(l[0])) continue;
+            boolean on = mine.contains(l[0]);
+            TextView chip = chip(l[1], on);
+            chip.setOnClickListener(v -> {
+                java.util.List<String> m = prefs.myLanguages();
+                if (m.contains(l[0])) { if (m.size() > 1) m.remove(l[0]); } else m.add(l[0]);
+                prefs.myLanguages(m);
+                buildMyLangs();
+            });
+            myLangChips.addView(chip);
         }
     }
 

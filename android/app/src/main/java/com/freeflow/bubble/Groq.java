@@ -53,26 +53,72 @@ public final class Groq {
 
     // ───────── speech-to-text ─────────
 
+    /** A transcription plus the language Whisper heard (ISO code or null) and how sure it was (higher = better). */
+    private static final class Heard {
+        final String text, lang; final double score;
+        Heard(String text, String lang, double score) { this.text = text; this.lang = lang; this.score = score; }
+    }
+
     public static String transcribe(Prefs prefs, File wav) throws Exception {
         try {
-            return transcribeWith(prefs, wav, prefs.whisperModel());
+            return transcribeLimited(prefs, wav, prefs.whisperModel());
         } catch (ModelGone g) {
             String m = pickModel(prefs, true);
             prefs.whisperModel(m);
-            return transcribeWith(prefs, wav, m);
+            return transcribeLimited(prefs, wav, m);
         }
     }
 
-    private static String transcribeWith(Prefs prefs, File wav, String model) throws Exception {
+    /** Auto-detect, but only among your languages: if Whisper "hears" Mandarin, re-listen as each of yours and keep the best. */
+    private static String transcribeLimited(Prefs prefs, File wav, String model) throws Exception {
+        String fixed = prefs.spokenLanguage();
+        java.util.List<String> mine = prefs.myLanguages();
+        if (!"auto".equals(fixed)) return transcribeWith(prefs, wav, model, fixed).text;
+        if (!prefs.limitToMyLanguages() || mine.isEmpty()) return transcribeWith(prefs, wav, model, "auto").text;
+        if (mine.size() == 1) return transcribeWith(prefs, wav, model, mine.get(0)).text;
+
+        Heard first = transcribeWith(prefs, wav, model, "auto");
+        if (first.text.isEmpty() || (first.lang != null && mine.contains(first.lang))) return first.text;
+
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(mine.size());
+        try {
+            java.util.List<java.util.concurrent.Future<Heard>> fs = new java.util.ArrayList<>();
+            for (String c : mine) { final String code = c; fs.add(pool.submit(() -> transcribeWith(prefs, wav, model, code))); }
+            Heard best = null;
+            for (java.util.concurrent.Future<Heard> f : fs) {
+                try {
+                    Heard h = f.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                    if (h.text.isEmpty()) continue;
+                    if (best == null || h.score > best.score) best = h;
+                } catch (Exception ignored) { }
+            }
+            return best != null ? best.text : first.text;
+        } finally { pool.shutdownNow(); }
+    }
+
+    private static final String[][] LANG_NAMES = {
+            {"en", "english"}, {"fr", "french"}, {"es", "spanish"}, {"pt", "portuguese"}, {"de", "german"},
+            {"it", "italian"}, {"nl", "dutch"}, {"zh", "chinese"}, {"ja", "japanese"}, {"ko", "korean"},
+            {"ar", "arabic"}, {"hi", "hindi"}, {"ru", "russian"}, {"tr", "turkish"}, {"pl", "polish"}, {"uk", "ukrainian"},
+    };
+
+    /** Whisper names the language it heard ("English") — turn it into a code ("en"). */
+    private static String codeOf(String s) {
+        if (s == null || s.trim().isEmpty()) return null;
+        String l = s.trim().toLowerCase();
+        for (String[] n : LANG_NAMES) if (n[0].equals(l) || n[1].equals(l)) return n[0];
+        return l;
+    }
+
+    private static Heard transcribeWith(Prefs prefs, File wav, String model, String lang) throws Exception {
         String key = requireKey(prefs);
         String boundary = "FreeFlow" + UUID.randomUUID();
         HttpURLConnection c = open(BASE + "/audio/transcriptions", key, 60_000);
         c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
         try (OutputStream out = c.getOutputStream()) {
             field(out, boundary, "model", model);
-            field(out, boundary, "response_format", "json");
+            field(out, boundary, "response_format", "verbose_json");
             field(out, boundary, "temperature", "0");
-            String lang = prefs.spokenLanguage();
             if (!"auto".equals(lang)) field(out, boundary, "language", lang);
             out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n"
                     + "Content-Type: audio/wav\r\n\r\n").getBytes(StandardCharsets.UTF_8));
@@ -84,7 +130,17 @@ public final class Groq {
             out.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
         }
         JSONObject o = new JSONObject(read(c));
-        return cleanTranscript(o.optString("text", ""));
+        // how confident Whisper was: average log-probability of its segments, weighted by length
+        double sum = 0, weight = 0;
+        org.json.JSONArray segs = o.optJSONArray("segments");
+        if (segs != null) for (int i = 0; i < segs.length(); i++) {
+            JSONObject sg = segs.optJSONObject(i);
+            if (sg == null || !sg.has("avg_logprob")) continue;
+            double w = Math.max(0.1, sg.optDouble("end", 1) - sg.optDouble("start", 0));
+            sum += sg.optDouble("avg_logprob", -5) * w; weight += w;
+        }
+        return new Heard(cleanTranscript(o.optString("text", "")), codeOf(o.optString("language", null)),
+                weight > 0 ? sum / weight : -99);
     }
 
     private static void field(OutputStream out, String b, String name, String value) throws Exception {

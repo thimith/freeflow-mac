@@ -16,6 +16,16 @@ public final class Prefs {
     public String spokenLanguage() { return p.getString("spoken", "auto"); }
     public void spokenLanguage(String v) { p.edit().putString("spoken", v).apply(); }
 
+    /** With Auto-detect, dictation is only ever written in these (ISO codes). */
+    public java.util.List<String> myLanguages() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String c : p.getString("myLangs", "en,fr,es").split(",")) if (!c.trim().isEmpty()) out.add(c.trim());
+        return out;
+    }
+    public void myLanguages(java.util.List<String> v) { p.edit().putString("myLangs", android.text.TextUtils.join(",", v)).apply(); }
+    public boolean limitToMyLanguages() { return p.getBoolean("limitLangs", true); }
+    public void limitToMyLanguages(boolean v) { p.edit().putBoolean("limitLangs", v).apply(); }
+
     public String whisperModel() { return p.getString("whisperModel", "whisper-large-v3-turbo"); }
     public void whisperModel(String v) { p.edit().putString("whisperModel", v).apply(); }
     public String llmModel() { return p.getString("llmModel", "llama-3.3-70b-versatile"); }

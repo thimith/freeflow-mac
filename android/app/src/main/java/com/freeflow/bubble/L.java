@@ -12,6 +12,9 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("The bubble now hides as soon as the keyboard closes.",
+                "La bulle se cache maintenant dès que le clavier se ferme.",
+                "La burbuja ahora se oculta en cuanto se cierra el teclado.");
         add("+  Add a language",
                 "+  Ajouter une langue",
                 "+  Agregar un idioma");

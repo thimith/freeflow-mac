@@ -7,11 +7,9 @@ package com.freeflow.bubble;
 public final class WhatsNew {
     private WhatsNew() { }
 
-    static final int ID = 1;
+    static final int ID = 2;
     private static final String[] LATEST = {
-            "Simpler settings: power-user options are now under “Advanced settings”.",
-            "FreeFlow now speaks your phone's language (English, French or Spanish).",
-            "Don't need translation? Turn off the translate button and the bubble gets smaller.",
+            "The bubble now hides as soon as the keyboard closes.",
     };
 
     public static String[] latest() { return LATEST; }

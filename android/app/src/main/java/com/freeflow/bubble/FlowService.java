@@ -147,10 +147,17 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             h.removeCallbacks(hideCheck);   // a hide was pending (e.g. the box blinked out while sending): cancel it
             setShown(true);
         } else if (shown) {
-            // Apps briefly drop focus when you send a message (the box clears and refocuses).
-            // Only hide if it's still gone a moment later, so the bubble doesn't blink out and slide back in.
             h.removeCallbacks(hideCheck);
-            h.postDelayed(hideCheck, 450);
+            if (prefs.onlyWithKeyboard() && !kbd && !waitingForKeyboard) {
+                // the keyboard closed: that's a clear "done typing" — hide right away
+                Diag.log("keyboard closed → hide now");
+                setShown(false);
+                closePopup();
+            } else {
+                // keyboard still up but the box blinked (apps clear and refocus it when you send):
+                // only hide if it's still gone a moment later, so the bubble doesn't flicker
+                h.postDelayed(hideCheck, 300);
+            }
         }
     }
 
@@ -301,7 +308,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         float to = in ? 0 : offEdge();
         bubble.setTranslationX(from);
         slideAnim = android.animation.ValueAnimator.ofFloat(from, to);
-        slideAnim.setDuration(in ? 200 : 160);
+        slideAnim.setDuration(in ? 200 : 120);
         slideAnim.setInterpolator(in ? new android.view.animation.DecelerateInterpolator(2f) : new android.view.animation.AccelerateInterpolator(1.5f));
         slideAnim.addUpdateListener(a -> v.setTranslationX((float) a.getAnimatedValue()));
         slideAnim.addListener(new android.animation.AnimatorListenerAdapter() {

@@ -143,11 +143,8 @@ public class MainActivity extends Activity {
         sup.addView(note(Support.MESSAGE));
         LinearLayout amts = hrow();
         amts.setPadding(0, dp(10), 0, 0);
-        for (int amt : Support.AMOUNTS) {
-            final int a = amt;
-            amts.addView(pill("$" + a, a == 10, v -> Support.donate(this, prefs, a)));
-        }
-        sup.addView(scroll(amts));
+        amts.addView(pill("☕  " + L.t("Buy me a coffee"), true, v -> Support.donate(this, prefs)));
+        sup.addView(amts);
 
         // ── advanced (collapsed)
         LinearLayout adv = new LinearLayout(this);

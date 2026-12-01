@@ -12,6 +12,10 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Buy me a coffee", "M'offrir un café", "Invítame un café");
+        add("Tip: long-press the bubble to open its settings. Drag it to move it.",
+                "Astuce : appuyez longuement sur la bulle pour ouvrir ses réglages. Faites-la glisser pour la déplacer.",
+                "Consejo: mantén pulsada la burbuja para abrir sus ajustes. Arrástrala para moverla.");
         add("Support FreeFlow", "Soutenir FreeFlow", "Apoyar FreeFlow");
         add("Maybe later", "Plus tard", "Quizás más tarde");
         add("Hi, I'm Thierry 👋 I built FreeFlow for fun, to help people talk instead of type. It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏",

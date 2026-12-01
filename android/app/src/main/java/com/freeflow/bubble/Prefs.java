@@ -44,6 +44,10 @@ public final class Prefs {
     public long supportAskAtMs() { return p.getLong("supportAskAt", 0); }
     public void supportAskAtMs(long v) { p.edit().putLong("supportAskAt", v).apply(); }
 
+    /** The one-time "long-press for settings" tip was shown. */
+    public boolean bubbleHintShown() { return p.getBoolean("bubbleHint", false); }
+    public void bubbleHintShown(boolean v) { p.edit().putBoolean("bubbleHint", v).apply(); }
+
     /** Finished the first-run setup. */
     public boolean onboarded() { return p.getBoolean("onboarded", false); }
     public void onboarded(boolean v) { p.edit().putBoolean("onboarded", v).apply(); }

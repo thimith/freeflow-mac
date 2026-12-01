@@ -8,10 +8,8 @@ import android.net.Uri;
 public final class Support {
     private Support() { }
 
-    /** Change this one line to switch to Ko-fi / Buy Me a Coffee etc. */
-    static String link(int amount) { return "https://paypal.me/ThierryMullerForReal/" + amount + "USD"; }
-
-    static final int[] AMOUNTS = {5, 10, 20, 100};
+    /** Change this one line to switch provider. (Buy Me a Coffee can't pre-fill an amount: people pick on the page.) */
+    static final String LINK = "https://buymeacoffee.com/tbonetools";
     static final long FIRST_ASK_MS = 30L * 60_000;          // 30 min of recording
     static final long AFTER_LATER_MS = 30L * 60_000;        // "Maybe later" → another 30 min
     static final long AFTER_DONATE_MS = 5L * 60 * 60_000;   // tapped an amount → 5 h
@@ -29,10 +27,10 @@ public final class Support {
 
     static void later(Prefs p) { p.supportAskAtMs(p.recordedMs() + AFTER_LATER_MS); }
 
-    static void donate(Context c, Prefs p, int amount) {
+    static void donate(Context c, Prefs p) {
         p.supportAskAtMs(p.recordedMs() + AFTER_DONATE_MS);
         try {
-            c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link(amount))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(LINK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception ignored) { }
     }
 }

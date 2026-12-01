@@ -291,6 +291,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                 }
                 shown = true;
                 slide(true);
+                if (!prefs.bubbleHintShown()) h.postDelayed(this::showFirstHint, 700);
             } else if (!show && shown) {
                 shown = false;
                 closePopup();
@@ -802,12 +803,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         msg.setPadding(0, dp(6), 0, dp(8));
         card.addView(msg, new LinearLayout.LayoutParams(dp(236), -2));
 
-        LinearLayout row = null;
-        for (int i = 0; i < Support.AMOUNTS.length; i++) {
-            final int amt = Support.AMOUNTS[i];
-            if (i % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
-            row.addView(tile("$" + amt, () -> { closePopup(); Support.donate(this, prefs, amt); }), halfSupport());
-        }
+        card.addView(tile("☕  " + L.t("Buy me a coffee"), () -> { closePopup(); Support.donate(this, prefs); }), fullSupport());
         card.addView(tile(L.t("Maybe later"), () -> { Support.later(prefs); closePopup(); }), fullSupport());
 
         FrameLayout root = new FrameLayout(this);
@@ -827,16 +823,56 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         try { wm.addView(root, p); popup = root; Diag.log("asked for support"); } catch (Exception ignored) { }
     }
 
-    private LinearLayout.LayoutParams halfSupport() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(112), dp(42));
-        p.setMargins(dp(3), dp(3), dp(3), dp(3));
-        return p;
-    }
-
     private LinearLayout.LayoutParams fullSupport() {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(230), dp(42));
         p.setMargins(dp(3), dp(3), dp(3), dp(3));
         return p;
+    }
+
+    /** One time only: point out that long-pressing the bubble opens settings. */
+    private void showFirstHint() {
+        if (prefs.bubbleHintShown() || !shown || recording || busy || popup != null) return;
+        prefs.bubbleHintShown(true);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(124, 77, 255));
+        bg.setCornerRadius(dp(18));
+        card.setBackground(bg);
+        card.setElevation(dp(10));
+        TextView t = new TextView(this);
+        t.setText("👈  " + L.t("Tip: long-press the bubble to open its settings. Drag it to move it."));
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(14);
+        card.addView(t, new LinearLayout.LayoutParams(dp(220), -2));
+        TextView ok = new TextView(this);
+        ok.setText(L.t("Got it"));
+        ok.setTextColor(Color.WHITE);
+        ok.setTypeface(null, android.graphics.Typeface.BOLD);
+        ok.setPadding(0, dp(8), 0, 0);
+        card.addView(ok);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(card);
+        root.setOnClickListener(v -> closePopup());
+        root.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { closePopup(); return true; }
+            return false;
+        });
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = lp.gravity;
+        p.x = lp.x + (bubble.getWidth() > 0 ? bubble.getWidth() : dp(70)) + dp(4);
+        p.y = Math.max(dp(24), lp.y);
+        try {
+            wm.addView(root, p);
+            popup = root;
+            final View mine = root;
+            h.postDelayed(() -> { if (popup == mine) closePopup(); }, 9000);
+        } catch (Exception ignored) { }
     }
 
     private void closePopup() {

@@ -223,6 +223,7 @@ public class MainActivity extends Activity {
             cm.setPrimaryClip(ClipData.newPlainText("FreeFlow diagnostics", "FreeFlow Bubble v" + versionName() + "\n" + Diag.read(this)));
             toast(L.t("Copied"));
         }));
+        dgb.addView(pill("Report a bug", false, v -> reportBug()));
         dgb.addView(pill("Refresh", false, v -> load.run()));
         dgb.addView(pill("Clear", false, v -> { Diag.clear(this); load.run(); }));
         dg.addView(scroll(dgb));
@@ -230,6 +231,7 @@ public class MainActivity extends Activity {
         LinearLayout again = hrow();
         again.setGravity(Gravity.CENTER);
         again.setPadding(0, dp(18), 0, 0);
+        again.addView(pill("Report a bug", false, v -> reportBug()));
         again.addView(pill("Run setup again", false, v -> { wizardStep = 0; showWizard(); }));
         root.addView(again);
 
@@ -549,6 +551,43 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    // ───────── bug report ─────────
+
+    static final String SUPPORT_EMAIL = "thierry.muller@gmail.com";
+
+    /** Opens the person's email app with a pre-filled report: their words on top, phone details + diagnostics below. */
+    private void reportBug() {
+        String body = L.t("What happened? (what you did, what you expected, which app you were in)") + "\n\n\n\n"
+                + "──────────\n"
+                + "FreeFlow Bubble v" + versionName() + "\n"
+                + "Phone: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
+                + "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
+                + "Language: " + java.util.Locale.getDefault() + "\n"
+                + "Accessibility on: " + accessibilityOn() + " · Key set: " + keyOk() + " · Translate button: " + prefs.translateEnabled() + "\n\n"
+                + "Diagnostics:\n" + lastLines(Diag.read(this), 60);
+        String subject = "FreeFlow bug report (v" + versionName() + ")";
+        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+        i.putExtra(Intent.EXTRA_EMAIL, new String[]{SUPPORT_EMAIL});
+        i.putExtra(Intent.EXTRA_SUBJECT, subject);
+        i.putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            startActivity(i);   // throws if there is no email app
+        } catch (Exception e) {
+            // no email app: copy everything so it can be pasted anywhere
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("FreeFlow bug report", SUPPORT_EMAIL + "\n" + subject + "\n\n" + body));
+            toast(L.t("No email app found — the report is copied. Paste it in a message to ") + SUPPORT_EMAIL);
+        }
+    }
+
+    private static String lastLines(String s, int n) {
+        if (s == null || s.isEmpty()) return "(empty)";
+        String[] ls = s.split("\n");
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.max(0, ls.length - n); i < ls.length; i++) b.append(ls[i]).append('\n');
+        return b.toString();
     }
 
     // ───────── first-run setup ─────────

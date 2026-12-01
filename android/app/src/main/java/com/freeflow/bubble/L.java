@@ -12,6 +12,16 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Something not working? Tap “Report a bug” at the bottom of the settings — it opens an email with the details filled in.",
+                "Un souci ? Touchez « Signaler un bug » en bas des réglages — un email s'ouvre avec les détails déjà remplis.",
+                "¿Algo no funciona? Toca «Reportar un error» abajo en los ajustes — se abre un correo con los detalles ya puestos.");
+        add("Report a bug", "Signaler un bug", "Reportar un error");
+        add("What happened? (what you did, what you expected, which app you were in)",
+                "Que s'est-il passé ? (ce que vous avez fait, ce que vous attendiez, dans quelle appli)",
+                "¿Qué pasó? (qué hiciste, qué esperabas, en qué app estabas)");
+        add("No email app found — the report is copied. Paste it in a message to ",
+                "Aucune appli d'email trouvée — le rapport est copié. Collez-le dans un message à ",
+                "No se encontró app de correo — el reporte está copiado. Pégalo en un mensaje a ");
         add("Improve", "Améliorer", "Mejorar");
         add("Translate", "Traduire", "Traducir");
         add("Talk", "Parler", "Hablar");

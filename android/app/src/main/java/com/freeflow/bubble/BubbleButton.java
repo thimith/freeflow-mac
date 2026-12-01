@@ -2,6 +2,7 @@ package com.freeflow.bubble;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -62,6 +63,7 @@ public class BubbleButton extends View {
         float w = getWidth(), h = getHeight();
         float cx = w / 2f, cy = h / 2f;
         float r = Math.min(w, h) / 2f - 2 * dp;
+        if (theme.arc) { drawArcReactor(c, cx, cy, r); return; }
 
         // body
         float br = recording() ? r * (0.90f + 0.08f * level) : r;
@@ -130,6 +132,77 @@ public class BubbleButton extends View {
             case MIC: drawMic(c, cx, cy, br); break;
             case EDIT: drawEdit(c, cx, cy, br); break;
             default: drawTranslate(c, cx, cy, br);
+        }
+    }
+
+    private float spinB;
+
+    /** Arc reactor theme: dark core, two dashed rings; they spin up while recording and race while processing. */
+    private void drawArcReactor(Canvas c, float cx, float cy, float r) {
+        final int CYAN = 0xFF4FE3FF, CYAN_DIM = 0xFF2AA9C9, ICON = 0xFF9FF1FF, LINE = 0xFF1F4D60;
+        boolean active = kind == Kind.MIC || (kind == Kind.EDIT && (state == State.EDIT_RECORDING || state == State.BUSY || state == State.DONE));
+        fill.setShader(null);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(0xFF0A1824);
+        c.drawCircle(cx, cy, r, fill);
+
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setStrokeCap(Paint.Cap.BUTT);
+        if (!active) {   // ✨ / 文A at rest: thin static ring, cyan icon
+            ring.setPathEffect(null);
+            ring.setStrokeWidth(1f * dp);
+            ring.setColor(LINE);
+            c.drawCircle(cx, cy, r * 0.95f, ring);
+        } else {
+            float speed = state == State.BUSY ? 14f : recording() ? 6f : state == State.DONE ? 3f : 1.2f;
+            spin = (spin + speed) % 360;
+            spinB = (spinB - speed * 0.7f) % 360;
+            float ro = r * 0.95f, ri = r * 0.76f;
+            ring.setStrokeWidth(1.5f * dp);
+            ring.setColor(CYAN);
+            ring.setPathEffect(new DashPathEffect(new float[]{ro * 0.55f, ro * 0.22f}, 0));
+            c.save(); c.rotate(spin, cx, cy); c.drawCircle(cx, cy, ro, ring); c.restore();
+            ring.setStrokeWidth(1f * dp);
+            ring.setColor(CYAN_DIM);
+            ring.setPathEffect(new DashPathEffect(new float[]{ri * 0.12f, ri * 0.12f}, 0));
+            c.save(); c.rotate(spinB, cx, cy); c.drawCircle(cx, cy, ri, ring); c.restore();
+            ring.setPathEffect(null);
+            // the core: breathes with your voice, flashes when done
+            float core = state == State.DONE ? r * 0.72f : state == State.BUSY ? r * 0.42f : r * (0.5f + 0.24f * (recording() ? level : 0));
+            fill.setColor(state == State.DONE ? 0x664FE3FF : recording() ? (level > 0.6f ? 0x554FE3FF : 0x334FE3FF) : 0x224FE3FF);
+            c.drawCircle(cx, cy, core, fill);
+            ring.setStrokeWidth(1f * dp);
+            ring.setColor(CYAN);
+            c.drawCircle(cx, cy, core, ring);
+            // idle: a slow spin at ~20 fps (easy on the battery); talking/processing: smooth
+            if (recording() || state == State.BUSY || state == State.DONE) postInvalidateOnAnimation();
+            else postInvalidateDelayed(50);
+        }
+
+        int iconColor = state == State.ERROR ? 0xFFFF9F0A : state == State.DONE ? 0xFFFFFFFF : active ? 0xFFE6FDFF : ICON;
+        icon.setColor(iconColor);
+        text.setColor(iconColor);
+        float ir = r * 0.78f;
+        icon.setStrokeWidth(Math.max(2f, ir * 0.11f));
+        if (state == State.DONE) {
+            Path p = new Path();
+            p.moveTo(cx - ir * 0.36f, cy + ir * 0.02f);
+            p.lineTo(cx - ir * 0.08f, cy + ir * 0.28f);
+            p.lineTo(cx + ir * 0.38f, cy - ir * 0.24f);
+            icon.setStyle(Paint.Style.STROKE);
+            c.drawPath(p, icon);
+            return;
+        }
+        if (state == State.ERROR) {
+            text.setTypeface(Typeface.DEFAULT_BOLD);
+            text.setTextSize(ir * 1.1f);
+            c.drawText("!", cx, cy + ir * 0.38f, text);
+            return;
+        }
+        switch (kind) {
+            case MIC: drawMic(c, cx, cy, ir); break;
+            case EDIT: drawEdit(c, cx, cy, ir); break;
+            default: drawTranslate(c, cx, cy, ir);
         }
     }
 

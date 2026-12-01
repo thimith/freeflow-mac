@@ -7,8 +7,9 @@ package com.freeflow.bubble;
 public final class WhatsNew {
     private WhatsNew() { }
 
-    static final int ID = 4;
+    static final int ID = 5;
     private static final String[] LATEST = {
+            "New theme: Arc reactor — rings that spin up while you talk. Themes are now on the main settings screen.",
             "Something not working? Tap “Report a bug” at the bottom of the settings — it opens an email with the details filled in.",
     };
 

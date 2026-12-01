@@ -12,6 +12,12 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("New theme: Arc reactor — rings that spin up while you talk. Themes are now on the main settings screen.",
+                "Nouveau thème : Arc reactor — des anneaux qui s'accélèrent quand vous parlez. Les thèmes sont maintenant sur l'écran principal des réglages.",
+                "Nuevo tema: Arc reactor — anillos que giran más rápido mientras hablas. Los temas ahora están en la pantalla principal de ajustes.");
+        add("Techy HUD — the rings spin up while you talk",
+                "HUD techno — les anneaux s'accélèrent quand vous parlez",
+                "HUD tecnológico — los anillos aceleran mientras hablas");
         add("Something not working? Tap “Report a bug” at the bottom of the settings — it opens an email with the details filled in.",
                 "Un souci ? Touchez « Signaler un bug » en bas des réglages — un email s'ouvre avec les détails déjà remplis.",
                 "¿Algo no funciona? Toca «Reportar un error» abajo en los ajustes — se abre un correo con los detalles ya puestos.");

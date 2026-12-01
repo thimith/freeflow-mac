@@ -2,7 +2,7 @@ package com.freeflow.bubble;
 
 import android.graphics.Color;
 
-/** Five looks for the bubble. */
+/** The looks for the bubble. */
 public final class Theme {
     public final String id, name, blurb;
     public final int capsule, stroke;
@@ -11,6 +11,8 @@ public final class Theme {
     public final int iconAccent, iconChip;       // icon colour on gradient buttons / on plain chips
     public final int rec, editRec, done, err;
     public final boolean square, matrix;
+    /** Arc reactor: HUD rings that spin up while you talk. */
+    public final boolean arc;
     public final int stripBg, stripFg, stripDim;
 
     private Theme(String id, String name, String blurb, int capsule, int stroke, float strokeDp, float cornerDp,
@@ -23,6 +25,7 @@ public final class Theme {
         this.iconAccent = iconAccent; this.iconChip = iconChip;
         this.rec = rec; this.editRec = editRec; this.done = done; this.err = err;
         this.square = square; this.matrix = matrix;
+        this.arc = "arc".equals(id);
         this.stripBg = stripBg; this.stripFg = stripFg; this.stripDim = stripDim;
     }
 
@@ -51,6 +54,12 @@ public final class Theme {
                     Color.rgb(200, 200, 200), Color.rgb(150, 150, 150), Color.BLACK, Color.WHITE,
                     Color.rgb(255, 59, 48), Color.rgb(170, 170, 170), Color.WHITE, Color.rgb(255, 159, 10),
                     false, false, Color.argb(246, 0, 0, 0), Color.WHITE, Color.argb(120, 255, 255, 255)),
+            new Theme("arc", "Arc reactor", "Techy HUD — the rings spin up while you talk",
+                    Color.argb(242, 10, 24, 36), Color.rgb(31, 77, 96), 1.5f, -1,
+                    Color.rgb(10, 24, 36), Color.rgb(10, 24, 36), Color.rgb(12, 30, 44),
+                    Color.rgb(10, 24, 36), Color.rgb(10, 24, 36), Color.rgb(159, 241, 255), Color.rgb(159, 241, 255),
+                    Color.rgb(10, 24, 36), Color.rgb(10, 24, 36), Color.rgb(79, 227, 255), Color.rgb(255, 159, 10),
+                    false, false, Color.argb(242, 10, 24, 36), Color.rgb(111, 214, 238), Color.argb(150, 111, 214, 238)),
             new Theme("matrix", "Matrix", "Old-school terminal — and your voice in a secret language",
                     Color.argb(246, 0, 8, 0), Color.argb(210, 0, 255, 65), 1.5f, 5,
                     Color.rgb(0, 40, 6), Color.rgb(0, 70, 12), Color.rgb(0, 24, 4),

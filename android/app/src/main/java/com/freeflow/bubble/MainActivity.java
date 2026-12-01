@@ -131,6 +131,13 @@ public class MainActivity extends Activity {
         bub.addView(toggle("Large bubble", "Bigger buttons, easier to hit", prefs.largeBubble(), BLUE,
                 v -> { prefs.largeBubble(v); FlowService.reload(); }));
 
+        // ── theme
+        LinearLayout th = card(root, "🎨", "Theme", "Pick a look for the bubble");
+        themeList = new LinearLayout(this);
+        themeList.setOrientation(LinearLayout.VERTICAL);
+        th.addView(themeList);
+        buildThemes();
+
         // ── try it
         LinearLayout tryCard = card(root, "✍️", "Try it", "Tap the box, then use the bubble");
         EditText tryIt = field("Say something…", "", false);
@@ -187,12 +194,6 @@ public class MainActivity extends Activity {
         codes.addView(snip);
         codes.addView(note("Works on its own or mid-sentence (“send it to my email”). One per line: phrase => text. Several ways to say it: separate with |. "
                 + "Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values."));
-
-        LinearLayout th = card(adv, "🎨", "Theme", "Pick a look for the bubble");
-        themeList = new LinearLayout(this);
-        themeList.setOrientation(LinearLayout.VERTICAL);
-        th.addView(themeList);
-        buildThemes();
 
         LinearLayout more = card(adv, "⚙️", "More bubble options", null);
         more.addView(toggle("Vibrate on tap", null, prefs.haptics(), BLUE, prefs::haptics));
@@ -718,7 +719,6 @@ public class MainActivity extends Activity {
                     info.setOrientation(LinearLayout.VERTICAL);
                     info.setVisibility(View.GONE);
                     info.addView(disclosure());
-                    info.addView(spaced(accessibilityHelp()));
                     TextView moreBtn = text(L.t("More info") + "  ▾", 14, true, 0xFFB9A6FF);
                     moreBtn.setPadding(0, dp(14), 0, dp(4));
                     moreBtn.setOnClickListener(v -> {
@@ -726,6 +726,7 @@ public class MainActivity extends Activity {
                         info.setVisibility(open ? View.VISIBLE : View.GONE);
                         moreBtn.setText(L.t("More info") + (open ? "  ▴" : "  ▾"));
                     });
+                    body.addView(spaced(accessibilityHelp()));   // most people need this: always visible
                     body.addView(moreBtn);
                     body.addView(info);
                     nav.addView(pill("Agree & open settings", true, v -> openAccessibility()));

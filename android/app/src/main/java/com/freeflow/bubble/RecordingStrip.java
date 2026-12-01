@@ -44,7 +44,7 @@ public class RecordingStrip extends View {
         stroke.setColor(theme.stroke);
         bar.setColor(theme.stripFg);
         txt.setColor(theme.stripFg);
-        txt.setTypeface(theme.matrix ? Typeface.MONOSPACE : Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        txt.setTypeface(theme.matrix || theme.arc ? Typeface.MONOSPACE : Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 

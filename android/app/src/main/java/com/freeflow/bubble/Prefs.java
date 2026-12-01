@@ -22,7 +22,7 @@ public final class Prefs {
         String old = p.getString("spoken", "auto");
         if (!"auto".equals(old)) { p.edit().putString("myLangs", old).putString("spoken", "auto").apply(); }
         java.util.List<String> out = new java.util.ArrayList<>();
-        for (String c : p.getString("myLangs", "en,fr,es").split(",")) if (!c.trim().isEmpty()) out.add(c.trim());
+        for (String c : p.getString("myLangs", "en,es").split(",")) if (!c.trim().isEmpty()) out.add(c.trim());
         return out;
     }
     public void myLanguages(java.util.List<String> v) { p.edit().putString("myLangs", android.text.TextUtils.join(",", v)).apply(); }

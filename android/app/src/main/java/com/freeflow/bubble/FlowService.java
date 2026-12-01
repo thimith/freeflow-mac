@@ -149,6 +149,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         if (show) {
             h.removeCallbacks(hideCheck);   // a hide was pending (e.g. the box blinked out while sending): cancel it
             setShown(true);
+            if (!prefs.bubbleHintShown()) { h.removeCallbacks(hintTask); h.postDelayed(hintTask, 800); }
         } else if (shown) {
             h.removeCallbacks(hideCheck);
             if (prefs.onlyWithKeyboard() && !kbd && !waitingForKeyboard) {
@@ -291,7 +292,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                 }
                 shown = true;
                 slide(true);
-                if (!prefs.bubbleHintShown()) h.postDelayed(this::showFirstHint, 700);
+                if (!prefs.bubbleHintShown()) { h.removeCallbacks(hintTask); h.postDelayed(hintTask, 800); }
             } else if (!show && shown) {
                 shown = false;
                 closePopup();
@@ -587,7 +588,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         }
         busy = true;
         b.setState(BubbleButton.State.BUSY);
-        if (strip != null) strip.setStatus(theme.matrix ? "DECRYPTING…" : mode == Mode.EDIT ? "Rewriting…" : "Transcribing…");
+        if (strip != null) strip.setStatus(theme.matrix ? "DECRYPTING…" : theme.arc ? "PROCESSING" : mode == Mode.EDIT ? "Rewriting…" : "Transcribing…");
         final TextTarget t = target;
         final Mode m = mode;
         final String source = editSource;
@@ -665,8 +666,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                 PixelFormat.TRANSLUCENT);
         p.gravity = lp.gravity;
         p.x = lp.x + (bubble.getWidth() > 0 ? bubble.getWidth() : dp(52)) + dp(6);
-        int micCenter = mic.getHeight() > 0 ? mic.getTop() + mic.getHeight() / 2 : dp(130);
-        p.y = lp.y + micCenter - hgt / 2;
+        // centre the strip on the button you're using (mic, or ✨ for voice edits) — every theme
+        View anchor = active != null ? active : mic;
+        int center = anchor.getHeight() > 0 ? anchor.getTop() + anchor.getHeight() / 2 : dp(130);
+        p.y = lp.y + center - hgt / 2;
         try { wm.addView(st, p); strip = st; cancelChip = st; } catch (Exception ignored) { }
     }
 
@@ -829,9 +832,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         return p;
     }
 
+    private final Runnable hintTask = () -> { try { showFirstHint(); } catch (Throwable t) { Diag.error("tip", t); } };
+
     /** One time only: point out that long-pressing the bubble opens settings. */
     private void showFirstHint() {
-        if (prefs.bubbleHintShown() || !shown || recording || busy || popup != null) return;
+        if (prefs.bubbleHintShown()) return;
+        if (!shown || recording || busy || popup != null) {
+            Diag.log("tip waiting (" + (!shown ? "bubble hidden" : recording ? "recording" : busy ? "busy" : "menu open") + ")");
+            return;   // the next time the bubble shows, it tries again
+        }
+        Diag.log("showing long-press tip");
         prefs.bubbleHintShown(true);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);

@@ -12,6 +12,16 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Improve", "Améliorer", "Mejorar");
+        add("Translate", "Traduire", "Traducir");
+        add("Talk", "Parler", "Hablar");
+        add("More languages", "Plus de langues", "Más idiomas");
+        add("More info", "Plus d'infos", "Más información");
+        add("Done", "OK", "Listo");
+        add("Yes, add translation", "Oui, ajouter la traduction", "Sí, agregar traducción");
+        add("Turn on FreeFlow Bubble in your phone's Accessibility settings, then come back here.",
+                "Activez FreeFlow Bubble dans les réglages d'accessibilité de votre téléphone, puis revenez ici.",
+                "Activa FreeFlow Bubble en los ajustes de accesibilidad de tu teléfono y luego vuelve aquí.");
         add("Buy me a coffee", "M'offrir un café", "Invítame un café");
         add("Tip: long-press the bubble to open its settings. Drag it to move it.",
                 "Astuce : appuyez longuement sur la bulle pour ouvrir ses réglages. Faites-la glisser pour la déplacer.",

@@ -291,7 +291,6 @@ public class MainActivity extends Activity {
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(dp(14), 0, 0, 0);
         titles.addView(text("FreeFlow Bubble", 24, true, TEXT));
-        titles.addView(text("Talk instead of type — in any app", 14, false, 0xDDFFFFFF));
         top.addView(titles);
         h.addView(top);
 
@@ -307,9 +306,9 @@ public class MainActivity extends Activity {
     private void buildLegend() {
         legend.removeAllViews();
         Theme t = Theme.byId(prefs.theme());
-        legend.addView(legendRow(t, BubbleButton.Kind.EDIT, "Improve your text by voice"));
-        if (prefs.translateEnabled()) legend.addView(legendRow(t, BubbleButton.Kind.TRANSLATE, "Translate what you typed"));
-        legend.addView(legendRow(t, BubbleButton.Kind.MIC, "Tap to talk · hold to push-to-talk"));
+        legend.addView(legendRow(t, BubbleButton.Kind.EDIT, "Improve"));
+        if (prefs.translateEnabled()) legend.addView(legendRow(t, BubbleButton.Kind.TRANSLATE, "Translate"));
+        legend.addView(legendRow(t, BubbleButton.Kind.MIC, "Talk"));
     }
 
     private View legendRow(Theme t, BubbleButton.Kind kind, String what) {
@@ -436,18 +435,47 @@ public class MainActivity extends Activity {
     private void buildMyLangs() {
         myLangChips.removeAllViews();
         java.util.List<String> mine = prefs.myLanguages();
-        for (String[] l : Langs.SPOKEN) {
-            if ("auto".equals(l[0])) continue;
-            boolean on = mine.contains(l[0]);
-            TextView chip = chip(l[1], on);
+        java.util.List<String> show = new java.util.ArrayList<>(java.util.Arrays.asList(Langs.COMMON));
+        for (String c : mine) if (!show.contains(c)) show.add(c);   // anything picked under "More languages"
+        for (String code : show) {
+            boolean on = mine.contains(code);
+            TextView chip = chip(Langs.spokenName(code), on);
             chip.setOnClickListener(v -> {
                 java.util.List<String> m = prefs.myLanguages();
-                if (m.contains(l[0])) { if (m.size() > 1) m.remove(l[0]); } else m.add(l[0]);
+                if (m.contains(code)) { if (m.size() > 1) m.remove(code); } else m.add(code);
                 prefs.myLanguages(m);
                 buildMyLangs();
             });
             myLangChips.addView(chip);
         }
+        TextView more = chip("+  " + L.t("More languages"), false);
+        more.setOnClickListener(v -> pickMoreLanguages());
+        myLangChips.addView(more);
+    }
+
+    /** Every language Whisper understands, ticked = one you speak. */
+    private void pickMoreLanguages() {
+        java.util.List<String> m = prefs.myLanguages();
+        String[] names = new String[Langs.WHISPER.length];
+        boolean[] checked = new boolean[Langs.WHISPER.length];
+        for (int i = 0; i < Langs.WHISPER.length; i++) {
+            String[] w = Langs.WHISPER[i];
+            String en = Character.toUpperCase(w[2].charAt(0)) + w[2].substring(1);
+            names[i] = w[1].equalsIgnoreCase(en) ? w[1] : w[1] + "  ·  " + en;
+            checked[i] = m.contains(w[0]);
+        }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Languages I speak"))
+                .setMultiChoiceItems(names, checked, (d, i, on) -> checked[i] = on)
+                .setPositiveButton(L.t("Done"), (d, w) -> {
+                    java.util.List<String> out = new java.util.ArrayList<>();
+                    for (int i = 0; i < checked.length; i++) if (checked[i]) out.add(Langs.WHISPER[i][0]);
+                    if (out.isEmpty()) out.add("en");
+                    prefs.myLanguages(out);
+                    buildMyLangs();
+                })
+                .setNegativeButton(L.t("Cancel"), null)
+                .show();
     }
 
     // ───────── translation slots ─────────
@@ -632,25 +660,35 @@ public class MainActivity extends Activity {
         switch (wizardStep) {
             case 0: {
                 body.addView(hero());
-                body.addView(spaced(text("Talk instead of type, in any app — with your normal keyboard.", 18, true, TEXT)));
-                body.addView(note("Setup takes about a minute: two permissions, one switch, and a free key. You can change everything later."));
+                body.addView(spaced(note("Setup takes about a minute: two permissions, one switch, and a free key. You can change everything later.")));
                 nav.addView(pill("Get started", true, v -> next()));
                 break;
             }
             case 1: {
                 title(body, "🎙", "Microphone", "So FreeFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
-                body.addView(note("You'll also be asked about notifications: Android requires a small notification while recording."));
                 if (micAndNotifOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else nav.addView(pill("Allow", true, v -> askMicAndNotifications()));
                 break;
             }
             case 2: {
-                title(body, "🫧", "Turn on the bubble", "FreeFlow works next to your keyboard using Android's Accessibility feature. Please read what that means:");
-                body.addView(disclosure());
+                title(body, "🫧", "Turn on the bubble", "Turn on FreeFlow Bubble in your phone's Accessibility settings, then come back here.");
                 if (accessibilityOn()) { body.addView(ok("Turned on")); nav.addView(pill("Next", true, v -> next())); }
                 else {
-                    body.addView(note("Tap below, find FreeFlow Bubble, turn it on and confirm. Then come back here."));
-                    body.addView(accessibilityHelp());
+                    // everything else (what it means, where to find it, the greyed-out fix) is one tap away
+                    LinearLayout info = new LinearLayout(this);
+                    info.setOrientation(LinearLayout.VERTICAL);
+                    info.setVisibility(View.GONE);
+                    info.addView(disclosure());
+                    info.addView(spaced(accessibilityHelp()));
+                    TextView moreBtn = text(L.t("More info") + "  ▾", 14, true, 0xFFB9A6FF);
+                    moreBtn.setPadding(0, dp(14), 0, dp(4));
+                    moreBtn.setOnClickListener(v -> {
+                        boolean open = info.getVisibility() != View.VISIBLE;
+                        info.setVisibility(open ? View.VISIBLE : View.GONE);
+                        moreBtn.setText(L.t("More info") + (open ? "  ▴" : "  ▾"));
+                    });
+                    body.addView(moreBtn);
+                    body.addView(info);
                     nav.addView(pill("Agree & open settings", true, v -> openAccessibility()));
                     nav.addView(pill("Not now", false, v -> next()));
                 }
@@ -696,7 +734,7 @@ public class MainActivity extends Activity {
                 body.addView(note("Adds a 文A button that translates what you typed into another language. Most people don't need it — you can turn it on later."));
                 LinearLayout c = hrow();
                 c.setPadding(0, dp(10), 0, 0);
-                c.addView(pill("Yes, add it", prefs.translateEnabled(), v -> { prefs.translateEnabled(true); FlowService.reload(); next(); }));
+                c.addView(pill("Yes, add translation", prefs.translateEnabled(), v -> { prefs.translateEnabled(true); FlowService.reload(); next(); }));
                 c.addView(pill("No, just dictation", !prefs.translateEnabled(), v -> { prefs.translateEnabled(false); FlowService.reload(); next(); }));
                 body.addView(c);
                 break;
@@ -706,7 +744,6 @@ public class MainActivity extends Activity {
                 WhatsNew.markSeen(prefs);   // fresh install: no "what's new" on top of the welcome
                 title(body, "🎉", "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
                         : "Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.");
-                body.addView(hero());
                 EditText tryIt = field("Tap here, then tap the mic and talk…", "", false);
                 tryIt.setMinLines(3);
                 tryIt.setGravity(Gravity.TOP | Gravity.START);

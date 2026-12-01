@@ -45,6 +45,33 @@ public final class Langs {
             {"ko", "한국어"}, {"ar", "العربية"}, {"hi", "हिन्दी"}, {"ru", "Русский"}, {"tr", "Türkçe"}, {"pl", "Polski"},
     };
 
+    /** Languages Whisper understands: code, name in that language, English name (what Whisper reports). */
+    public static final String[][] WHISPER = {
+            {"en", "English", "english"}, {"es", "Español", "spanish"}, {"fr", "Français", "french"},
+            {"pt", "Português", "portuguese"}, {"de", "Deutsch", "german"}, {"it", "Italiano", "italian"},
+            {"nl", "Nederlands", "dutch"}, {"ca", "Català", "catalan"}, {"gl", "Galego", "galician"},
+            {"eu", "Euskara", "basque"}, {"ro", "Română", "romanian"}, {"pl", "Polski", "polish"},
+            {"cs", "Čeština", "czech"}, {"sk", "Slovenčina", "slovak"}, {"hu", "Magyar", "hungarian"},
+            {"sv", "Svenska", "swedish"}, {"no", "Norsk", "norwegian"}, {"da", "Dansk", "danish"},
+            {"fi", "Suomi", "finnish"}, {"el", "Ελληνικά", "greek"}, {"tr", "Türkçe", "turkish"},
+            {"ru", "Русский", "russian"}, {"uk", "Українська", "ukrainian"}, {"bg", "Български", "bulgarian"},
+            {"sr", "Српски", "serbian"}, {"hr", "Hrvatski", "croatian"}, {"sl", "Slovenščina", "slovenian"},
+            {"lt", "Lietuvių", "lithuanian"}, {"lv", "Latviešu", "latvian"}, {"et", "Eesti", "estonian"},
+            {"ar", "العربية", "arabic"}, {"he", "עברית", "hebrew"}, {"fa", "فارسی", "persian"},
+            {"hi", "हिन्दी", "hindi"}, {"ur", "اردو", "urdu"}, {"bn", "বাংলা", "bengali"},
+            {"ta", "தமிழ்", "tamil"}, {"zh", "中文", "chinese"}, {"ja", "日本語", "japanese"},
+            {"ko", "한국어", "korean"}, {"vi", "Tiếng Việt", "vietnamese"}, {"th", "ไทย", "thai"},
+            {"id", "Bahasa Indonesia", "indonesian"}, {"ms", "Bahasa Melayu", "malay"}, {"tl", "Tagalog", "tagalog"},
+            {"sw", "Kiswahili", "swahili"}, {"af", "Afrikaans", "afrikaans"}, {"cy", "Cymraeg", "welsh"},
+    };
+    /** Shown as chips straight away; the rest are under "More languages". */
+    public static final String[] COMMON = {"en", "es", "fr", "pt", "de", "it"};
+
+    public static String spokenName(String code) {
+        for (String[] w : WHISPER) if (w[0].equals(code)) return w[1];
+        return code;
+    }
+
     public static Lang byId(String id) {
         if (id == null) return null;
         for (Lang l : ALL) if (l.id.equals(id)) return l;

@@ -94,17 +94,13 @@ public final class Groq {
         } finally { pool.shutdownNow(); }
     }
 
-    private static final String[][] LANG_NAMES = {
-            {"en", "english"}, {"fr", "french"}, {"es", "spanish"}, {"pt", "portuguese"}, {"de", "german"},
-            {"it", "italian"}, {"nl", "dutch"}, {"zh", "chinese"}, {"ja", "japanese"}, {"ko", "korean"},
-            {"ar", "arabic"}, {"hi", "hindi"}, {"ru", "russian"}, {"tr", "turkish"}, {"pl", "polish"}, {"uk", "ukrainian"},
-    };
+    private static final String[][] LANG_NAMES = Langs.WHISPER;
 
     /** Whisper names the language it heard ("English") — turn it into a code ("en"). */
     private static String codeOf(String s) {
         if (s == null || s.trim().isEmpty()) return null;
         String l = s.trim().toLowerCase();
-        for (String[] n : LANG_NAMES) if (n[0].equals(l) || n[1].equals(l)) return n[0];
+        for (String[] n : LANG_NAMES) if (n[0].equals(l) || n[2].equals(l)) return n[0];
         return l;
     }
 

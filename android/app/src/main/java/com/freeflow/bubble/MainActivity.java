@@ -42,6 +42,8 @@ public class MainActivity extends Activity {
     private Prefs prefs;
     private LinearLayout checklist, langSlots, myLangChips, themeList, legend;
     private EditText dict;
+    /** First-run setup: -1 = showing settings, otherwise the step on screen. */
+    private int wizardStep = -1;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -51,6 +53,14 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
+        // people who set things up before this version don't need the wizard
+        if (!prefs.onboarded() && !prefs.groqKey().isEmpty() && accessibilityOn()) prefs.onboarded(true);
+        if (!prefs.onboarded()) { wizardStep = 0; showWizard(); }
+        else showMain();
+    }
+
+    private void showMain() {
+        wizardStep = -1;
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(BG);
         sv.setFitsSystemWindows(true);
@@ -63,10 +73,13 @@ public class MainActivity extends Activity {
         root.addView(hero());
 
         // ── setup
-        LinearLayout setup = card(root, "🚀", "Setup", "A few one-time steps so the bubble works everywhere");
-        checklist = new LinearLayout(this);
-        checklist.setOrientation(LinearLayout.VERTICAL);
-        setup.addView(checklist);
+        checklist = null;
+        if (!setupComplete()) {
+            LinearLayout setup = card(root, "🚀", "Finish setup", "Something still needs your OK");
+            checklist = new LinearLayout(this);
+            checklist.setOrientation(LinearLayout.VERTICAL);
+            setup.addView(checklist);
+        }
 
         // ── key
         LinearLayout key = card(root, "🔑", "Groq API key", "Free — powers voice, translation and ✨ edits");
@@ -118,7 +131,9 @@ public class MainActivity extends Activity {
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
         // ── translation
-        LinearLayout tr = card(root, "🌐", "Translation languages", "Your quick tiles in the 文A menu — up to 4");
+        LinearLayout tr = card(root, "🌐", "Translation", "The 文A button translates what you typed — quick tiles, up to 4");
+        tr.addView(toggle("Show the translate button", "Turn off if you only dictate — the bubble gets smaller",
+                prefs.translateEnabled(), PURPLE, v -> { prefs.translateEnabled(v); FlowService.reload(); buildLegend(); buildThemes(); }));
         langSlots = new LinearLayout(this);
         langSlots.setOrientation(LinearLayout.VERTICAL);
         tr.addView(langSlots);
@@ -178,6 +193,12 @@ public class MainActivity extends Activity {
         dgb.addView(pill("Clear", false, v -> { Diag.clear(this); load.run(); }));
         dg.addView(scroll(dgb));
 
+        LinearLayout again = hrow();
+        again.setGravity(Gravity.CENTER);
+        again.setPadding(0, dp(18), 0, 0);
+        again.addView(pill("Run setup again", false, v -> { wizardStep = 0; showWizard(); }));
+        root.addView(again);
+
         TextView ver = note("FreeFlow Bubble v" + versionName());
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(20), 0, 0);
@@ -187,6 +208,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (wizardStep >= 0) {
+            // came back from Settings: move on by itself if that step is now done
+            if (wizardStep >= 1 && wizardStep <= 4 && stepDone(wizardStep)) wizardStep++;
+            showWizard();
+            return;
+        }
         buildChecklist();
         // "Add to FreeFlow words" from another app may have changed the list
         if (dict != null && !dict.getText().toString().equals(prefs.dictionary())) dict.setText(prefs.dictionary());
@@ -231,7 +258,7 @@ public class MainActivity extends Activity {
         legend.removeAllViews();
         Theme t = Theme.byId(prefs.theme());
         legend.addView(legendRow(t, BubbleButton.Kind.EDIT, "Improve your text by voice"));
-        legend.addView(legendRow(t, BubbleButton.Kind.TRANSLATE, "Translate what you typed"));
+        if (prefs.translateEnabled()) legend.addView(legendRow(t, BubbleButton.Kind.TRANSLATE, "Translate what you typed"));
         legend.addView(legendRow(t, BubbleButton.Kind.MIC, "Tap to talk · hold to push-to-talk"));
     }
 
@@ -265,33 +292,12 @@ public class MainActivity extends Activity {
         boolean battery = ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName());
         boolean keyOk = !prefs.groqKey().isEmpty();
 
-        checklist.addView(step(micOk, "Microphone", "Grant", v -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1)));
-        checklist.addView(step(notifOk, "Notifications", "Grant", v -> {
-            if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
-        }));
-        checklist.addView(step(a11y, "Turn on FreeFlow Bubble in Accessibility", "Open",
-                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
-        if (!a11y) {
-            checklist.addView(note("Switch greyed out (“Restricted setting”)? Tap App info → ⋮ (top right) → “Allow restricted settings”, then try again."));
-            LinearLayout r = hrow();
-            r.addView(pill("App info", false, v -> appInfo()));
-            checklist.addView(r);
-        }
-        checklist.addView(step(battery, "Run in the background", "Allow", v -> {
-            try {
-                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
-            } catch (Exception e) { appInfo(); }
-        }));
-        if ("samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
-            checklist.addView(step(false, "Samsung: “Never sleeping apps”", "Open", v -> openSamsungBattery()));
-            checklist.addView(note("Battery → Background usage limits → Never sleeping apps → + → FreeFlow Bubble. Stops One UI switching the bubble off."));
-        }
+        checklist.addView(step(micOk && notifOk, "Microphone & notifications", "Allow", v -> askMicAndNotifications()));
+        checklist.addView(step(a11y, "Turn on FreeFlow Bubble in Accessibility", "Open", v -> openAccessibility()));
+        if (!a11y) checklist.addView(accessibilityHelp());
+        checklist.addView(step(battery, "Run in the background", "Allow", v -> askBattery()));
         checklist.addView(step(keyOk, "Groq key added", null, null));
-        if (micOk && a11y && battery && keyOk) {
-            TextView done = text("✅  All set — tap the box in “Try it” and the bubble appears.", 14, true, GREEN);
-            done.setPadding(0, dp(8), 0, 0);
-            checklist.addView(done);
-        }
+
     }
 
     private View step(boolean done, String title, String action, View.OnClickListener l) {
@@ -362,7 +368,9 @@ public class MainActivity extends Activity {
         cap.setStroke(Math.max(1, dp(t.strokeDp)), t.stroke);
         b.setBackground(cap);
         int size = dp(26);
-        BubbleButton.Kind[] kinds = {BubbleButton.Kind.EDIT, BubbleButton.Kind.TRANSLATE, BubbleButton.Kind.MIC};
+        BubbleButton.Kind[] kinds = prefs.translateEnabled()
+                ? new BubbleButton.Kind[]{BubbleButton.Kind.EDIT, BubbleButton.Kind.TRANSLATE, BubbleButton.Kind.MIC}
+                : new BubbleButton.Kind[]{BubbleButton.Kind.EDIT, BubbleButton.Kind.MIC};
         for (int i = 0; i < kinds.length; i++) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
             if (i < kinds.length - 1) p.bottomMargin = dp(3);
@@ -465,6 +473,248 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    // ───────── first-run setup ─────────
+
+    private static final int STEPS = 7;   // 0 welcome · 1 mic · 2 accessibility · 3 battery · 4 key · 5 languages · 6 done
+
+    private boolean micAndNotifOk() {
+        boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        boolean notif = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        return mic && notif;
+    }
+    private boolean batteryOk() { return ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName()); }
+    private boolean keyOk() { return prefs.groqKey().trim().startsWith("gsk_") && prefs.groqKey().trim().length() > 20; }
+    private boolean setupComplete() { return micAndNotifOk() && accessibilityOn() && batteryOk() && keyOk(); }
+
+    private boolean stepDone(int i) {
+        switch (i) {
+            case 1: return micAndNotifOk();
+            case 2: return accessibilityOn();
+            case 3: return batteryOk();
+            case 4: return keyOk();
+            default: return false;
+        }
+    }
+
+    private void askMicAndNotifications() {
+        java.util.List<String> want = new java.util.ArrayList<>();
+        want.add(Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS);
+        requestPermissions(want.toArray(new String[0]), 1);
+    }
+
+    private void askBattery() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) { appInfo(); }
+    }
+
+    /** Opens Accessibility settings, asking Android to scroll to / highlight FreeFlow where it supports that. */
+    private void openAccessibility() {
+        Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        String comp = new ComponentName(this, FlowService.class).flattenToString();
+        Bundle args = new Bundle();
+        args.putString(":settings:fragment_args_key", comp);
+        i.putExtra(":settings:fragment_args_key", comp);
+        i.putExtra(":settings:show_fragment_args", args);
+        try { startActivity(i); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+    }
+
+    /** "Can't find it?" — where each brand hides downloaded accessibility apps, plus the restricted-settings fix. */
+    private View accessibilityHelp() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(4), 0, dp(4));
+        String m = Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT);
+        String where;
+        if (m.contains("samsung")) where = "Accessibility → Installed apps (or “Installed services”) → FreeFlow Bubble";
+        else if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) where = "Settings → Additional settings → Accessibility → Downloaded apps → FreeFlow Bubble";
+        else if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) where = "Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → FreeFlow Bubble";
+        else if (m.contains("huawei") || m.contains("honor")) where = "Settings → Accessibility features → Accessibility → FreeFlow Bubble";
+        else if (m.contains("motorola")) where = "Accessibility → scroll to “Downloaded apps” or “Installed services” → FreeFlow Bubble";
+        else where = "Accessibility → Downloaded apps (sometimes “Installed services”) → FreeFlow Bubble";
+        box.addView(text("Can't find FreeFlow in the list?", 14, true, TEXT));
+        box.addView(note("On your phone: " + where + ". It's never in the main list — always under the downloaded / installed section, usually near the bottom."));
+        box.addView(text("Switch greyed out, or a “Restricted setting” message?", 14, true, TEXT));
+        box.addView(note("Android does that for apps installed outside the Play Store. Tap App info below → ⋮ (top right) → “Allow restricted settings” "
+                + "(you may need to confirm with your fingerprint or PIN), then come back and try again."));
+        LinearLayout r = hrow();
+        r.setPadding(0, dp(6), 0, 0);
+        r.addView(pill("App info", false, v -> appInfo()));
+        box.addView(r);
+        return box;
+    }
+
+    private void showWizard() {
+        if (wizardStep < 0) wizardStep = 0;
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(BG);
+        sv.setFitsSystemWindows(true);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(24), dp(20), dp(40));
+        sv.addView(root);
+        setContentView(sv);
+
+        // progress dots
+        LinearLayout dots = hrow();
+        dots.setGravity(Gravity.CENTER);
+        for (int i = 0; i < STEPS; i++) {
+            View d = new View(this);
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(4));
+            g.setColor(i == wizardStep ? PURPLE : i < wizardStep ? 0xFF6A5ACD : LINE);
+            d.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(i == wizardStep ? 22 : 8), dp(8));
+            lp.rightMargin = dp(6);
+            dots.addView(d, lp);
+        }
+        root.addView(dots);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, dp(22), 0, 0);
+        root.addView(body);
+
+        LinearLayout nav = hrow();
+        nav.setPadding(0, dp(24), 0, 0);
+
+        switch (wizardStep) {
+            case 0: {
+                body.addView(hero());
+                body.addView(spaced(text("Talk instead of type, in any app — with your normal keyboard.", 18, true, TEXT)));
+                body.addView(note("Setup takes about a minute: two permissions, one switch, and a free key. You can change everything later."));
+                nav.addView(pill("Get started", true, v -> next()));
+                break;
+            }
+            case 1: {
+                title(body, "🎙", "Microphone", "So FreeFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
+                body.addView(note("You'll also be asked about notifications: Android requires a small notification while recording."));
+                if (micAndNotifOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
+                else nav.addView(pill("Allow", true, v -> askMicAndNotifications()));
+                break;
+            }
+            case 2: {
+                title(body, "🫧", "Turn on the bubble", "FreeFlow works next to your keyboard using Android's Accessibility feature. Please read what that means:");
+                body.addView(disclosure());
+                if (accessibilityOn()) { body.addView(ok("Turned on")); nav.addView(pill("Next", true, v -> next())); }
+                else {
+                    body.addView(note("Tap below, find FreeFlow Bubble, turn it on and confirm. Then come back here."));
+                    body.addView(accessibilityHelp());
+                    nav.addView(pill("Agree & open settings", true, v -> openAccessibility()));
+                    nav.addView(pill("Not now", false, v -> next()));
+                }
+                break;
+            }
+            case 3: {
+                title(body, "🔋", "Keep it running", "Stops your phone from putting the bubble to sleep. FreeFlow uses almost no battery when you're not dictating.");
+                if (batteryOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
+                else {
+                    nav.addView(pill("Allow", true, v -> askBattery()));
+                    nav.addView(pill("Skip", false, v -> next()));
+                }
+                break;
+            }
+            case 4: {
+                title(body, "🔑", "Your free voice key", "FreeFlow uses Groq to turn your voice into text. It's free — you just need a key.");
+                body.addView(note("1. Tap “Get a free key” and sign in (Google works).\n2. Tap “Create API Key”, give it any name, and copy it.\n3. Come back and tap “Paste”."));
+                EditText kf = field("gsk_…", prefs.groqKey(), true);
+                kf.addTextChangedListener(new Watcher(t -> { prefs.groqKey(t.trim()); }));
+                body.addView(spaced(kf));
+                LinearLayout kb = hrow();
+                kb.setPadding(0, dp(10), 0, 0);
+                kb.addView(pill("Get a free key", !keyOk(), v -> open("https://console.groq.com/keys")));
+                kb.addView(pill("Paste", false, v -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        kf.setText(clip.getItemAt(0).coerceToText(this).toString().trim());
+                        if (keyOk()) { testKey(); next(); } else toast("That doesn't look like a Groq key (it starts with gsk_)");
+                    } else toast("Copy the key first");
+                }));
+                body.addView(scroll(kb));
+                if (keyOk()) { body.addView(ok("Key added")); nav.addView(pill("Next", true, v -> { testKey(); next(); })); }
+                else nav.addView(pill("Skip for now", false, v -> next()));
+                break;
+            }
+            case 5: {
+                title(body, "🌍", "Your languages", "Which languages do you speak? FreeFlow follows you between them.");
+                myLangChips = hrow();
+                body.addView(scroll(myLangChips));
+                buildMyLangs();
+                body.addView(spaced(text("Do you want to translate messages?", 17, true, TEXT)));
+                body.addView(note("Adds a 文A button that translates what you typed into another language. Most people don't need it — you can turn it on later."));
+                LinearLayout c = hrow();
+                c.setPadding(0, dp(10), 0, 0);
+                c.addView(pill("Yes, add it", prefs.translateEnabled(), v -> { prefs.translateEnabled(true); FlowService.reload(); next(); }));
+                c.addView(pill("No, just dictation", !prefs.translateEnabled(), v -> { prefs.translateEnabled(false); FlowService.reload(); next(); }));
+                body.addView(c);
+                break;
+            }
+            default: {
+                prefs.onboarded(true);
+                title(body, "🎉", "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
+                        : "Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.");
+                body.addView(hero());
+                EditText tryIt = field("Tap here, then tap the mic and talk…", "", false);
+                tryIt.setMinLines(3);
+                tryIt.setGravity(Gravity.TOP | Gravity.START);
+                body.addView(spaced(tryIt));
+                nav.addView(pill("Open settings", true, v -> showMain()));
+                break;
+            }
+        }
+        if (wizardStep > 0 && wizardStep < STEPS - 1) nav.addView(pill("Back", false, v -> { wizardStep--; showWizard(); }));
+        root.addView(nav);
+    }
+
+    private void next() { wizardStep = Math.min(STEPS - 1, wizardStep + 1); showWizard(); }
+
+    private void title(LinearLayout body, String emoji, String title, String sub) {
+        TextView e = text(emoji, 40, false, TEXT);
+        body.addView(e);
+        TextView t = text(title, 26, true, TEXT);
+        t.setPadding(0, dp(10), 0, dp(6));
+        body.addView(t);
+        body.addView(text(sub, 15, false, 0xFFCFCFE0));
+    }
+
+    private View spaced(View v) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(14);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    private TextView ok(String s) {
+        TextView t = text("✅  " + s, 16, true, GREEN);
+        t.setPadding(0, dp(14), 0, 0);
+        return t;
+    }
+
+    /** Plain-language disclosure shown before asking for Accessibility (also what Google Play requires). */
+    private View disclosure() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(16));
+        g.setColor(CARD);
+        g.setStroke(dp(1), LINE);
+        c.setBackground(g);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(14);
+        c.setLayoutParams(lp);
+        c.addView(text("FreeFlow uses Accessibility only to:", 14, true, TEXT));
+        c.addView(note("•  notice when you tap into a text box, so the bubble can appear\n"
+                + "•  type the words you dictate into that box\n"
+                + "•  read the text in that box only when you tap ✨ or 文A, to rewrite or translate it"));
+        c.addView(text("It never:", 14, true, TEXT));
+        c.addView(note("•  reads password fields\n•  collects anything while you're not using the bubble\n•  taps or acts in apps on its own"));
+        c.addView(note("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by FreeFlow."));
+        return c;
+    }
+
     // ───────── misc actions ─────────
 
     private boolean accessibilityOn() {
@@ -508,6 +758,11 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (wizardStep >= 0) {
+            if (wizardStep == 1 && stepDone(1)) wizardStep++;
+            showWizard();
+            return;
+        }
         buildChecklist();
     }
 

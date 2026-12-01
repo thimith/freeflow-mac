@@ -236,9 +236,11 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         bubble.addView(edit, elp);
 
         tr = new BubbleButton(this, BubbleButton.Kind.TRANSLATE, theme);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(btn, btn);
-        tlp.bottomMargin = dp(5);
-        bubble.addView(tr, tlp);
+        if (prefs.translateEnabled()) {   // people who only dictate get a two-button bubble
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(btn, btn);
+            tlp.bottomMargin = dp(5);
+            bubble.addView(tr, tlp);
+        }
 
         mic = new BubbleButton(this, BubbleButton.Kind.MIC, theme);
         bubble.addView(mic, new LinearLayout.LayoutParams(btn, btn));

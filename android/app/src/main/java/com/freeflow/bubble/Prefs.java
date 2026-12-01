@@ -34,6 +34,13 @@ public final class Prefs {
     public String snippets() { return p.getString("snippets", ""); }
     public void snippets(String v) { p.edit().putString("snippets", v).apply(); }
 
+    /** Finished the first-run setup. */
+    public boolean onboarded() { return p.getBoolean("onboarded", false); }
+    public void onboarded(boolean v) { p.edit().putBoolean("onboarded", v).apply(); }
+    /** Show the 文A translate button on the bubble. */
+    public boolean translateEnabled() { return p.getBoolean("translateOn", true); }
+    public void translateEnabled(boolean v) { p.edit().putBoolean("translateOn", v).apply(); }
+
     public boolean limitToMyLanguages() { return p.getBoolean("limitLangs", true); }
     public void limitToMyLanguages(boolean v) { p.edit().putBoolean("limitLangs", v).apply(); }
 

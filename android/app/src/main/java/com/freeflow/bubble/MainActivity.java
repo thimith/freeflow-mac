@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
 
         root.addView(hero());
 
-        // ── setup
+        // ── setup (only when something is missing)
         checklist = null;
         if (!setupComplete()) {
             LinearLayout setup = card(root, "🚀", "Finish setup", "Something still needs your OK");
@@ -97,67 +97,39 @@ public class MainActivity extends Activity {
         keyBtns.addView(pill("Get a free key", false, v -> open("https://console.groq.com/keys")));
         key.addView(scroll(keyBtns));
 
-        // ── voice
-        LinearLayout voice = card(root, "🎙", "Voice", "How you talk to the bubble");
-        voice.addView(label("Languages I speak"));
+        // ── languages
+        LinearLayout voice = card(root, "🌍", "Languages I speak", "FreeFlow follows you between them");
         myLangChips = hrow();
         voice.addView(scroll(myLangChips));
         buildMyLangs();
-        voice.addView(note("Tap to pick. FreeFlow follows you between them; pick just one to always use that language."));
         voice.addView(toggle("Stick to these languages when I speak",
                 "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
                 prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
-        voice.addView(label("My words"));
-        dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
-        dict.setSingleLine(false);
-        dict.setMinLines(3);
-        dict.setGravity(Gravity.TOP | Gravity.START);
-        dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        dict.addTextChangedListener(new Watcher(prefs::dictionary));
-        voice.addView(dict);
-        voice.addView(note("One per line. Names and places you add are spelled your way. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — "
-                + "or select the wrong word in any text box and choose “Add to FreeFlow words” from the menu."));
-        voice.addView(label("Code words"));
-        EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
-        snip.setSingleLine(false);
-        snip.setMinLines(3);
-        snip.setGravity(Gravity.TOP | Gravity.START);
-        snip.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        snip.addTextChangedListener(new Watcher(prefs::snippets));
-        voice.addView(snip);
-        voice.addView(note("Say the phrase, get your text — on its own or mid-sentence (“send it to my email”). One per line: phrase => text. "
-                + "Several ways to say it: separate with |. Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values."));
-        voice.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
-                prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
         // ── translation
-        LinearLayout tr = card(root, "🌐", "Translation", "The 文A button translates what you typed — quick tiles, up to 4");
+        LinearLayout tr = card(root, "🌐", "Translation", "The 文A button translates what you typed");
+        LinearLayout slotsBox = new LinearLayout(this);
+        slotsBox.setOrientation(LinearLayout.VERTICAL);
         tr.addView(toggle("Show the translate button", "Turn off if you only dictate — the bubble gets smaller",
-                prefs.translateEnabled(), PURPLE, v -> { prefs.translateEnabled(v); FlowService.reload(); buildLegend(); buildThemes(); }));
+                prefs.translateEnabled(), PURPLE, v -> {
+                    prefs.translateEnabled(v); FlowService.reload(); buildLegend(); buildThemes();
+                    slotsBox.setVisibility(v ? View.VISIBLE : View.GONE);
+                }));
+        slotsBox.addView(label("Quick languages (up to 4)"));
         langSlots = new LinearLayout(this);
         langSlots.setOrientation(LinearLayout.VERTICAL);
-        tr.addView(langSlots);
+        slotsBox.addView(langSlots);
         buildSlots();
-        tr.addView(note("Every other language stays one tap away under “More languages”."));
-
-        // ── theme
-        LinearLayout th = card(root, "🎨", "Theme", "Pick a look for the bubble");
-        themeList = new LinearLayout(this);
-        themeList.setOrientation(LinearLayout.VERTICAL);
-        th.addView(themeList);
-        buildThemes();
+        slotsBox.addView(note("Every other language stays one tap away under “More languages”."));
+        slotsBox.setVisibility(prefs.translateEnabled() ? View.VISIBLE : View.GONE);
+        tr.addView(slotsBox);
 
         // ── bubble
-        LinearLayout bub = card(root, "🫧", "Bubble", "Tap a button to use it · drag to move · long-press anywhere for these settings");
+        LinearLayout bub = card(root, "🫧", "Bubble", "Tap a button to use it · drag to move it");
         bub.addView(toggle("Only while typing", "Show the bubble only when the keyboard is open", prefs.onlyWithKeyboard(), BLUE,
                 v -> { prefs.onlyWithKeyboard(v); FlowService.reload(); }));
         bub.addView(toggle("Large bubble", "Bigger buttons, easier to hit", prefs.largeBubble(), BLUE,
                 v -> { prefs.largeBubble(v); FlowService.reload(); }));
-        bub.addView(toggle("Vibrate on tap", null, prefs.haptics(), BLUE, prefs::haptics));
-        LinearLayout r = hrow();
-        r.setPadding(0, dp(6), 0, 0);
-        r.addView(pill("Reset bubble position", false, v -> { prefs.resetBubble(); FlowService.reload(); toast("Bubble moved back to the right edge"); }));
-        bub.addView(r);
 
         // ── try it
         LinearLayout tryCard = card(root, "✍️", "Try it", "Tap the box, then use the bubble");
@@ -166,8 +138,62 @@ public class MainActivity extends Activity {
         tryIt.setGravity(Gravity.TOP | Gravity.START);
         tryCard.addView(tryIt);
 
-        // ── diagnostics
-        LinearLayout dg = card(root, "🩺", "Diagnostics", "If the bubble misbehaves: reproduce it, then copy this and send it over");
+        // ── advanced (collapsed)
+        LinearLayout adv = new LinearLayout(this);
+        adv.setOrientation(LinearLayout.VERTICAL);
+        adv.setVisibility(View.GONE);
+        LinearLayout advRow = hrow();
+        advRow.setGravity(Gravity.CENTER);
+        advRow.setPadding(0, dp(18), 0, 0);
+        TextView advBtn = pill(L.t("Advanced settings") + "  ▾", false, null);
+        advBtn.setOnClickListener(v -> {
+            boolean open = adv.getVisibility() != View.VISIBLE;
+            adv.setVisibility(open ? View.VISIBLE : View.GONE);
+            advBtn.setText(L.t("Advanced settings") + (open ? "  ▴" : "  ▾"));
+        });
+        advRow.addView(advBtn);
+        root.addView(advRow);
+        root.addView(adv);
+
+        LinearLayout ai = card(adv, "✨", "AI cleanup", null);
+        ai.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
+                prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
+
+        LinearLayout words = card(adv, "📖", "My words", "Names and places, spelled your way");
+        dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
+        dict.setSingleLine(false);
+        dict.setMinLines(3);
+        dict.setGravity(Gravity.TOP | Gravity.START);
+        dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        dict.addTextChangedListener(new Watcher(prefs::dictionary));
+        words.addView(dict);
+        words.addView(note("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to FreeFlow words” from the menu."));
+
+        LinearLayout codes = card(adv, "⚡", "Code words", "Say a phrase, get your text");
+        EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
+        snip.setSingleLine(false);
+        snip.setMinLines(3);
+        snip.setGravity(Gravity.TOP | Gravity.START);
+        snip.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        snip.addTextChangedListener(new Watcher(prefs::snippets));
+        codes.addView(snip);
+        codes.addView(note("Works on its own or mid-sentence (“send it to my email”). One per line: phrase => text. Several ways to say it: separate with |. "
+                + "Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values."));
+
+        LinearLayout th = card(adv, "🎨", "Theme", "Pick a look for the bubble");
+        themeList = new LinearLayout(this);
+        themeList.setOrientation(LinearLayout.VERTICAL);
+        th.addView(themeList);
+        buildThemes();
+
+        LinearLayout more = card(adv, "⚙️", "More bubble options", null);
+        more.addView(toggle("Vibrate on tap", null, prefs.haptics(), BLUE, prefs::haptics));
+        LinearLayout r = hrow();
+        r.setPadding(0, dp(6), 0, 0);
+        r.addView(pill("Reset bubble position", false, v -> { prefs.resetBubble(); FlowService.reload(); toast(L.t("Bubble moved back to the right edge")); }));
+        more.addView(r);
+
+        LinearLayout dg = card(adv, "🩺", "Diagnostics", "If the bubble misbehaves: reproduce it, then copy this and send it over");
         TextView log = note("");
         log.setTypeface(Typeface.MONOSPACE);
         log.setTextSize(11);
@@ -178,7 +204,7 @@ public class MainActivity extends Activity {
             int from = Math.max(0, ls.length - 25);
             StringBuilder sb = new StringBuilder();
             for (int i = from; i < ls.length; i++) sb.append(ls[i]).append('\n');
-            log.setText(ls.length == 0 ? "Nothing yet." : sb.toString().trim());
+            log.setText(ls.length == 0 ? L.t("Nothing yet.") : sb.toString().trim());
         };
         load.run();
         dg.addView(log);
@@ -187,7 +213,7 @@ public class MainActivity extends Activity {
         dgb.addView(pill("Copy", true, v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("FreeFlow diagnostics", "FreeFlow Bubble v" + versionName() + "\n" + Diag.read(this)));
-            toast("Copied — paste it to Claude");
+            toast(L.t("Copied"));
         }));
         dgb.addView(pill("Refresh", false, v -> load.run()));
         dgb.addView(pill("Clear", false, v -> { Diag.clear(this); load.run(); }));
@@ -203,6 +229,22 @@ public class MainActivity extends Activity {
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(20), 0, 0);
         root.addView(ver);
+
+        // after an update: show what's new (never the setup again)
+        if (WhatsNew.pending(prefs)) h.post(this::showWhatsNew);
+    }
+
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private void showWhatsNew() {
+        StringBuilder sb = new StringBuilder();
+        for (String line : WhatsNew.latest()) sb.append("•  ").append(L.t(line)).append("\n\n");
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("What's new") + " · v" + versionName())
+                .setMessage(sb.toString().trim())
+                .setPositiveButton(L.t("Got it"), (d, w) -> WhatsNew.markSeen(prefs))
+                .setOnCancelListener(d -> WhatsNew.markSeen(prefs))
+                .show();
     }
 
     @Override
@@ -534,7 +576,7 @@ public class MainActivity extends Activity {
         else if (m.contains("motorola")) where = "Accessibility → scroll to “Downloaded apps” or “Installed services” → FreeFlow Bubble";
         else where = "Accessibility → Downloaded apps (sometimes “Installed services”) → FreeFlow Bubble";
         box.addView(text("Can't find FreeFlow in the list?", 14, true, TEXT));
-        box.addView(note("On your phone: " + where + ". It's never in the main list — always under the downloaded / installed section, usually near the bottom."));
+        box.addView(note(L.t("On your phone: ") + L.t(where) + L.t(". It's never in the main list — always under the downloaded / installed section, usually near the bottom.")));
         box.addView(text("Switch greyed out, or a “Restricted setting” message?", 14, true, TEXT));
         box.addView(note("Android does that for apps installed outside the Play Store. Tap App info below → ⋮ (top right) → “Allow restricted settings” "
                 + "(you may need to confirm with your fingerprint or PIN), then come back and try again."));
@@ -653,6 +695,7 @@ public class MainActivity extends Activity {
             }
             default: {
                 prefs.onboarded(true);
+                WhatsNew.markSeen(prefs);   // fresh install: no "what's new" on top of the welcome
                 title(body, "🎉", "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
                         : "Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.");
                 body.addView(hero());
@@ -783,7 +826,7 @@ public class MainActivity extends Activity {
 
     private TextView text(String s, float size, boolean bold, int color) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(L.t(s));
         t.setTextSize(size);
         t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
@@ -888,7 +931,7 @@ public class MainActivity extends Activity {
 
     private EditText field(String hint, String value, boolean secret) {
         EditText e = new EditText(this);
-        e.setHint(hint);
+        e.setHint(L.t(hint));
         e.setText(value);
         e.setTextColor(TEXT);
         e.setHintTextColor(0xFF6A6A80);
@@ -930,7 +973,7 @@ public class MainActivity extends Activity {
         return r;
     }
 
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    private void toast(String s) { Toast.makeText(this, L.t(s), Toast.LENGTH_SHORT).show(); }
 
     private void open(String url) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }

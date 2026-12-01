@@ -445,7 +445,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
 
     private void error(String msg) {
         flash(active != null ? active : mic, BubbleButton.State.ERROR, 1400);
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        Toast.makeText(this, L.t(msg), Toast.LENGTH_LONG).show();
     }
 
     // ───────── dictation ─────────
@@ -522,6 +522,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
 
     private void trampoline() {
         triedTrampoline = true;
+        Diag.log("MIC FALLBACK: Android gave silence/blocked the mic — opening the invisible helper screen");
         try {
             Intent i = new Intent(this, TrampolineActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
@@ -568,7 +569,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             hideCancel();
             if (wav != null) wav.delete();
             flash(b, BubbleButton.State.ERROR, 900);
-            Toast.makeText(this, "No speech detected", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L.t("No speech detected"), Toast.LENGTH_SHORT).show();
             return;
         }
         busy = true;

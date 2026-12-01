@@ -34,6 +34,10 @@ public final class Prefs {
     public String snippets() { return p.getString("snippets", ""); }
     public void snippets(String v) { p.edit().putString("snippets", v).apply(); }
 
+    /** Last "What's new" the user has seen (see {@link WhatsNew}). */
+    public int whatsNewSeen() { return p.getInt("whatsNewSeen", 0); }
+    public void whatsNewSeen(int v) { p.edit().putInt("whatsNewSeen", v).apply(); }
+
     /** Finished the first-run setup. */
     public boolean onboarded() { return p.getBoolean("onboarded", false); }
     public void onboarded(boolean v) { p.edit().putBoolean("onboarded", v).apply(); }

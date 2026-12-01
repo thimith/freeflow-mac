@@ -1,0 +1,434 @@
+package com.freeflow.bubble;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/** The app's own screens in the phone's language: English (default), French or Spanish. Keyed by the English text. */
+public final class L {
+    private L() { }
+    private static final Map<String, String> FR = new HashMap<>(), ES = new HashMap<>();
+
+    private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
+
+    static {
+        add("+  Add a language",
+                "+  Ajouter une langue",
+                "+  Agregar un idioma");
+        add("On your phone: ",
+                "Sur votre téléphone : ",
+                "En tu teléfono: ");
+        add(". It's never in the main list — always under the downloaded / installed section, usually near the bottom.",
+                ". Elle n'est jamais dans la liste principale — toujours dans la section des applis téléchargées / installées, souvent tout en bas.",
+                ". Nunca está en la lista principal — siempre en la sección de apps descargadas / instaladas, casi siempre abajo del todo.");
+        add("1. Tap “Get a free key” and sign in (Google works).\n2. Tap “Create API Key”, give it any name, and copy it.\n3. Come back and tap “Paste”.",
+                "1. Touchez « Obtenir une clé gratuite » et connectez-vous (Google fonctionne).\n2. Touchez « Create API Key », donnez-lui un nom et copiez-la.\n3. Revenez ici et touchez « Coller ».",
+                "1. Toca «Obtener una clave gratis» e inicia sesión (sirve Google).\n2. Toca «Create API Key», ponle cualquier nombre y cópiala.\n3. Vuelve aquí y toca «Pegar».");
+        add("AI cleanup",
+                "Nettoyage IA",
+                "Limpieza con IA");
+        add("Accessibility → Downloaded apps (sometimes “Installed services”) → FreeFlow Bubble",
+                "Accessibilité → Applis téléchargées (parfois « Services installés ») → FreeFlow Bubble",
+                "Accesibilidad → Apps descargadas (a veces «Servicios instalados») → FreeFlow Bubble");
+        add("Accessibility → Installed apps (or “Installed services”) → FreeFlow Bubble",
+                "Accessibilité → Applications installées (ou « Services installés ») → FreeFlow Bubble",
+                "Accesibilidad → Aplicaciones instaladas (o «Servicios instalados») → FreeFlow Bubble");
+        add("Accessibility → scroll to “Downloaded apps” or “Installed services” → FreeFlow Bubble",
+                "Accessibilité → descendez jusqu'à « Applis téléchargées » ou « Services installés » → FreeFlow Bubble",
+                "Accesibilidad → baja hasta «Apps descargadas» o «Servicios instalados» → FreeFlow Bubble");
+        add("Settings → Accessibility features → Accessibility → FreeFlow Bubble",
+                "Paramètres → Fonctionnalités d'accessibilité → Accessibilité → FreeFlow Bubble",
+                "Ajustes → Funciones de accesibilidad → Accesibilidad → FreeFlow Bubble");
+        add("Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → FreeFlow Bubble",
+                "Paramètres → Paramètres supplémentaires (ou Système) → Accessibilité → Applis téléchargées → FreeFlow Bubble",
+                "Ajustes → Ajustes adicionales (o Sistema) → Accesibilidad → Apps descargadas → FreeFlow Bubble");
+        add("Settings → Additional settings → Accessibility → Downloaded apps → FreeFlow Bubble",
+                "Paramètres → Paramètres supplémentaires → Accessibilité → Applis téléchargées → FreeFlow Bubble",
+                "Ajustes → Ajustes adicionales → Accesibilidad → Apps descargadas → FreeFlow Bubble");
+        add("Adds a 文A button that translates what you typed into another language. Most people don't need it — you can turn it on later.",
+                "Ajoute un bouton 文A qui traduit ce que vous avez écrit dans une autre langue. La plupart des gens n'en ont pas besoin — vous pourrez l'activer plus tard.",
+                "Agrega un botón 文A que traduce lo que escribiste a otro idioma. La mayoría no lo necesita — puedes activarlo más tarde.");
+        add("Advanced settings",
+                "Réglages avancés",
+                "Ajustes avanzados");
+        add("Agree & open settings",
+                "Accepter et ouvrir les réglages",
+                "Aceptar y abrir ajustes");
+        add("Allow",
+                "Autoriser",
+                "Permitir");
+        add("Allowed",
+                "Autorisé",
+                "Permitido");
+        add("Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.",
+                "Presque : une étape a été sautée. Ouvrez les réglages pour la terminer — la bulle a besoin de toutes les étapes pour fonctionner.",
+                "Casi: te saltaste un paso. Abre los ajustes para terminarlo — la burbuja necesita todos los pasos para funcionar.");
+        add("Android does that for apps installed outside the Play Store. Tap App info below → ⋮ (top right) → “Allow restricted settings” (you may need to confirm with your fingerprint or PIN), then come back and try again.",
+                "Android fait ça pour les applis installées hors du Play Store. Touchez « Infos sur l'appli » ci-dessous → ⋮ (en haut à droite) → « Autoriser les paramètres restreints » (confirmez avec votre empreinte ou code si demandé), puis revenez et réessayez.",
+                "Android hace eso con las apps instaladas fuera de Play Store. Toca «Info de la app» abajo → ⋮ (arriba a la derecha) → «Permitir ajustes restringidos» (puede pedir tu huella o PIN), luego vuelve e inténtalo otra vez.");
+        add("App info",
+                "Infos sur l'appli",
+                "Info de la app");
+        add("Back",
+                "Retour",
+                "Atrás");
+        add("Bigger buttons, easier to hit",
+                "Boutons plus grands, plus faciles à toucher",
+                "Botones más grandes, más fáciles de tocar");
+        add("Bubble",
+                "Bulle",
+                "Burbuja");
+        add("Bubble moved back to the right edge",
+                "Bulle replacée sur le bord droit",
+                "Burbuja devuelta al borde derecho");
+        add("Can't find FreeFlow in the list?",
+                "Vous ne trouvez pas FreeFlow dans la liste ?",
+                "¿No encuentras FreeFlow en la lista?");
+        add("Cancel",
+                "Annuler",
+                "Cancelar");
+        add("Change",
+                "Modifier",
+                "Cambiar");
+        add("Clear",
+                "Effacer",
+                "Borrar");
+        add("Code words",
+                "Mots-codes",
+                "Palabras clave");
+        add("Copied",
+                "Copié",
+                "Copiado");
+        add("Copy",
+                "Copier",
+                "Copiar");
+        add("Copy the key first",
+                "Copiez d'abord la clé",
+                "Primero copia la clave");
+        add("Diagnostics",
+                "Diagnostic",
+                "Diagnóstico");
+        add("Do you want to translate messages?",
+                "Voulez-vous traduire des messages ?",
+                "¿Quieres traducir mensajes?");
+        add("Every other language stays one tap away under “More languages”.",
+                "Toutes les autres langues restent à un toucher, sous « Plus de langues ».",
+                "Los demás idiomas siguen a un toque en «Más idiomas».");
+        add("Finish setup",
+                "Terminer la configuration",
+                "Terminar la configuración");
+        add("Free — powers voice, translation and ✨ edits",
+                "Gratuite — pour la voix, la traduction et les retouches ✨",
+                "Gratis — para la voz, la traducción y las ediciones ✨");
+        add("FreeFlow follows you between them",
+                "FreeFlow vous suit de l'une à l'autre",
+                "FreeFlow te sigue entre ellos");
+        add("FreeFlow uses Accessibility only to:",
+                "FreeFlow utilise l'accessibilité uniquement pour :",
+                "FreeFlow usa la accesibilidad solo para:");
+        add("FreeFlow uses Groq to turn your voice into text. It's free — you just need a key.",
+                "FreeFlow utilise Groq pour transformer votre voix en texte. C'est gratuit — il vous faut juste une clé.",
+                "FreeFlow usa Groq para convertir tu voz en texto. Es gratis — solo necesitas una clave.");
+        add("FreeFlow works next to your keyboard using Android's Accessibility feature. Please read what that means:",
+                "FreeFlow fonctionne à côté de votre clavier grâce à la fonction Accessibilité d'Android. Voici ce que cela implique :",
+                "FreeFlow funciona junto a tu teclado gracias a la función de Accesibilidad de Android. Esto es lo que significa:");
+        add("Get a free key",
+                "Obtenir une clé gratuite",
+                "Obtener una clave gratis");
+        add("Get started",
+                "Commencer",
+                "Empezar");
+        add("Got it",
+                "Compris",
+                "Entendido");
+        add("Groq API key",
+                "Clé API Groq",
+                "Clave API de Groq");
+        add("Groq key added",
+                "Clé Groq ajoutée",
+                "Clave de Groq agregada");
+        add("If the bubble misbehaves: reproduce it, then copy this and send it over",
+                "Si la bulle fait des siennes : reproduisez le problème, puis copiez ceci et envoyez-le",
+                "Si la burbuja falla: repite el problema, copia esto y envíalo");
+        add("Improve your text by voice",
+                "Améliorez votre texte à la voix",
+                "Mejora tu texto con la voz");
+        add("It never:",
+                "Elle ne fait jamais :",
+                "Nunca:");
+        add("Keep it running",
+                "Laisser tourner",
+                "Mantenerla activa");
+        add("Key added",
+                "Clé ajoutée",
+                "Clave agregada");
+        add("Languages I speak",
+                "Langues que je parle",
+                "Idiomas que hablo");
+        add("Large bubble",
+                "Grande bulle",
+                "Burbuja grande");
+        add("Microphone",
+                "Microphone",
+                "Micrófono");
+        add("Microphone & notifications",
+                "Micro et notifications",
+                "Micrófono y notificaciones");
+        add("More bubble options",
+                "Plus d'options de bulle",
+                "Más opciones de la burbuja");
+        add("My words",
+                "Mes mots",
+                "Mis palabras");
+        add("Names and places, spelled your way",
+                "Noms et lieux, écrits à votre façon",
+                "Nombres y lugares, escritos a tu manera");
+        add("Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
+                "N'écrit jamais dans une autre langue — évite qu'elle « entende » du mandarin quand vous marmonnez. Désactivez pour dicter dans n'importe quelle langue.",
+                "Nunca escribe en otro idioma — evita que «oiga» mandarín cuando murmuras. Desactívalo para dictar en cualquier idioma.");
+        add("Next",
+                "Suivant",
+                "Siguiente");
+        add("No, just dictation",
+                "Non, juste la dictée",
+                "No, solo dictado");
+        add("Not now",
+                "Plus tard",
+                "Ahora no");
+        add("Nothing yet.",
+                "Rien pour l'instant.",
+                "Nada por ahora.");
+        add("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to FreeFlow words” from the menu.",
+                "Un par ligne. Si un mot reste mal écrit, ajoutez une correction comme « in Vigado -> Envigado » — ou sélectionnez le mot dans n'importe quel champ et choisissez « Add to FreeFlow words » dans le menu.",
+                "Uno por línea. Si alguno sigue saliendo mal, agrega una corrección como «in Vigado -> Envigado» — o selecciona la palabra en cualquier campo y elige «Add to FreeFlow words» en el menú.");
+        add("Only while typing",
+                "Seulement pendant la saisie",
+                "Solo al escribir");
+        add("Open",
+                "Ouvrir",
+                "Abrir");
+        add("Open settings",
+                "Ouvrir les réglages",
+                "Abrir ajustes");
+        add("Paste",
+                "Coller",
+                "Pegar");
+        add("Pick a look for the bubble",
+                "Choisissez un style pour la bulle",
+                "Elige un estilo para la burbuja");
+        add("Quick languages (up to 4)",
+                "Langues rapides (jusqu'à 4)",
+                "Idiomas rápidos (hasta 4)");
+        add("Refresh",
+                "Actualiser",
+                "Actualizar");
+        add("Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
+                "Enlève les « euh », applique vos corrections (« 15 h, non 16 h » → 16 h), corrige la ponctuation",
+                "Quita las muletillas, aplica tus correcciones («a las 3, no, a las 4» → a las 4), corrige la puntuación");
+        add("Reset bubble position",
+                "Réinitialiser la position",
+                "Restablecer posición");
+        add("Run in the background",
+                "Fonctionner en arrière-plan",
+                "Funcionar en segundo plano");
+        add("Run setup again",
+                "Refaire la configuration",
+                "Repetir la configuración");
+        add("Say a phrase, get your text",
+                "Dites une phrase, obtenez votre texte",
+                "Di una frase, obtén tu texto");
+        add("Say something…",
+                "Dites quelque chose…",
+                "Di algo…");
+        add("Setup takes about a minute: two permissions, one switch, and a free key. You can change everything later.",
+                "La configuration prend environ une minute : deux autorisations, un interrupteur et une clé gratuite. Vous pourrez tout changer plus tard.",
+                "La configuración toma un minuto: dos permisos, un interruptor y una clave gratis. Puedes cambiarlo todo después.");
+        add("Show the bubble only when the keyboard is open",
+                "Afficher la bulle seulement quand le clavier est ouvert",
+                "Mostrar la burbuja solo con el teclado abierto");
+        add("Show the translate button",
+                "Afficher le bouton de traduction",
+                "Mostrar el botón de traducir");
+        add("Skip",
+                "Passer",
+                "Omitir");
+        add("Skip for now",
+                "Passer pour l'instant",
+                "Omitir por ahora");
+        add("So FreeFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.",
+                "Pour que FreeFlow vous entende quand vous touchez le micro. Elle n'écoute que pendant que la bulle indique l'enregistrement.",
+                "Para que FreeFlow te escuche cuando tocas el micrófono. Solo escucha mientras la burbuja muestra que está grabando.");
+        add("Something still needs your OK",
+                "Il manque encore votre accord pour quelque chose",
+                "Aún falta tu permiso para algo");
+        add("Stick to these languages when I speak",
+                "M'en tenir à ces langues quand je parle",
+                "Usar solo estos idiomas cuando hablo");
+        add("Stops your phone from putting the bubble to sleep. FreeFlow uses almost no battery when you're not dictating.",
+                "Empêche votre téléphone de mettre la bulle en veille. FreeFlow ne consomme presque rien quand vous ne dictez pas.",
+                "Evita que tu teléfono duerma la burbuja. FreeFlow casi no gasta batería cuando no dictas.");
+        add("Switch greyed out, or a “Restricted setting” message?",
+                "Interrupteur grisé, ou message « Paramètre restreint » ?",
+                "¿Interruptor en gris o mensaje de «Ajuste restringido»?");
+        add("Talk instead of type — in any app",
+                "Parlez au lieu de taper — dans n'importe quelle appli",
+                "Habla en vez de escribir — en cualquier app");
+        add("Talk instead of type, in any app — with your normal keyboard.",
+                "Parlez au lieu de taper, dans n'importe quelle appli — avec votre clavier habituel.",
+                "Habla en vez de escribir, en cualquier app — con tu teclado de siempre.");
+        add("Tap a button to use it · drag to move it",
+                "Touchez un bouton pour l'utiliser · faites glisser pour déplacer",
+                "Toca un botón para usarlo · arrastra para moverla");
+        add("Tap below, find FreeFlow Bubble, turn it on and confirm. Then come back here.",
+                "Touchez ci-dessous, trouvez FreeFlow Bubble, activez-la et confirmez. Puis revenez ici.",
+                "Toca abajo, busca FreeFlow Bubble, actívala y confirma. Luego vuelve aquí.");
+        add("Tap here, then tap the mic and talk…",
+                "Touchez ici, puis le micro, et parlez…",
+                "Toca aquí, luego el micrófono, y habla…");
+        add("Tap the box below — the bubble appears next to your keyboard.",
+                "Touchez la case ci-dessous — la bulle apparaît à côté de votre clavier.",
+                "Toca el cuadro de abajo — la burbuja aparece junto a tu teclado.");
+        add("Tap the box, then use the bubble",
+                "Touchez la case, puis utilisez la bulle",
+                "Toca el cuadro y usa la burbuja");
+        add("Tap to talk · hold to push-to-talk",
+                "Touchez pour parler · maintenez pour parler en continu",
+                "Toca para hablar · mantén pulsado para hablar");
+        add("Test",
+                "Tester",
+                "Probar");
+        add("Testing…",
+                "Test en cours…",
+                "Probando…");
+        add("That doesn't look like a Groq key (it starts with gsk_)",
+                "Ça ne ressemble pas à une clé Groq (elle commence par gsk_)",
+                "Eso no parece una clave de Groq (empieza por gsk_)");
+        add("The 文A button translates what you typed",
+                "Le bouton 文A traduit ce que vous avez écrit",
+                "El botón 文A traduce lo que escribiste");
+        add("Theme",
+                "Thème",
+                "Tema");
+        add("Translate to…",
+                "Traduire en…",
+                "Traducir a…");
+        add("Translate what you typed",
+                "Traduisez ce que vous avez écrit",
+                "Traduce lo que escribiste");
+        add("Translation",
+                "Traduction",
+                "Traducción");
+        add("Try it",
+                "Essayez",
+                "Pruébalo");
+        add("Turn off if you only dictate — the bubble gets smaller",
+                "Désactivez si vous ne faites que dicter — la bulle devient plus petite",
+                "Desactívalo si solo dictas — la burbuja se hace más pequeña");
+        add("Turn on FreeFlow Bubble in Accessibility",
+                "Activer FreeFlow Bubble dans Accessibilité",
+                "Activar FreeFlow Bubble en Accesibilidad");
+        add("Turn on the bubble",
+                "Activer la bulle",
+                "Activar la burbuja");
+        add("Turned on",
+                "Activée",
+                "Activada");
+        add("Vibrate on tap",
+                "Vibrer au toucher",
+                "Vibrar al tocar");
+        add("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by FreeFlow.",
+                "Ce que vous dictez (et le texte que vous demandez de reformuler ou traduire) est envoyé à Groq pour être traité, et n'est pas conservé par FreeFlow.",
+                "Lo que dictas (y el texto que pides reescribir o traducir) se envía a Groq para procesarlo, y FreeFlow no lo guarda.");
+        add("What's new",
+                "Nouveautés",
+                "Novedades");
+        add("Which languages do you speak? FreeFlow follows you between them.",
+                "Quelles langues parlez-vous ? FreeFlow vous suit de l'une à l'autre.",
+                "¿Qué idiomas hablas? FreeFlow te sigue entre ellos.");
+        add("Works on its own or mid-sentence (“send it to my email”). One per line: phrase => text. Several ways to say it: separate with |. Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values.",
+                "Fonctionne seul ou au milieu d'une phrase (« envoie-le à mon email »). Un par ligne : phrase => texte. Plusieurs façons de le dire : séparez par |. Utilisez \\n pour un retour à la ligne, et {date} {time} {day} {tomorrow} {year} pour les valeurs du jour.",
+                "Funciona sola o en medio de una frase («envíalo a mi email»). Una por línea: frase => texto. Varias formas de decirla: sepáralas con |. Usa \\n para un salto de línea y {date} {time} {day} {tomorrow} {year} para los valores de hoy.");
+        add("Yes, add it",
+                "Oui, ajoutez-le",
+                "Sí, agrégalo");
+        add("You'll also be asked about notifications: Android requires a small notification while recording.",
+                "On vous demandera aussi les notifications : Android exige une petite notification pendant l'enregistrement.",
+                "También se te pedirán las notificaciones: Android exige una pequeña notificación mientras grabas.");
+        add("You're set",
+                "C'est prêt",
+                "Todo listo");
+        add("Your free voice key",
+                "Votre clé vocale gratuite",
+                "Tu clave de voz gratis");
+        add("Your languages",
+                "Vos langues",
+                "Tus idiomas");
+        add("•  notice when you tap into a text box, so the bubble can appear\n•  type the words you dictate into that box\n•  read the text in that box only when you tap ✨ or 文A, to rewrite or translate it",
+                "•  repérer quand vous touchez un champ de texte, pour faire apparaître la bulle\n•  écrire dans ce champ les mots que vous dictez\n•  lire le texte de ce champ uniquement quand vous touchez ✨ ou 文A, pour le reformuler ou le traduire",
+                "•  detectar cuándo tocas un campo de texto, para que aparezca la burbuja\n•  escribir en ese campo las palabras que dictas\n•  leer el texto de ese campo solo cuando tocas ✨ o 文A, para reescribirlo o traducirlo");
+        add("•  reads password fields\n•  collects anything while you're not using the bubble\n•  taps or acts in apps on its own",
+                "•  lire les champs de mot de passe\n•  collecter quoi que ce soit quand vous n'utilisez pas la bulle\n•  toucher ou agir dans les applis de lui-même",
+                "•  leer campos de contraseña\n•  recopilar nada mientras no usas la burbuja\n•  tocar ni actuar en las apps por su cuenta");
+        add("Add your Groq API key in the FreeFlow app",
+                "Ajoutez votre clé API Groq dans l'appli FreeFlow",
+                "Agrega tu clave API de Groq en la app FreeFlow");
+        add("Groq key rejected — check it in the FreeFlow app",
+                "Clé Groq refusée — vérifiez-la dans l'appli FreeFlow",
+                "Clave de Groq rechazada — revísala en la app FreeFlow");
+        add("Groq rate limit — try again in a moment",
+                "Limite Groq atteinte — réessayez dans un instant",
+                "Límite de Groq alcanzado — inténtalo en un momento");
+        add("The AI returned nothing",
+                "L'IA n'a rien renvoyé",
+                "La IA no devolvió nada");
+        add("Allow the microphone in the FreeFlow app",
+                "Autorisez le micro dans l'appli FreeFlow",
+                "Permite el micrófono en la app FreeFlow");
+        add("Field changed — text is on your clipboard",
+                "Champ changé — le texte est dans le presse-papiers",
+                "Cambiaste de campo — el texto está en el portapapeles");
+        add("Field changed — translation is on your clipboard",
+                "Champ changé — la traduction est dans le presse-papiers",
+                "Cambiaste de campo — la traducción está en el portapapeles");
+        add("No speech detected",
+                "Aucune parole détectée",
+                "No se detectó voz");
+        add("Nothing to translate yet",
+                "Rien à traduire pour l'instant",
+                "Nada que traducir todavía");
+        add("Tap a text field first",
+                "Touchez d'abord un champ de texte",
+                "Primero toca un campo de texto");
+        add("This app didn't accept the text — it's on your clipboard",
+                "Cette appli a refusé le texte — il est dans le presse-papiers",
+                "Esta app no aceptó el texto — está en el portapapeles");
+        add("This app didn't accept the translation",
+                "Cette appli a refusé la traduction",
+                "Esta app no aceptó la traducción");
+        add("Android blocked the microphone — open FreeFlow once and try again",
+                "Android a bloqué le micro — ouvrez FreeFlow une fois et réessayez",
+                "Android bloqueó el micrófono — abre FreeFlow una vez e inténtalo de nuevo");
+        add("Android blocked the microphone",
+                "Android a bloqué le micro",
+                "Android bloqueó el micrófono");
+        add("Simpler settings: power-user options are now under “Advanced settings”.",
+                "Réglages simplifiés : les options avancées sont maintenant dans « Réglages avancés ».",
+                "Ajustes más simples: las opciones avanzadas ahora están en «Ajustes avanzados».");
+        add("FreeFlow now speaks your phone's language (English, French or Spanish).",
+                "FreeFlow parle maintenant la langue de votre téléphone (anglais, français ou espagnol).",
+                "FreeFlow ahora habla el idioma de tu teléfono (inglés, francés o español).");
+        add("Don't need translation? Turn off the translate button and the bubble gets smaller.",
+                "Pas besoin de traduction ? Désactivez le bouton de traduction et la bulle devient plus petite.",
+                "¿No necesitas traducir? Desactiva el botón de traducir y la burbuja se hace más pequeña.");
+    }
+
+    /** Translated text, or the English original when there's no translation (names, examples, numbers). */
+    public static String t(String en) {
+        if (en == null) return null;
+        String lang = Locale.getDefault().getLanguage();
+        Map<String, String> m = "fr".equals(lang) ? FR : "es".equals(lang) ? ES : null;
+        if (m == null) return en;
+        String v = m.get(en);
+        return v != null ? v : en;
+    }
+}

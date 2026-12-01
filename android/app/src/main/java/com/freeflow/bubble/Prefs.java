@@ -38,6 +38,12 @@ public final class Prefs {
     public int whatsNewSeen() { return p.getInt("whatsNewSeen", 0); }
     public void whatsNewSeen(int v) { p.edit().putInt("whatsNewSeen", v).apply(); }
 
+    /** Total time spent recording, and when to next ask for support (see {@link Support}). */
+    public long recordedMs() { return p.getLong("recordedMs", 0); }
+    public void recordedMs(long v) { p.edit().putLong("recordedMs", v).apply(); }
+    public long supportAskAtMs() { return p.getLong("supportAskAt", 0); }
+    public void supportAskAtMs(long v) { p.edit().putLong("supportAskAt", v).apply(); }
+
     /** Finished the first-run setup. */
     public boolean onboarded() { return p.getBoolean("onboarded", false); }
     public void onboarded(boolean v) { p.edit().putBoolean("onboarded", v).apply(); }

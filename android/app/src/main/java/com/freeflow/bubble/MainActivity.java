@@ -138,6 +138,17 @@ public class MainActivity extends Activity {
         tryIt.setGravity(Gravity.TOP | Gravity.START);
         tryCard.addView(tryIt);
 
+        // ── support
+        LinearLayout sup = card(root, "💜", "Support FreeFlow", null);
+        sup.addView(note(Support.MESSAGE));
+        LinearLayout amts = hrow();
+        amts.setPadding(0, dp(10), 0, 0);
+        for (int amt : Support.AMOUNTS) {
+            final int a = amt;
+            amts.addView(pill("$" + a, a == 10, v -> Support.donate(this, prefs, a)));
+        }
+        sup.addView(scroll(amts));
+
         // ── advanced (collapsed)
         LinearLayout adv = new LinearLayout(this);
         adv.setOrientation(LinearLayout.VERTICAL);

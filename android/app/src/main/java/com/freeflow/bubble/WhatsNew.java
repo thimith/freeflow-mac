@@ -7,9 +7,10 @@ package com.freeflow.bubble;
 public final class WhatsNew {
     private WhatsNew() { }
 
-    static final int ID = 2;
+    static final int ID = 3;
     private static final String[] LATEST = {
             "The bubble now hides as soon as the keyboard closes.",
+            "You can now support FreeFlow — see the 💜 card in settings.",
     };
 
     public static String[] latest() { return LATEST; }

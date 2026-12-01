@@ -54,6 +54,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     private boolean shown;
 
     private View popup;
+    private long recStartedAt;
+    /** Set when this dictation pushed recording time past the "ask for support" mark. */
+    private boolean askSupportAfter;
     private View cancelChip;
     /** Bumped on every cancel, so late results from a cancelled dictation are thrown away. */
     private int job;
@@ -504,6 +507,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         mode = m;
         editSource = m == Mode.EDIT ? target.selectedOrAll() : null;
         recording = true;
+        recStartedAt = android.os.SystemClock.elapsedRealtime();
         triedTrampoline = false;
         active = m == Mode.EDIT ? edit : mic;
         active.setState(m == Mode.EDIT ? BubbleButton.State.EDIT_RECORDING : BubbleButton.State.RECORDING);
@@ -569,6 +573,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         h.removeCallbacks(micCheck);
         File wav = Mic.stop(getCacheDir());
         float peak = Mic.peak();
+        askSupportAfter = Support.addAndCheck(prefs, android.os.SystemClock.elapsedRealtime() - recStartedAt);
         RecorderService.stop(this);
         final BubbleButton b = active;
         haptic(b);
@@ -616,6 +621,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                     if (ok) flash(b, BubbleButton.State.DONE, 700);
                     else error("This app didn't accept the text — it's on your clipboard");
                     refresh();
+                    if (ok && askSupportAfter) { askSupportAfter = false; h.postDelayed(this::showSupport, 900); }
                 });
             } catch (Exception e) {
                 h.post(() -> { if (my != job) return; busy = false; hideCancel(); error(e.getMessage() == null ? "Something went wrong" : e.getMessage()); refresh(); });
@@ -769,6 +775,68 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         t.setBackground(g);
         t.setOnClickListener(v -> { haptic(v); onTap.run(); });
         return t;
+    }
+
+    /** The occasional "Support FreeFlow" card beside the bubble (no full screen, so your text box keeps focus). */
+    private void showSupport() {
+        if (!shown || recording || busy || popup != null) return;
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(28, 28, 34));
+        bg.setCornerRadius(dp(18));
+        card.setBackground(bg);
+        card.setElevation(dp(10));
+
+        TextView title = new TextView(this);
+        title.setText(L.t("Support FreeFlow") + " 💜");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(16);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.addView(title);
+        TextView msg = new TextView(this);
+        msg.setText(L.t(Support.MESSAGE));
+        msg.setTextColor(Color.argb(210, 255, 255, 255));
+        msg.setTextSize(13);
+        msg.setPadding(0, dp(6), 0, dp(8));
+        card.addView(msg, new LinearLayout.LayoutParams(dp(236), -2));
+
+        LinearLayout row = null;
+        for (int i = 0; i < Support.AMOUNTS.length; i++) {
+            final int amt = Support.AMOUNTS[i];
+            if (i % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
+            row.addView(tile("$" + amt, () -> { closePopup(); Support.donate(this, prefs, amt); }), halfSupport());
+        }
+        card.addView(tile(L.t("Maybe later"), () -> { Support.later(prefs); closePopup(); }), fullSupport());
+
+        FrameLayout root = new FrameLayout(this);
+        root.addView(card);
+        root.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { Support.later(prefs); closePopup(); return true; }
+            return false;
+        });
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = lp.gravity;
+        p.x = lp.x + (bubble.getWidth() > 0 ? bubble.getWidth() : dp(70)) + dp(4);
+        p.y = Math.max(dp(24), lp.y - dp(10));
+        try { wm.addView(root, p); popup = root; Diag.log("asked for support"); } catch (Exception ignored) { }
+    }
+
+    private LinearLayout.LayoutParams halfSupport() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(112), dp(42));
+        p.setMargins(dp(3), dp(3), dp(3), dp(3));
+        return p;
+    }
+
+    private LinearLayout.LayoutParams fullSupport() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(230), dp(42));
+        p.setMargins(dp(3), dp(3), dp(3), dp(3));
+        return p;
     }
 
     private void closePopup() {

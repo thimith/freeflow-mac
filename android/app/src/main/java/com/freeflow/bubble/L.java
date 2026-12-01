@@ -12,6 +12,14 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Support FreeFlow", "Soutenir FreeFlow", "Apoyar FreeFlow");
+        add("Maybe later", "Plus tard", "Quizás más tarde");
+        add("Hi, I'm Thierry 👋 I built FreeFlow for fun, to help people talk instead of type. It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
+                "Salut, moi c'est Thierry 👋 J'ai créé FreeFlow pour le plaisir, pour aider les gens à parler au lieu de taper. C'est gratuit. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",
+                "Hola, soy Thierry 👋 Hice FreeFlow por diversión, para ayudar a la gente a hablar en vez de escribir. Es gratis. Si te hace la vida más fácil y quieres apoyarlo, cualquier monto ayuda 🙏");
+        add("You can now support FreeFlow — see the 💜 card in settings.",
+                "Vous pouvez maintenant soutenir FreeFlow — voir la carte 💜 dans les réglages.",
+                "Ahora puedes apoyar FreeFlow — mira la tarjeta 💜 en los ajustes.");
         add("The bubble now hides as soon as the keyboard closes.",
                 "La bulle se cache maintenant dès que le clavier se ferme.",
                 "La burbuja ahora se oculta en cuanto se cierra el teclado.");

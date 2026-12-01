@@ -842,7 +842,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         card.setBackground(bg);
         card.setElevation(dp(10));
         TextView t = new TextView(this);
-        t.setText("👈  " + L.t("Tip: long-press the bubble to open its settings. Drag it to move it."));
+        // point at the bubble: it sits on the right edge unless you dragged it left
+        t.setText((prefs.bubbleLeft() ? "👈  " : "👉  ") + L.t("Tip: long-press the bubble to open its settings. Drag it to move it."));
         t.setTextColor(Color.WHITE);
         t.setTextSize(14);
         card.addView(t, new LinearLayout.LayoutParams(dp(220), -2));

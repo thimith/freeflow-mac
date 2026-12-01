@@ -39,7 +39,13 @@ public final class Prefs {
 
     public String whisperModel() { return p.getString("whisperModel", "whisper-large-v3-turbo"); }
     public void whisperModel(String v) { p.edit().putString("whisperModel", v).apply(); }
-    public String llmModel() { return p.getString("llmModel", "llama-3.3-70b-versatile"); }
+    public String llmModel() {
+        // Groq moved Llama 3.3 70B to Enterprise-only: move everyone to GPT-OSS 120B once
+        if (!p.getBoolean("llmGptOss", false)) {
+            p.edit().putString("llmModel", "openai/gpt-oss-120b").putBoolean("llmGptOss", true).apply();
+        }
+        return p.getString("llmModel", "openai/gpt-oss-120b");
+    }
     public void llmModel(String v) { p.edit().putString("llmModel", v).apply(); }
 
     /** Off by default: dictation comes back exactly as Whisper heard it (minus artifacts). */

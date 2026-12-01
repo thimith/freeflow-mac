@@ -26,7 +26,7 @@ public final class Groq {
 
     // Preferred models, best first. Groq retires models regularly, so we fall back to whatever is live.
     private static final String[] CHAT_PREFS = {
-            "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct",
+            "openai/gpt-oss-120b", "llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct",
             "meta-llama/llama-4-maverick-17b-128e-instruct", "openai/gpt-oss-20b",
             "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.1-8b-instant", "qwen/qwen3-32b"};
     private static final String[] STT_PREFS = {"whisper-large-v3-turbo", "whisper-large-v3"};
@@ -221,6 +221,8 @@ public final class Groq {
         JSONObject body = new JSONObject();
         body.put("model", model);
         body.put("temperature", 0.2);
+        // GPT-OSS is a reasoning model: keep its thinking short so replies come back as fast as before
+        if (model.contains("gpt-oss")) body.put("reasoning_effort", "low");
         JSONArray msgs = new JSONArray();
         msgs.put(new JSONObject().put("role", "system").put("content", system));
         msgs.put(new JSONObject().put("role", "user").put("content", user));
@@ -275,7 +277,11 @@ public final class Groq {
         if (code == 429) throw new GroqException("Groq rate limit — try again in a moment");
         String low = body.toLowerCase();
         if (code == 404 || low.contains("model_not_found") || low.contains("decommissioned")
-                || (code == 400 && low.contains("model") && low.contains("does not exist"))) throw new ModelGone();
+                || (code == 400 && low.contains("model") && low.contains("does not exist"))
+                // a model your plan no longer includes (e.g. Llama 3.3 moved to Enterprise)
+                || ((code == 403 || code == 400) && low.contains("model")
+                    && (low.contains("access") || low.contains("plan") || low.contains("permission") || low.contains("enterprise"))))
+            throw new ModelGone();
         if (code >= 400) {
             String msg = body;
             try { msg = new JSONObject(body).getJSONObject("error").optString("message", body); } catch (Exception ignored) { }

@@ -96,6 +96,7 @@ final class AskBubble {
 
     /** Sit just above the 3-button dictation bubble (same gravity/x, centred), following it as it moves. */
     void dockTo(int gravity, int x, int y, int bubbleWidth) {
+        if (homeAnim != null && !docked) homeAnim.cancel();
         docked = true;
         dockGravity = gravity;
         dockX = Math.max(0, x + (bubbleWidth - size) / 2);
@@ -103,11 +104,41 @@ final class AskBubble {
         place();
     }
 
-    /** Dictation bubble gone: back to your spot. */
+    private android.animation.ValueAnimator homeAnim;
+
+    /** Dictation bubble gone: glide back to your spot, then tuck half away. */
     void undock() {
         if (!docked) return;
         docked = false;
-        place();
+        if (!added) return;
+        if (homeAnim != null) homeAnim.cancel();
+        int sw = screen().widthPixels;
+        boolean homeLeft = prefs.askBubbleLeft();
+        // where it is now, measured from the home side's edge
+        boolean nowLeft = (lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.LEFT;
+        int leftX = nowLeft ? lp.x : sw - size - lp.x;
+        int fromX = homeLeft ? leftX : sw - size - leftX;
+        int fromY = lp.y;
+        int toY = prefs.askBubbleY((int) (screen().heightPixels * 0.55f));
+        lp.gravity = Gravity.TOP | (homeLeft ? Gravity.LEFT : Gravity.RIGHT);
+        lp.x = fromX;
+        try { wm.updateViewLayout(root, lp); } catch (Exception ignored) { }
+        homeAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        homeAnim.setDuration(380);
+        homeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+        homeAnim.addUpdateListener(a -> {
+            if (docked) { a.cancel(); return; }
+            float f = (float) a.getAnimatedValue();
+            lp.x = Math.round(fromX * (1 - f));
+            lp.y = Math.round(fromY + (toY - fromY) * f);
+            try { wm.updateViewLayout(root, lp); } catch (Exception ignored) { }
+        });
+        homeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            boolean cancelled;
+            @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
+            @Override public void onAnimationEnd(android.animation.Animator a) { if (!cancelled && !docked && !awake) sleep(true); }
+        });
+        homeAnim.start();
     }
 
     private boolean onLeft() {

@@ -39,8 +39,8 @@ final class AskBubble {
     private FrameLayout root;
     private TextView face;
     /** Where the bubble lives on its own (vs. docked above the dictation bubble / moved out from under the card). */
-    private boolean docked, dockLeft;
-    private int dockY;
+    private boolean docked;
+    private int dockY, dockX, dockGravity;
     final BubbleButton btn;
     private WindowManager.LayoutParams lp;
     private boolean added, awake;
@@ -94,9 +94,12 @@ final class AskBubble {
         btn.setVisibility(idle ? View.INVISIBLE : View.VISIBLE);
     }
 
-    /** Sit just above the 3-button dictation bubble while it's on screen. */
-    void dockAbove(boolean left, int bubbleTopY) {
-        docked = true; dockLeft = left; dockY = Math.max(dp(40), bubbleTopY - size - dp(10));
+    /** Sit just above the 3-button dictation bubble (same gravity/x, centred), following it as it moves. */
+    void dockTo(int gravity, int x, int y, int bubbleWidth) {
+        docked = true;
+        dockGravity = gravity;
+        dockX = Math.max(0, x + (bubbleWidth - size) / 2);
+        dockY = Math.max(dp(24), y - size - dp(8));
         place();
     }
 
@@ -107,14 +110,19 @@ final class AskBubble {
         place();
     }
 
-    private boolean onLeft() { return docked ? dockLeft : prefs.askBubbleLeft(); }
+    private boolean onLeft() {
+        return docked ? (dockGravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.LEFT : prefs.askBubbleLeft();
+    }
 
     /** Put the window where it belongs right now — and never under the answer card. */
     private void place() {
         if (!added) return;
-        lp.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
-        int y = docked ? dockY : prefs.askBubbleY((int) (screen().heightPixels * 0.55f));
-        lp.y = y;
+        if (docked) { lp.gravity = dockGravity; lp.x = dockX; lp.y = dockY; }
+        else {
+            lp.gravity = Gravity.TOP | (prefs.askBubbleLeft() ? Gravity.LEFT : Gravity.RIGHT);
+            lp.x = 0;
+            lp.y = prefs.askBubbleY((int) (screen().heightPixels * 0.55f));
+        }
         try { wm.updateViewLayout(root, lp); } catch (Exception ignored) { }
         if (!awake) sleep(false);
     }
@@ -153,7 +161,7 @@ final class AskBubble {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
-        p.x = size + dp(6);
+        p.x = lp.x + size + dp(6);
         p.y = lp.y;
         try { wm.addView(st, p); strip = st; } catch (Exception e) { Diag.error("ask strip", e); }
     }
@@ -234,7 +242,7 @@ final class AskBubble {
         box.setOnClickListener(v -> dismissCard());
 
         hideStrip();
-        int w = Math.min(screen().widthPixels - size - dp(24), dp(380));
+        int w = Math.min(screen().widthPixels - lp.x - size - dp(24), dp(380));
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -242,7 +250,7 @@ final class AskBubble {
                 PixelFormat.TRANSLUCENT);
         // pops out beside the bubble (to its left when it sits on the right edge) — never on top of it
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
-        p.x = size + dp(8);
+        p.x = lp.x + size + dp(8);
         p.y = Math.max(dp(30), lp.y - dp(6));
         final WindowManager.LayoutParams cp = p;
         p.windowAnimations = android.R.style.Animation_Toast;

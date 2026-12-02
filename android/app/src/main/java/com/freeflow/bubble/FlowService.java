@@ -89,13 +89,20 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         updateAsk();
     }
 
+    /** Keep the ask bubble right above the 3-button bubble. */
+    private void dockAsk() {
+        if (ask == null || bubble == null) return;
+        int bw = bubble.getWidth() > 0 ? bubble.getWidth() : dp(prefs.largeBubble() ? 54 : 48);
+        ask.dockTo(lp.gravity, lp.x, lp.y, bw);
+    }
+
     /** Create / remove the ask bubble to match the setting. */
     private void updateAsk() {
         if (ask != null) { ask.remove(); ask = null; }
         if (prefs.askBubble()) {
             ask = new AskBubble(this, wm, prefs, theme, this);
             ask.show();
-            if (shown) ask.dockAbove(prefs.bubbleLeft(), lp.y);
+            if (shown) dockAsk();
         }
     }
 
@@ -354,7 +361,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 }
                 shown = true;
                 slide(true);
-                if (ask != null) ask.dockAbove(prefs.bubbleLeft(), lp.y);
+                if (ask != null) dockAsk();
                 h.removeCallbacks(visCheck); h.postDelayed(visCheck, 600);
                 if (!prefs.bubbleHintShown()) { h.removeCallbacks(hintTask); h.postDelayed(hintTask, 800); }
             } else if (!show && shown) {
@@ -479,6 +486,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                         lp.y = Math.max(dp(24), Math.min(maxY, (int) (startY + dy)));
                         lp.x = Math.max(0, Math.min(maxX, (int) (startX + dx)));
                         try { wm.updateViewLayout(bubble, lp); } catch (Exception ignored) { }
+                        if (shown) dockAsk();   // the ask bubble rides along, same frame
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -520,6 +528,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         snapAnim.addUpdateListener(a -> {
             lp.x = (int) a.getAnimatedValue();
             try { wm.updateViewLayout(bubble, lp); } catch (Exception ignored) { }
+            if (shown) dockAsk();
         });
         snapAnim.addListener(new android.animation.AnimatorListenerAdapter() {
             boolean cancelled;
@@ -531,7 +540,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 lp.x = margin;
                 try { wm.updateViewLayout(bubble, lp); } catch (Exception ignored) { }
                 prefs.bubblePos(lp.y, left);
-                if (ask != null && shown) ask.dockAbove(left, lp.y);
+                if (shown) dockAsk();
             }
         });
         snapAnim.start();

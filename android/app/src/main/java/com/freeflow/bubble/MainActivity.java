@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
                 .setTitle(L.t("The update failed"))
                 .setMessage(InstallHelp.steps() + "\n\n" + L.t("Then come back and tap Install again."))
                 .setNegativeButton(L.t("Later"), null);
-        if (samsung) d.setPositiveButton(L.t("Open Auto Blocker"), (x, w) -> openAutoBlocker());
+        if (samsung) d.setPositiveButton(L.t("OK"), null);   // Samsung has no reliable link to Auto Blocker: the steps above say where
         else d.setPositiveButton(L.t("Open settings"), (x, w) -> {
             try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { appInfo(); }
         });
@@ -380,11 +380,6 @@ public class MainActivity extends Activity {
         TextView how = note(InstallHelp.steps());
         how.setTextColor(0xFFFF8A8A);
         c.addView(how);
-        if (InstallHelp.isSamsung()) {
-            LinearLayout r2 = hrow();
-            r2.addView(pill("Open Auto Blocker", false, v -> openAutoBlocker()));
-            c.addView(r2);
-        }
     }
 
     private void startInstall(Updates.Available a, TextView status) { startInstall(a, status, null); }

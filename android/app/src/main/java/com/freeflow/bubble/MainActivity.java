@@ -325,12 +325,19 @@ public class MainActivity extends Activity {
 
     private void showUpdate(LinearLayout holder, Updates.Available a) {
         holder.removeAllViews();
-        LinearLayout c = card(holder, "🆕", L.t("Update available") + " · v" + a.version, "Install takes a few seconds — your settings stay");
+        LinearLayout c = card(holder, "🆕", L.t("Update available") + " · v" + a.version
+                + (a.size > 0 ? " · " + Updates.mb(a.size) : ""), "Install takes a few seconds — your settings stay");
         TextView status = note("");
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x33FFFFFF));
+        bar.setVisibility(View.GONE);
         LinearLayout r = hrow();
         r.setPadding(0, dp(8), 0, 0);
-        r.addView(pill("Install", true, v -> startInstall(a, status)));
+        r.addView(pill("Install", true, v -> startInstall(a, status, bar)));
         c.addView(r);
+        c.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)));
         c.addView(status);
         TextView fail = text(L.t("If the update fails"), 14, true, 0xFFFF5A5A);
         fail.setPadding(0, dp(10), 0, 0);
@@ -345,7 +352,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void startInstall(Updates.Available a, TextView status) {
+    private void startInstall(Updates.Available a, TextView status) { startInstall(a, status, null); }
+
+    private void startInstall(Updates.Available a, TextView status, android.widget.ProgressBar bar) {
         if (!getPackageManager().canRequestPackageInstalls()) {
             // one time only: let FreeFlow install its own updates
             toast("Allow FreeFlow, then come back and tap Install again");
@@ -354,10 +363,30 @@ public class MainActivity extends Activity {
             } catch (Exception e) { appInfo(); }
             return;
         }
-        Updates.install(this, a, msg -> h.post(() -> {
-            if (status != null) status.setText(msg == null ? "" : L.t(msg));
-            else if (msg != null) toast(msg);
-        }));
+        if (status == null && a.size > 0) toast(L.t("Downloading…") + " " + Updates.mb(a.size));
+        Updates.install(this, a, new Updates.Progress() {
+            @Override public void step(String msg) {
+                h.post(() -> {
+                    if (bar != null && msg == null) bar.setVisibility(View.GONE);
+                    if (status != null) {
+                        if (msg == null) status.setText("");
+                        else if (!msg.equals(L.t("Downloading…"))) { status.setText(L.t(msg)); if (bar != null) bar.setVisibility(View.GONE); }
+                    } else if (msg != null && !msg.equals(L.t("Downloading…"))) toast(msg);
+                });
+            }
+            @Override public void bytes(long done, long total) {
+                if (status == null) return;
+                h.post(() -> {
+                    String t = L.t("Downloading…") + " " + Updates.mb(done);
+                    if (total > 0) {
+                        int pct = (int) Math.min(100, done * 100 / total);
+                        t += " / " + Updates.mb(total) + "  (" + pct + "%)";
+                        if (bar != null) { bar.setVisibility(View.VISIBLE); bar.setIndeterminate(false); bar.setProgress((int) Math.min(1000, done * 1000 / total)); }
+                    } else if (bar != null) { bar.setVisibility(View.VISIBLE); bar.setIndeterminate(true); }
+                    status.setText(t);
+                });
+            }
+        });
     }
 
     private LinearLayout updHolder;

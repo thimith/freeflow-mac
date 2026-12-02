@@ -22,7 +22,8 @@ public final class Updates {
     public static final class Available {
         public final String version, apkUrl;
         public final int code;
-        Available(String version, int code, String apkUrl) { this.version = version; this.code = code; this.apkUrl = apkUrl; }
+        public final long size;   // bytes, 0 = unknown
+        Available(String version, int code, String apkUrl, long size) { this.version = version; this.code = code; this.apkUrl = apkUrl; this.size = size; }
     }
 
     public interface Callback { void done(Available a); }
@@ -58,7 +59,7 @@ public final class Updates {
                         for (int k = 0; k < as.length(); k++) {
                             JSONObject a = as.getJSONObject(k);
                             if (a.optString("name").endsWith(".apk")) {
-                                if (found == null || code > found.code) found = new Available(ver, code, a.optString("browser_download_url"));
+                                if (found == null || code > found.code) found = new Available(ver, code, a.optString("browser_download_url"), a.optLong("size", 0));
                             }
                         }
                     }
@@ -81,7 +82,7 @@ public final class Updates {
 
     static void remember(Context c, Available a) {
         if (a == null) return;
-        sp(c).edit().putInt("code", a.code).putString("ver", a.version).putString("url", a.apkUrl).apply();
+        sp(c).edit().putInt("code", a.code).putString("ver", a.version).putString("url", a.apkUrl).putLong("size", a.size).apply();
     }
 
     /** A newer version found earlier (null if none / already installed). */
@@ -89,7 +90,7 @@ public final class Updates {
         android.content.SharedPreferences sp = sp(c);
         int code = sp.getInt("code", 0);
         if (code <= currentCode(c)) return null;
-        return new Available(sp.getString("ver", "?"), code, sp.getString("url", ""));
+        return new Available(sp.getString("ver", "?"), code, sp.getString("url", ""), sp.getLong("size", 0));
     }
 
     /** Not snoozed with "Later", and not shown in the last couple of hours. */
@@ -102,7 +103,16 @@ public final class Updates {
     public static void cardShown(Context c) { sp(c).edit().putLong("cardAt", System.currentTimeMillis()).apply(); }
     public static void later(Context c) { sp(c).edit().putLong("snoozeUntil", System.currentTimeMillis() + 24L * 60 * 60 * 1000).apply(); }
 
-    public interface Progress { void step(String msg); }
+    public interface Progress {
+        void step(String msg);
+        /** Bytes downloaded so far out of total (total 0 = unknown). */
+        default void bytes(long done, long total) { }
+    }
+
+    /** "4.2 MB" */
+    public static String mb(long b) {
+        return String.format(java.util.Locale.ROOT, "%.1f MB", b / 1048576.0);
+    }
 
     /** Downloads the APK straight into an Android install session; Android then shows "Update this app?". */
     public static void install(Context ctx, Available a, Progress p) {
@@ -119,10 +129,20 @@ public final class Updates {
                     h.setInstanceFollowRedirects(true);
                     h.setConnectTimeout(10000);
                     h.setReadTimeout(30000);
+                    long total = h.getContentLengthLong();
+                    if (total <= 0) total = a.size;
                     try (InputStream in = h.getInputStream(); OutputStream out = s.openWrite("update.apk", 0, -1)) {
                         byte[] buf = new byte[65536];
                         int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        long done = 0, lastTell = 0;
+                        p.bytes(0, total);
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            done += n;
+                            long now = System.currentTimeMillis();
+                            if (now - lastTell > 100) { lastTell = now; p.bytes(done, total); }
+                        }
+                        p.bytes(done, total);
                         s.fsync(out);
                     }
                     Intent done = new Intent(c, UpdateReceiver.class);

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeFlow Bubble — talk instead of typing</title>
+<meta name="description" content="Talk instead of typing, in any app on your Android phone. Free.">
+<meta property="og:title" content="FreeFlow Bubble">
+<meta property="og:description" content="Talk instead of typing, in any app on your Android phone. Free.">
+<meta property="og:image" content="icon.png">
+<meta name="theme-color" content="#0E0E14">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg:#0E0E14; --card:#1A1A24; --text:#fff; --muted:#A6A6BE; --purple:#7C4DFF; --blue:#286EFF; --line:rgba(255,255,255,.09); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height:1.45; -webkit-font-smoothing:antialiased; }
+  main { max-width:460px; margin:0 auto; padding:28px 20px 48px; }
+  .hero { text-align:center; padding:8px 0 22px; }
+  .hero img { width:88px; height:88px; border-radius:22px; box-shadow:0 10px 40px rgba(124,77,255,.45); }
+  h1 { font-size:30px; margin-top:16px; letter-spacing:-.4px; }
+  .tag { color:var(--muted); font-size:17px; margin-top:6px; }
+  .dl { display:block; text-align:center; text-decoration:none; color:#fff; font-weight:700; font-size:20px;
+        padding:18px 20px; border-radius:999px; background:linear-gradient(135deg,var(--purple),var(--blue));
+        box-shadow:0 10px 30px rgba(40,110,255,.35); margin-top:4px; }
+  .dl:active { transform:scale(.98); }
+  .dl small { display:block; font-weight:500; font-size:13px; opacity:.85; margin-top:2px; }
+  .note { text-align:center; color:var(--muted); font-size:13px; margin-top:10px; }
+  .warn { display:none; background:#2a2236; border:1px solid #4a3a66; border-radius:16px; padding:14px 16px; margin:0 0 16px; font-size:15px; text-align:center; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin:34px 0 12px; font-weight:700; }
+  ol { list-style:none; counter-reset:s; }
+  ol li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 16px 14px 58px; margin-bottom:10px; position:relative; font-size:16px; }
+  ol li::before { content:counter(s); position:absolute; left:14px; top:13px; width:30px; height:30px; border-radius:50%;
+        background:linear-gradient(135deg,var(--purple),var(--blue)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; }
+  ol li b { display:block; }
+  ol li span { color:var(--muted); font-size:14px; }
+  .samsung { border-color:#5a3a3a; background:#24181c; }
+  .samsung::before { background:#ff5a5a !important; }
+  footer { text-align:center; color:var(--muted); font-size:13px; margin-top:34px; }
+  footer a { color:#b9a4ff; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="icon.png" alt="">
+    <h1>FreeFlow Bubble</h1>
+    <p class="tag" data-t="tag">Talk instead of typing — in any app. Free.</p>
+  </div>
+
+  <div class="warn" id="notAndroid" data-t="notAndroid">This app is for Android phones. Open this page on your Android phone to download it.</div>
+
+  <a class="dl" id="dl" href="https://github.com/thimith/freeflow-mac/releases">
+    <span data-t="download">Download for Android</span>
+    <small id="meta">&nbsp;</small>
+  </a>
+  <p class="note" data-t="safe">Your phone may say the file "could be harmful". That's normal for apps not from the Play Store.</p>
+
+  <h2 data-t="howTitle">How to install</h2>
+  <ol>
+    <li><b data-t="s1">Tap the download button above</b><span data-t="s1b">Wait a few seconds for it to finish.</span></li>
+    <li><b data-t="s2">Open the downloaded file</b><span data-t="s2b">Tap it in the notification or in your Downloads.</span></li>
+    <li><b data-t="s3">Tap "Install"</b><span data-t="s3b">If your phone asks, allow your browser to install apps, then go back and tap Install.</span></li>
+    <li class="samsung" id="samsungStep"><b data-t="s4">Samsung: blocked by Auto Blocker?</b><span data-t="s4b">Settings → Security and privacy → Auto Blocker → Off. Install, then you can turn it back on.</span></li>
+    <li><b data-t="s5">Open FreeFlow and follow the setup</b><span data-t="s5b">It takes about 2 minutes and walks you through everything, including your free voice key.</span></li>
+  </ol>
+
+  <footer>
+    <p data-t="updates">After that, FreeFlow updates itself — no need to come back here.</p>
+    <p style="margin-top:10px">Made for fun by Thierry · <a href="https://buymeacoffee.com/tbonetools" data-t="coffee">Buy me a coffee</a></p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var T = {
+    fr: {
+      tag: "Parlez au lieu de taper — dans n'importe quelle appli. Gratuit.",
+      notAndroid: "Cette appli est pour les téléphones Android. Ouvrez cette page sur votre téléphone Android pour la télécharger.",
+      download: "Télécharger pour Android",
+      safe: "Votre téléphone peut dire que le fichier « peut être dangereux ». C'est normal pour les applis hors Play Store.",
+      howTitle: "Comment l'installer",
+      s1: "Touchez le bouton de téléchargement", s1b: "Attendez quelques secondes que ça finisse.",
+      s2: "Ouvrez le fichier téléchargé", s2b: "Touchez-le dans la notification ou dans vos Téléchargements.",
+      s3: "Touchez « Installer »", s3b: "Si le téléphone le demande, autorisez votre navigateur à installer des applis, puis revenez et touchez Installer.",
+      s4: "Samsung : bloqué par le Blocage automatique ?", s4b: "Paramètres → Sécurité et confidentialité → Blocage automatique → Désactivé. Installez, puis vous pouvez le réactiver.",
+      s5: "Ouvrez FreeFlow et suivez la configuration", s5b: "Environ 2 minutes, tout est expliqué, y compris votre clé vocale gratuite.",
+      updates: "Ensuite, FreeFlow se met à jour tout seul — pas besoin de revenir ici.",
+      coffee: "Offrez-moi un café", version: "Version", },
+    es: {
+      tag: "Habla en vez de escribir — en cualquier app. Gratis.",
+      notAndroid: "Esta app es para teléfonos Android. Abre esta página en tu teléfono Android para descargarla.",
+      download: "Descargar para Android",
+      safe: "Tu teléfono puede decir que el archivo \"podría ser dañino\". Es normal en apps que no vienen de Play Store.",
+      howTitle: "Cómo instalarla",
+      s1: "Toca el botón de descarga", s1b: "Espera unos segundos a que termine.",
+      s2: "Abre el archivo descargado", s2b: "Tócalo en la notificación o en tus Descargas.",
+      s3: "Toca \"Instalar\"", s3b: "Si el teléfono lo pide, permite que tu navegador instale apps, luego vuelve y toca Instalar.",
+      s4: "Samsung: ¿bloqueado por el Bloqueador automático?", s4b: "Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivado. Instala y luego puedes volver a activarlo.",
+      s5: "Abre FreeFlow y sigue la configuración", s5b: "Toma unos 2 minutos y te guía en todo, incluida tu clave de voz gratuita.",
+      updates: "Después, FreeFlow se actualiza solo — no necesitas volver aquí.",
+      coffee: "Invítame un café", version: "Versión", }
+  };
+  var lang = (navigator.language || "en").slice(0, 2).toLowerCase();
+  var t = T[lang];
+  if (t) {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-t]").forEach(function (el) { var k = el.getAttribute("data-t"); if (t[k]) el.textContent = t[k]; });
+  }
+  var ua = navigator.userAgent || "";
+  if (!/Android/i.test(ua)) document.getElementById("notAndroid").style.display = "block";
+  if (/Android/i.test(ua) && !/SM-|Samsung/i.test(ua)) document.getElementById("samsungStep").style.display = "none";
+
+  // Always point the button at the newest Android build.
+  fetch("https://api.github.com/repos/thimith/freeflow-mac/releases?per_page=30")
+    .then(function (r) { return r.json(); })
+    .then(function (rs) {
+      var best = null;
+      rs.forEach(function (r) {
+        if (r.draft || !/^android-v/.test(r.tag_name)) return;
+        var apk = (r.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+        if (!apk) return;
+        var n = parseInt(r.tag_name.split(".").pop(), 10) || 0;
+        if (!best || n > best.n) best = { n: n, ver: r.tag_name.replace("android-v", ""), url: apk.browser_download_url, size: apk.size };
+      });
+      if (!best) return;
+      document.getElementById("dl").href = best.url;
+      document.getElementById("meta").textContent =
+        ((t && t.version) || "Version") + " " + best.ver + " · " + (best.size / 1048576).toFixed(1) + " MB";
+    })
+    .catch(function () { });
+})();
+</script>
+</body>
+</html>

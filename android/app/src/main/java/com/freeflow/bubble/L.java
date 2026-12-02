@@ -13,9 +13,9 @@ public final class L {
 
     static {
         add("Share with a friend", "Partager avec un ami", "Compartir con un amigo");
-        add("Try FreeFlow Bubble — talk instead of typing, in any app. Free. Download the .apk file here:",
-                "Essaie FreeFlow Bubble — parle au lieu de taper, dans n'importe quelle appli. Gratuit. Télécharge le fichier .apk ici :",
-                "Prueba FreeFlow Bubble — habla en vez de escribir, en cualquier app. Gratis. Descarga el archivo .apk aquí:");
+        add("Try FreeFlow Bubble — talk instead of typing, in any app. Free. Get it here:",
+                "Essaie FreeFlow Bubble — parle au lieu de taper, dans n'importe quelle appli. Gratuit. C'est ici :",
+                "Prueba FreeFlow Bubble — habla en vez de escribir, en cualquier app. Gratis. Consíguela aquí:");
         add("Couldn't open sharing", "Impossible d'ouvrir le partage", "No se pudo abrir compartir");
         add("If the update fails", "Si la mise à jour échoue", "Si la actualización falla");
         add("The update failed", "La mise à jour a échoué", "La actualización falló");

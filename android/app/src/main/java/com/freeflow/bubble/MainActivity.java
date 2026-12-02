@@ -471,8 +471,10 @@ public class MainActivity extends Activity {
         return "https://github.com/thimith/freeflow-mac/releases/tag/android-v" + ver;
     }
 
+    static final String SHARE_PAGE = "https://thimith.github.io/freeflow-mac/";
+
     private void shareApp() {
-        String msg = L.t("Try FreeFlow Bubble — talk instead of typing, in any app. Free. Download the .apk file here:") + "\n" + latestLink(this);
+        String msg = L.t("Try FreeFlow Bubble — talk instead of typing, in any app. Free. Get it here:") + "\n" + SHARE_PAGE;
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg);
         Diag.log("share app");
         try { startActivity(Intent.createChooser(i, L.t("Share with a friend"))); } catch (Exception e) { toast("Couldn't open sharing"); }

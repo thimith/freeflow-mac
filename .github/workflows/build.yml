@@ -3,7 +3,7 @@ name: Build FreeFlow.dmg
 on:
   push:
     branches: [main]
-    paths-ignore: ['windows/**', 'android/**', 'remote/**', '.github/workflows/windows.yml', '.github/workflows/android.yml', '.github/workflows/android-keep-signing-key.yml']
+    paths-ignore: ['windows/**', 'android/**', 'remote/**', 'docs/**', '.github/workflows/windows.yml', '.github/workflows/android.yml', '.github/workflows/android-keep-signing-key.yml']
   workflow_dispatch:
 
 jobs:

@@ -46,6 +46,10 @@ public final class Prefs {
     public long supportAskAtMs() { return p.getLong("supportAskAt", 0); }
     public void supportAskAtMs(long v) { p.edit().putLong("supportAskAt", v).apply(); }
 
+    /** Theme effects (Bubblegum hearts) fly across the whole screen; off = only around the bubble. */
+    public boolean effectsFull() { return p.getBoolean("fxFull", true); }
+    public void effectsFull(boolean v) { p.edit().putBoolean("fxFull", v).apply(); }
+
     /** The one-time "long-press for settings" tip was shown. */
     public boolean bubbleHintShown() { return p.getBoolean("bubbleHint", false); }
     public void bubbleHintShown(boolean v) { p.edit().putBoolean("bubbleHint", v).apply(); }

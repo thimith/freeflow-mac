@@ -149,6 +149,23 @@ public class RecordingStrip extends View {
                 txt.setTextSize(12 * dp);
                 c.drawText("> listening_", right, cy + 4 * dp, txt);
             }
+        } else if (theme.hearts) {
+            // little hearts bouncing with your voice, newest on the right
+            float step = 11 * dp;
+            int count = Math.min((int) ((right - left) / step), levels.length);
+            android.graphics.Path hp = new android.graphics.Path();
+            for (int i = 0; i < count; i++) {
+                float v = levels[levels.length - 1 - i];
+                float s = (5 + v * 12) * dp;
+                float hx = right - (i + 0.5f) * step, hy = cy - v * 3 * dp;
+                hp.reset();
+                hp.moveTo(hx, hy + 0.35f * s);
+                hp.cubicTo(hx - 0.55f * s, hy - 0.05f * s, hx - 0.45f * s, hy - 0.55f * s, hx, hy - 0.25f * s);
+                hp.cubicTo(hx + 0.45f * s, hy - 0.55f * s, hx + 0.55f * s, hy - 0.05f * s, hx, hy + 0.35f * s);
+                bar.setAlpha(i == 0 ? 255 : Math.max(110, 255 - i * 6));
+                c.drawPath(hp, bar);
+            }
+            bar.setAlpha(255);
         } else {
             // live waveform: newest on the right
             float bw = 3 * dp, gap = 2.4f * dp;

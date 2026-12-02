@@ -107,6 +107,17 @@ public class BubbleButton extends View {
             postInvalidateOnAnimation();
             return;
         }
+        if (state == State.DONE && theme.hearts) {
+            icon.setStyle(Paint.Style.FILL);
+            Path hp = new Path();
+            float s = br * 0.95f;
+            hp.moveTo(cx, cy + 0.35f * s);
+            hp.cubicTo(cx - 0.55f * s, cy - 0.05f * s, cx - 0.45f * s, cy - 0.55f * s, cx, cy - 0.25f * s);
+            hp.cubicTo(cx + 0.45f * s, cy - 0.55f * s, cx + 0.55f * s, cy - 0.05f * s, cx, cy + 0.35f * s);
+            c.drawPath(hp, icon);
+            icon.setStyle(Paint.Style.STROKE);
+            return;
+        }
         if (state == State.DONE) {
             Path p = new Path();
             p.moveTo(cx - br * 0.36f, cy + br * 0.02f);

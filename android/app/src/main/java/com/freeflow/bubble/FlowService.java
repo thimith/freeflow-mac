@@ -339,6 +339,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         closePopup();
         hideUndo();
         h.removeCallbacks(hideCheck);
+        stopDance();
+        removeFx();
         // no animation here: the bubble is being torn down or rebuilt
         if (slideAnim != null) slideAnim.cancel();
         if (attachedView != null) { try { wm.removeViewImmediate(attachedView); } catch (Exception ignored) { } attachedView = null; }
@@ -513,6 +515,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         editSource = m == Mode.EDIT ? target.selectedOrAll() : null;
         recording = true;
         recStartedAt = android.os.SystemClock.elapsedRealtime();
+        startFx();
         triedTrampoline = false;
         active = m == Mode.EDIT ? edit : mic;
         active.setState(m == Mode.EDIT ? BubbleButton.State.EDIT_RECORDING : BubbleButton.State.RECORDING);
@@ -561,6 +564,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         if (Mic.isRunning()) Mic.cancel();
         RecorderService.stop(this);
         hideCancel();
+        stopDance();
+        removeFx();
         error(why);
     }
 
@@ -568,6 +573,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         if (!recording) return;
         active.setLevel(level);
         if (strip != null) strip.push(level);
+        if (fx != null) fx.setLevel(level);
+        fxLevel = fxLevel * 0.7f + level * 0.3f;
     }
     @Override public void onStarted() { }
     @Override public void onFailed(String why) { if (recording) onMicFailed(why); }
@@ -578,12 +585,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         h.removeCallbacks(micCheck);
         File wav = Mic.stop(getCacheDir());
         float peak = Mic.peak();
+        stopDance();
+        if (fx != null) fx.stopSpawning();
         askSupportAfter = Support.addAndCheck(prefs, android.os.SystemClock.elapsedRealtime() - recStartedAt);
         RecorderService.stop(this);
         final BubbleButton b = active;
         haptic(b);
         if (wav == null || peak < 0.15f) {
             hideCancel();
+            removeFxSoon();
             if (wav != null) wav.delete();
             flash(b, BubbleButton.State.ERROR, 900);
             Toast.makeText(this, L.t("No speech detected"), Toast.LENGTH_SHORT).show();
@@ -600,7 +610,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             try {
                 String raw = Groq.transcribe(prefs, wav);
                 if (my != job) return;
-                if (raw.isEmpty()) { h.post(() -> { if (my != job) return; busy = false; hideCancel(); error("No speech detected"); }); return; }
+                if (raw.isEmpty()) { h.post(() -> { if (my != job) return; busy = false; hideCancel(); removeFxSoon(); error("No speech detected"); }); return; }
                 final String snip = m == Mode.EDIT ? null : Snippets.exact(prefs, raw);
                 final String out = snip != null ? snip
                         : m == Mode.EDIT ? Vocabulary.apply(prefs, Groq.voiceEdit(prefs, raw, source))
@@ -614,6 +624,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                     if (!stillFocused(t)) {
                         // you switched field or app while it was transcribing: don't touch that field, hand you the text instead
                         copyToClipboard(out);
+                        removeFxSoon();
                         error("Field changed — text is on your clipboard");
                         refresh();
                         return;
@@ -623,13 +634,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                         ok = t.replaceSelectedOrAll(this, out);
                         if (ok) showUndo();
                     } else ok = t.insert(this, out);
+                    if (ok && fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
+                    else removeFxSoon();
                     if (ok) flash(b, BubbleButton.State.DONE, 700);
                     else error("This app didn't accept the text — it's on your clipboard");
                     refresh();
                     if (ok && askSupportAfter) { askSupportAfter = false; h.postDelayed(this::showSupport, 900); }
                 });
             } catch (Exception e) {
-                h.post(() -> { if (my != job) return; busy = false; hideCancel(); error(e.getMessage() == null ? "Something went wrong" : e.getMessage()); refresh(); });
+                h.post(() -> { if (my != job) return; busy = false; hideCancel(); removeFxSoon(); error(e.getMessage() == null ? "Something went wrong" : e.getMessage()); refresh(); });
             } finally {
                 wav.delete();
             }
@@ -641,6 +654,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     /** Throw away the current dictation (while recording or while it's being transcribed). */
     private void cancelDictation() {
         job++;
+        stopDance();
+        removeFx();
         h.removeCallbacks(micCheck);
         if (recording) {
             recording = false;
@@ -656,6 +671,82 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     }
 
     private RecordingStrip strip;
+
+    // ───────── theme effects (Bubblegum hearts) ─────────
+
+    private HeartFx fx;
+    private float fxLevel;
+
+    private boolean fxAllowed() {
+        if (!theme.hearts) return false;
+        try {   // "Remove animations" (accessibility) or animations off in developer options → keep it calm
+            if (android.provider.Settings.Global.getFloat(getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return false;
+        } catch (Exception ignored) { }
+        return true;
+    }
+
+    private void startFx() {
+        removeFx();
+        if (!fxAllowed()) return;
+        boolean saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode();
+        HeartFx f = new HeartFx(this, prefs.effectsFull() && !saver);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        try {
+            wm.addView(f, p);
+            fx = f;
+            View anchor = active != null ? active : mic;
+            int[] l = new int[2];
+            anchor.getLocationOnScreen(l);
+            f.setOrigin(l[0] + anchor.getWidth() / 2f, l[1] + anchor.getHeight() / 2f);
+            f.start();
+            startDance();
+        } catch (Exception e) { Diag.error("hearts", e); fx = null; }
+    }
+
+    private void removeFx() {
+        if (fx == null) return;
+        try { wm.removeView(fx); } catch (Exception ignored) { }
+        fx = null;
+    }
+
+    private void removeFxSoon() {
+        final HeartFx f = fx;
+        if (f == null) return;
+        f.stopSpawning();
+        f.setOnIdle(() -> { if (fx == f) removeFx(); });
+    }
+
+    /** While recording with Bubblegum hearts: the bubble bobs and sways, the button pumps with your voice. */
+    private final Runnable dance = new Runnable() {
+        @Override public void run() {
+            if (!recording || fx == null || bubble == null) return;
+            float t = android.os.SystemClock.uptimeMillis() / 1000f;
+            bubble.setTranslationY((float) Math.sin(t * 3.2) * dp(4));
+            bubble.setRotation((float) Math.sin(t * 2.3) * 3.5f);
+            if (active != null) {
+                float s = 1f + fxLevel * 0.22f;
+                active.setScaleX(s);
+                active.setScaleY(s);
+                active.setRotation((float) Math.sin(t * 6) * 10f * fxLevel);
+            }
+            h.postDelayed(this, 16);
+        }
+    };
+
+    private void startDance() { h.removeCallbacks(dance); h.post(dance); }
+
+    private void stopDance() {
+        h.removeCallbacks(dance);
+        if (bubble != null) { bubble.animate().translationY(0).rotation(0).setDuration(180).start(); }
+        for (View v : new View[]{mic, edit}) {
+            if (v != null) v.animate().scaleX(1).scaleY(1).rotation(0).setDuration(180).start();
+        }
+    }
 
     /** The live-voice strip (waveform / Matrix glyphs + timer + ✕) beside the bubble. */
     private void showCancel() {

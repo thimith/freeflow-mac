@@ -7,10 +7,10 @@ package com.freeflow.bubble;
 public final class WhatsNew {
     private WhatsNew() { }
 
-    static final int ID = 5;
+    static final int ID = 6;
     private static final String[] LATEST = {
-            "New theme: Arc reactor — rings that spin up while you talk. Themes are now on the main settings screen.",
-            "Something not working? Tap “Report a bug” at the bottom of the settings — it opens an email with the details filled in.",
+            "New theme: Bubblegum hearts — the bubble dances and hearts fly while you talk.",
+            "Updates now arrive inside the app: tap Install when one shows up.",
     };
 
     public static String[] latest() { return LATEST; }

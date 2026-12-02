@@ -12,6 +12,18 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Bubblegum hearts", "Bubblegum hearts", "Bubblegum hearts");
+        add("Pink, cute and over the top — hearts fly while you talk", "Rose, mignon et exagéré — des cœurs s'envolent quand vous parlez", "Rosa, tierno y exagerado — vuelan corazones mientras hablas");
+        add("Full-screen effects", "Effets plein écran", "Efectos a pantalla completa");
+        add("Bubblegum hearts: hearts fly across the whole screen while you talk. Off: only around the bubble.",
+                "Bubblegum hearts : des cœurs traversent tout l'écran quand vous parlez. Désactivé : seulement autour de la bulle.",
+                "Bubblegum hearts: los corazones cruzan toda la pantalla mientras hablas. Desactivado: solo alrededor de la burbuja.");
+        add("New theme: Bubblegum hearts — the bubble dances and hearts fly while you talk.",
+                "Nouveau thème : Bubblegum hearts — la bulle danse et des cœurs s'envolent quand vous parlez.",
+                "Nuevo tema: Bubblegum hearts — la burbuja baila y vuelan corazones mientras hablas.");
+        add("Updates now arrive inside the app: tap Install when one shows up.",
+                "Les mises à jour arrivent maintenant dans l'appli : touchez Installer quand l'une apparaît.",
+                "Las actualizaciones ahora llegan dentro de la app: toca Instalar cuando aparezca una.");
         add("Update available", "Mise à jour disponible", "Actualización disponible");
         add("Install takes a few seconds — your settings stay", "L'installation prend quelques secondes — vos réglages restent", "La instalación tarda unos segundos — tus ajustes se mantienen");
         add("Install", "Installer", "Instalar");

@@ -26,13 +26,15 @@ import java.util.Locale;
  * while idle; tap it, ask out loud, and an answer card pops up (tap it to dismiss).
  */
 final class AskBubble {
-    interface Host { void askTap(); }
+    interface Host { void askTap(); void askCancel(); }
 
     private final Context c;
     private final WindowManager wm;
     private final Prefs prefs;
     private final Host host;
     private final float dp;
+    private final Theme theme;
+    private RecordingStrip strip;
 
     private FrameLayout root;
     private TextView face;
@@ -51,7 +53,7 @@ final class AskBubble {
     private boolean ttsReady;
 
     AskBubble(Context c, WindowManager wm, Prefs prefs, Theme theme, Host host) {
-        this.c = c; this.wm = wm; this.prefs = prefs; this.host = host;
+        this.c = c; this.wm = wm; this.prefs = prefs; this.host = host; this.theme = theme;
         dp = c.getResources().getDisplayMetrics().density;
         size = dp(46);
         btn = new BubbleButton(c, BubbleButton.Kind.TRANSLATE, theme);
@@ -112,7 +114,6 @@ final class AskBubble {
         if (!added) return;
         lp.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
         int y = docked ? dockY : prefs.askBubbleY((int) (screen().heightPixels * 0.55f));
-        if (card != null && cardBottom > 0 && y < cardBottom + dp(10) && y + size > cardTop - dp(10)) y = cardBottom + dp(12);
         lp.y = y;
         try { wm.updateViewLayout(root, lp); } catch (Exception ignored) { }
         if (!awake) sleep(false);
@@ -125,6 +126,7 @@ final class AskBubble {
 
     void remove() {
         dismissCard();
+        hideStrip();
         if (added) { try { wm.removeViewImmediate(root); } catch (Exception ignored) { } }
         added = false;
         if (tts != null) { try { tts.shutdown(); } catch (Exception ignored) { } tts = null; ttsReady = false; }
@@ -133,9 +135,37 @@ final class AskBubble {
     /** Idle: half behind the edge and see-through. */
     void sleep(boolean animate) {
         awake = false;
-        float tx = (onLeft() ? -1 : 1) * size * 0.5f;
-        if (animate) root.animate().translationX(tx).alpha(0.45f).setDuration(220).start();
-        else { root.setTranslationX(tx); root.setAlpha(0.45f); }
+        // next to the keyboard's 3 buttons it's a full extra bubble; on its own it tucks away
+        float tx = docked ? 0 : (onLeft() ? -1 : 1) * size * 0.5f;
+        float a = docked ? 1f : 0.45f;
+        if (animate) root.animate().translationX(tx).alpha(a).setDuration(220).start();
+        else { root.setTranslationX(tx); root.setAlpha(a); }
+    }
+
+    // ───────── waveform + stop while listening ─────────
+
+    void showStrip() {
+        hideStrip();
+        RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
+        st.setElevation(dp(10));
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(200), size,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
+        p.x = size + dp(6);
+        p.y = lp.y;
+        try { wm.addView(st, p); strip = st; } catch (Exception e) { Diag.error("ask strip", e); }
+    }
+
+    void level(float l) { if (strip != null) strip.push(l); }
+
+    void stripStatus(String s) { if (strip != null) strip.setStatus(s); }
+
+    void hideStrip() {
+        if (strip == null) return;
+        try { wm.removeView(strip); } catch (Exception ignored) { }
+        strip = null;
     }
 
     /** In use: fully out, solid. */
@@ -203,28 +233,30 @@ final class AskBubble {
 
         box.setOnClickListener(v -> dismissCard());
 
-        int w = Math.min(screen().widthPixels - dp(32), dp(420));
+        hideStrip();
+        int w = Math.min(screen().widthPixels - size - dp(24), dp(380));
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 PixelFormat.TRANSLUCENT);
-        p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        p.y = (int) (screen().heightPixels * 0.14f);
+        // pops out beside the bubble (to its left when it sits on the right edge) — never on top of it
+        p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
+        p.x = size + dp(8);
+        p.y = Math.max(dp(30), lp.y - dp(6));
+        final WindowManager.LayoutParams cp = p;
         p.windowAnimations = android.R.style.Animation_Toast;
         box.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { dismissCard(); return true; }
             return false;
         });
         try { wm.addView(box, p); card = box; } catch (Exception e) { Diag.error("ask card", e); }
-        cardTop = p.y; cardBottom = 0;
-        // once it's measured (and every time it grows), make sure the bubble isn't hiding under it
+        // as it grows (context arriving), keep it on screen: slide up if it would run off the bottom
         box.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (card != v) return;
-            int[] loc = new int[2];
-            v.getLocationOnScreen(loc);
-            cardTop = loc[1]; cardBottom = loc[1] + v.getHeight();
-            place();
+            int maxBottom = screen().heightPixels - dp(40);
+            int want = Math.max(dp(30), Math.min(Math.max(dp(30), lp.y - dp(6)), maxBottom - v.getHeight()));
+            if (want != cp.y) { cp.y = want; try { wm.updateViewLayout(v, cp); } catch (Exception ignored) { } }
         });
     }
 
@@ -236,8 +268,6 @@ final class AskBubble {
         t.setOnClickListener(l);
         return t;
     }
-
-    private int cardTop, cardBottom;
 
     boolean cardShown() { return card != null; }
 
@@ -281,8 +311,7 @@ final class AskBubble {
         if (card == null) return;
         try { wm.removeView(card); } catch (Exception ignored) { }
         card = null; mainTv = null; ctxTv = null; headTv = null; stdTv = null;
-        cardTop = cardBottom = 0;
-        place();
+
     }
 
     private void copy() {

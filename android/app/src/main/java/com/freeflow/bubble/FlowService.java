@@ -609,7 +609,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         active = m == Mode.ASK ? ask.btn : m == Mode.EDIT ? edit : mic;
         active.setState(m == Mode.EDIT ? BubbleButton.State.EDIT_RECORDING : BubbleButton.State.RECORDING);
         haptic(active);
-        if (m == Mode.ASK) { ask.wake(); ask.showCard(L.t("Listening…")); h.postDelayed(askLimit, 20_000); }
+        if (m == Mode.ASK) { ask.dismissCard(); ask.wake(); ask.showStrip(); h.postDelayed(askLimit, 20_000); }
         else showCancel();
         try {
             startForegroundService(new Intent(this, RecorderService.class));
@@ -649,7 +649,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     }
 
     void onMicFailed(String why) {
-        if (mode == Mode.ASK && ask != null) { ask.dismissCard(); ask.btn.setState(BubbleButton.State.IDLE); ask.sleep(true); }
+        if (mode == Mode.ASK && ask != null) { ask.hideStrip(); ask.dismissCard(); ask.btn.setState(BubbleButton.State.IDLE); ask.sleep(true); }
         recording = false;
         holdMode = false;
         if (Mic.isRunning()) Mic.cancel();
@@ -667,6 +667,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     @Override public void onLevel(float level) {
         if (!recording) return;
         if (mode == Mode.ASK) {
+            if (ask != null) ask.level(level);
             long now = android.os.SystemClock.elapsedRealtime();
             if (level > 0.18f) askHeardAt = now;
             else if (askHeardAt > 0 && now - askHeardAt > 1200) { h.post(this::stopRecording); askHeardAt = 0; }
@@ -752,6 +753,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     // ───────── ask bubble ─────────
 
+    @Override public void askCancel() { if (mode == Mode.ASK && (recording || busy)) cancelDictation(); }
+
     @Override public void askTap() {
         if (ask == null) return;
         if (recording && mode == Mode.ASK) { stopRecording(); return; }
@@ -767,15 +770,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (wav == null || peak < 0.15f) {
             if (wav != null) wav.delete();
             a.btn.setState(BubbleButton.State.IDLE);
-            a.setError(L.t("No speech detected"));
+            a.hideStrip();
+            android.widget.Toast.makeText(this, L.t("No speech detected"), android.widget.Toast.LENGTH_SHORT).show();
             a.sleep(true);
             active = mic;
             return;
         }
         busy = true;
         a.btn.setState(BubbleButton.State.BUSY);
-        if (!a.cardShown()) a.showCard("…");
-        else a.setQuestion("…");
+        a.showCard("…");
         final int my = ++job;
         io.execute(() -> {
             try {
@@ -838,7 +841,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         busy = false;
         if (active != null) active.setState(BubbleButton.State.IDLE);
-        if (mode == Mode.ASK && ask != null) { ask.dismissCard(); ask.sleep(true); }
+        if (mode == Mode.ASK && ask != null) { ask.hideStrip(); ask.dismissCard(); ask.sleep(true); active = mic; }
         hideCancel();
         if (prefs.haptics() && bubble != null) bubble.performHapticFeedback(HapticFeedbackConstants.REJECT);
         refresh();

@@ -204,10 +204,10 @@ public final class Groq {
 
     // ───────── ask bubble ─────────
 
-    /** Fast answer: kind ('T' translation / 'A' answer), language code of the answer, text. */
+    /** Fast answer: kind (translation / answer), language code, the local-flavour text, and the neutral version. */
     public static final class Quick {
-        public final boolean translation; public final String lang, text;
-        Quick(boolean t, String l, String x) { translation = t; lang = l; text = x; }
+        public final boolean translation; public final String lang, text, standard;
+        Quick(boolean t, String l, String x, String std) { translation = t; lang = l; text = x; standard = std == null ? "" : std; }
     }
 
     private static String langList(Prefs prefs) {
@@ -221,15 +221,22 @@ public final class Groq {
 
     /** One very fast call that answers immediately. */
     public static Quick askQuick(Prefs prefs, String question) throws Exception {
-        String sys = "You are a pocket translator and quick assistant inside a phone app. The user speaks: " + langList(prefs) + ".\n"
-                + "Reply on ONE line in exactly this format: KIND|LANG|TEXT\n"
-                + "- If the user asks how to say / what something means / to translate something, or just says a word or phrase, "
-                + "KIND is T and TEXT is ONLY the translation — no quotes, no explanation. If they didn't name a target language, "
-                + "translate into the other language of their list (Spanish if unsure). For Spanish use standard, neutral Spanish.\n"
-                + "- Otherwise KIND is A and TEXT is a direct answer in at most 2 short sentences, in the language the user spoke.\n"
-                + "LANG is the 2-letter code of TEXT's language. Example: T|es|el juicio";
-        String raw = "";
-        try { raw = chatWith(prefs, Remote.str(prefs.ctx(), "ask_fast_model", "llama-3.1-8b-instant"), sys, question); }
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        boolean regional = !d.region.isEmpty();
+        String sys = "You are a pocket translator and quick assistant inside a phone app. The user speaks: " + langList(prefs)
+                + ". They are learning " + d.baseName + (regional ? " as spoken in " + d.region : "") + ".\n"
+                + "Reply on ONE line in exactly this format: KIND|LANG|TEXT|STANDARD\n"
+                + "- If the user asks how to say / what something means / to translate something, or just says a word or phrase, KIND is T. "
+                + "If they didn't name a target language, translate into " + d.baseName + " when they spoke another language, otherwise into their other language.\n"
+                + (regional
+                    ? "  When the target is " + d.baseName + ": TEXT is how a local in " + d.region + " would naturally say it day to day (regional words and flavour, still clean), "
+                      + "and STANDARD is the neutral, standard " + d.baseName + " version (leave STANDARD empty if it's identical).\n"
+                    : "")
+                + "  For any other target language TEXT is the normal translation and STANDARD is empty. TEXT is ONLY the translation — no quotes, no explanation.\n"
+                + "- Otherwise KIND is A, TEXT is a direct answer in at most 2 short sentences in the language the user spoke, STANDARD is empty.\n"
+                + "LANG is the 2-letter code of TEXT's language. Example: T|es|parcero|amigo";
+        String raw;
+        try { raw = chatWith(prefs, Remote.str(prefs.ctx(), "ask_fast_model", "llama-3.3-70b-versatile"), sys, question); }
         catch (GroqException ge) {   // bad key / rate limit: same answer from any model; other errors → try main model
             if (ge.getMessage() == null || !ge.getMessage().startsWith("Groq error")) throw ge;
             raw = chat(prefs, sys, question);
@@ -238,22 +245,27 @@ public final class Groq {
         raw = raw.trim();
         int nl = raw.indexOf('\n');
         if (nl > 0 && raw.substring(0, nl).contains("|")) raw = raw.substring(0, nl);
-        String[] parts = raw.split("\\|", 3);
-        if (parts.length == 3 && (parts[0].trim().equalsIgnoreCase("T") || parts[0].trim().equalsIgnoreCase("A")))
-            return new Quick(parts[0].trim().equalsIgnoreCase("T"), parts[1].trim().toLowerCase(java.util.Locale.ROOT), parts[2].trim());
+        String[] parts = raw.split("\\|", 4);
+        if (parts.length >= 3 && (parts[0].trim().equalsIgnoreCase("T") || parts[0].trim().equalsIgnoreCase("A"))) {
+            String text = parts[2].trim(), std = parts.length > 3 ? parts[3].trim() : "";
+            if (std.equalsIgnoreCase(text)) std = "";
+            return new Quick(parts[0].trim().equalsIgnoreCase("T"), parts[1].trim().toLowerCase(java.util.Locale.ROOT), text, std);
+        }
         if (raw.isEmpty()) throw new GroqException("The AI returned nothing");
-        return new Quick(false, "", raw);
+        return new Quick(false, "", raw, "");
     }
 
-    /** The slower extras under a translation: nuance, a Colombian alternative, examples. */
+    /** The slower extras under a translation: other meanings and examples the way locals say them. */
     public static String askContext(Prefs prefs, String question, Quick q) throws Exception {
-        String sys = "You add context under a translation in a phone pop-up. Plain text only, no markdown, no bullet symbols, max 6 short lines. Format:\n"
-                + "Line 1: \"Also: …\" other common translations or meanings, each with a few-word gloss (skip if none).\n"
-                + (q.lang.equals("es") || question.toLowerCase(java.util.Locale.ROOT).contains("spanish") || question.toLowerCase(java.util.Locale.ROOT).contains("español")
-                    ? "Line 2: \"🇨🇴 Colombia: …\" how people in Colombia would usually say it, if different from standard Spanish (else say it's the same). Keep it clean, no slurs.\n" : "")
-                + "Then 2 example sentences in the translated language, each followed by its translation in brackets.\n"
-                + "Write the explanations in the language the user asked in.";
-        String user = "User asked: " + question + "\nTranslation given: " + q.text;
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        boolean regional = !d.region.isEmpty() && q.lang.equals(d.base);
+        String sys = "You add context under a translation in a phone pop-up. Plain text only, no markdown, no bullet symbols, max 5 short lines.\n"
+                + "Line 1: \"Also: …\" other common ways to say it or other meanings, each with a few-word gloss (skip the line if none).\n"
+                + "Then 2 short example sentences in the translated language" + (regional ? ", phrased the way people in " + d.region + " talk" : "")
+                + ", each followed by its translation in brackets.\n"
+                + (regional ? "If useful, one last line starting with " + d.flag + " with a quick local tip (slang, when to use it). Keep it clean.\n" : "")
+                + "Write glosses and tips in the language the user asked in.";
+        String user = "User asked: " + question + "\nTranslation given: " + q.text + (q.standard.isEmpty() ? "" : "\nNeutral version: " + q.standard);
         return sanitize(chat(prefs, sys, user), user);
     }
 

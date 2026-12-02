@@ -95,6 +95,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (prefs.askBubble()) {
             ask = new AskBubble(this, wm, prefs, theme, this);
             ask.show();
+            if (shown) ask.dockAbove(prefs.bubbleLeft(), lp.y);
         }
     }
 
@@ -353,12 +354,14 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 }
                 shown = true;
                 slide(true);
+                if (ask != null) ask.dockAbove(prefs.bubbleLeft(), lp.y);
                 h.removeCallbacks(visCheck); h.postDelayed(visCheck, 600);
                 if (!prefs.bubbleHintShown()) { h.removeCallbacks(hintTask); h.postDelayed(hintTask, 800); }
             } else if (!show && shown) {
                 shown = false;
                 closePopup();
                 slide(false);
+                if (ask != null) ask.undock();
             }
         } catch (Exception ex) { Diag.error("show/hide", ex); }
     }
@@ -528,6 +531,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 lp.x = margin;
                 try { wm.updateViewLayout(bubble, lp); } catch (Exception ignored) { }
                 prefs.bubblePos(lp.y, left);
+                if (ask != null && shown) ask.dockAbove(left, lp.y);
             }
         });
         snapAnim.start();
@@ -786,20 +790,21 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 h.post(() -> {
                     if (my != job) return;
                     busy = false;
-                    a.setAnswer(r.text, r.lang, r.translation);
+                    a.setAnswer(r.text, r.lang, r.translation, r.standard);
                     if (r.translation) a.contextLoading();
                     flash(a.btn, BubbleButton.State.DONE, 600);
                     a.sleep(true);
                     active = mic;
                     refresh();
                 });
-                AskHistory.save(this, q, r.text, "", r.translation);
+                final String stdLine = r.standard.isEmpty() ? "" : "= " + r.standard + "\n";
+                AskHistory.save(this, q, r.text, stdLine, r.translation);
                 if (r.translation) {
                     String ctx = null;
                     try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
                     final String fc = ctx;
                     h.post(() -> { if (my == job) a.setContext(fc); });
-                    if (fc != null) AskHistory.save(this, q, r.text, fc, true);
+                    if (fc != null) AskHistory.save(this, q, r.text, stdLine + fc, true);
                 }
             } catch (Exception e) {
                 h.post(() -> {

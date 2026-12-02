@@ -12,6 +12,13 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Language I'm learning", "Langue que j'apprends", "Idioma que estoy aprendiendo");
+        add("Answers come the way locals say it, with the neutral version underneath.",
+                "Les réponses arrivent comme les gens du coin le disent, avec la version standard en dessous.",
+                "Las respuestas llegan como lo dicen los locales, con la versión neutra debajo.");
+        add("Neutral Spanish", "Espagnol neutre", "Español neutro");
+        add("Standard French", "Français standard", "Francés estándar");
+        add("Standard", "Standard", "Estándar");
         add("Instant translator", "Traducteur instantané", "Traductor instantáneo");
         add("A small bubble that's always there: tap, ask, get the answer", "Une petite bulle toujours là : touchez, demandez, obtenez la réponse", "Una burbuja pequeña siempre presente: toca, pregunta y obtén la respuesta");
         add("Always-on ask bubble", "Bulle de questions toujours visible", "Burbuja de preguntas siempre visible");

@@ -38,10 +38,14 @@ public class BubbleButton extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
+    /** Optional: told whenever the state changes. */
+    Runnable onStateChange;
+
     public void setState(State s) {
         state = s;
         if (s != State.RECORDING && s != State.EDIT_RECORDING) level = 0;
         invalidate();
+        if (onStateChange != null) onStateChange.run();
     }
 
     public State state() { return state; }

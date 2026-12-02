@@ -177,6 +177,14 @@ public class MainActivity extends Activity {
         ak.addView(toggle("Always-on ask bubble",
                 "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.",
                 prefs.askBubble(), PURPLE, v -> { prefs.askBubble(v); FlowService.reload(); }));
+        ak.addView(label("Language I'm learning"));
+        ak.addView(note("Answers come the way locals say it, with the neutral version underneath."));
+        LinearLayout dl = hrow();
+        dl.setPadding(0, dp(6), 0, 0);
+        TextView dialectPill = pill(Dialects.byId(prefs.learnDialect()).chip(), true, null);
+        dialectPill.setOnClickListener(v -> pickDialect(dialectPill));
+        dl.addView(dialectPill);
+        ak.addView(dl);
         LinearLayout akr = hrow();
         akr.setPadding(0, dp(8), 0, 0);
         akr.addView(pill("📚 My translations", false, v -> showAskHistory()));
@@ -484,6 +492,24 @@ public class MainActivity extends Activity {
     // ───────── hero ─────────
 
     private View hero() { return hero(true); }
+
+    private void pickDialect(TextView pillView) {
+        String[] names = new String[Dialects.ALL.length];
+        int cur = 0;
+        for (int i = 0; i < names.length; i++) {
+            names[i] = Dialects.ALL[i].chip();
+            if (Dialects.ALL[i].id.equals(prefs.learnDialect())) cur = i;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(L.t("Language I'm learning"))
+                .setSingleChoiceItems(names, cur, (d, w) -> {
+                    prefs.learnDialect(Dialects.ALL[w].id);
+                    pillView.setText(Dialects.ALL[w].chip());
+                    d.dismiss();
+                })
+                .setNegativeButton(L.t("Cancel"), null)
+                .show();
+    }
 
     /** Every word and question asked to the ask bubble, newest first. */
     private void showAskHistory() {

@@ -35,13 +35,17 @@ final class AskBubble {
     private final float dp;
 
     private FrameLayout root;
+    private TextView face;
+    /** Where the bubble lives on its own (vs. docked above the dictation bubble / moved out from under the card). */
+    private boolean docked, dockLeft;
+    private int dockY;
     final BubbleButton btn;
     private WindowManager.LayoutParams lp;
     private boolean added, awake;
     private final int size;
 
     private View card;
-    private TextView mainTv, ctxTv, headTv;
+    private TextView mainTv, ctxTv, headTv, stdTv;
     private String lastAnswer = "", lastLang = "";
     private TextToSpeech tts;
     private boolean ttsReady;
@@ -59,6 +63,13 @@ final class AskBubble {
         root.setBackground(g);
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
+        face = new TextView(c);
+        face.setText("😊");
+        face.setTextSize(24);
+        face.setGravity(Gravity.CENTER);
+        root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
+        btn.onStateChange = this::syncFace;
+        syncFace();
         root.setElevation(dp(8));
         root.setOnTouchListener(new Drag());
 
@@ -73,6 +84,39 @@ final class AskBubble {
 
     private int dp(float v) { return Math.round(v * dp); }
     private DisplayMetrics screen() { return c.getResources().getDisplayMetrics(); }
+
+    /** Smiley while idle; the live button (waveform / spinner) while it's working. */
+    private void syncFace() {
+        boolean idle = btn.state() == BubbleButton.State.IDLE;
+        face.setVisibility(idle ? View.VISIBLE : View.GONE);
+        btn.setVisibility(idle ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    /** Sit just above the 3-button dictation bubble while it's on screen. */
+    void dockAbove(boolean left, int bubbleTopY) {
+        docked = true; dockLeft = left; dockY = Math.max(dp(40), bubbleTopY - size - dp(10));
+        place();
+    }
+
+    /** Dictation bubble gone: back to your spot. */
+    void undock() {
+        if (!docked) return;
+        docked = false;
+        place();
+    }
+
+    private boolean onLeft() { return docked ? dockLeft : prefs.askBubbleLeft(); }
+
+    /** Put the window where it belongs right now — and never under the answer card. */
+    private void place() {
+        if (!added) return;
+        lp.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
+        int y = docked ? dockY : prefs.askBubbleY((int) (screen().heightPixels * 0.55f));
+        if (card != null && cardBottom > 0 && y < cardBottom + dp(10) && y + size > cardTop - dp(10)) y = cardBottom + dp(12);
+        lp.y = y;
+        try { wm.updateViewLayout(root, lp); } catch (Exception ignored) { }
+        if (!awake) sleep(false);
+    }
 
     void show() {
         if (added) return;
@@ -89,7 +133,7 @@ final class AskBubble {
     /** Idle: half behind the edge and see-through. */
     void sleep(boolean animate) {
         awake = false;
-        float tx = (prefs.askBubbleLeft() ? -1 : 1) * size * 0.5f;
+        float tx = (onLeft() ? -1 : 1) * size * 0.5f;
         if (animate) root.animate().translationX(tx).alpha(0.45f).setDuration(220).start();
         else { root.setTranslationX(tx); root.setAlpha(0.45f); }
     }
@@ -131,6 +175,12 @@ final class AskBubble {
         mainTv.setTextIsSelectable(false);
         box.addView(mainTv);
 
+        stdTv = new TextView(c);
+        stdTv.setTextColor(Color.argb(200, 200, 190, 255));
+        stdTv.setTextSize(15);
+        stdTv.setVisibility(View.GONE);
+        box.addView(stdTv);
+
         ctxTv = new TextView(c);
         ctxTv.setTextColor(Color.argb(210, 255, 255, 255));
         ctxTv.setTextSize(14);
@@ -167,6 +217,15 @@ final class AskBubble {
             return false;
         });
         try { wm.addView(box, p); card = box; } catch (Exception e) { Diag.error("ask card", e); }
+        cardTop = p.y; cardBottom = 0;
+        // once it's measured (and every time it grows), make sure the bubble isn't hiding under it
+        box.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (card != v) return;
+            int[] loc = new int[2];
+            v.getLocationOnScreen(loc);
+            cardTop = loc[1]; cardBottom = loc[1] + v.getHeight();
+            place();
+        });
     }
 
     private TextView action(String label, View.OnClickListener l) {
@@ -178,14 +237,23 @@ final class AskBubble {
         return t;
     }
 
+    private int cardTop, cardBottom;
+
     boolean cardShown() { return card != null; }
 
     void setQuestion(String q) { if (headTv != null) headTv.setText(q); }
 
-    void setAnswer(String text, String lang, boolean translation) {
+    void setAnswer(String text, String lang, boolean translation, String standard) {
         if (mainTv == null) return;
         lastAnswer = text; lastLang = lang == null ? "" : lang;
         mainTv.setText(text);
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        if (translation && !d.region.isEmpty() && lastLang.equals(d.base)) mainTv.setText(d.flag + "  " + text);
+        if (translation && standard != null && !standard.isEmpty() && stdTv != null) {
+            String name = d.baseName.equals("Spanish") ? L.t("Neutral Spanish") : d.baseName.equals("French") ? L.t("Standard French") : L.t("Standard") + " " + d.baseName;
+            stdTv.setText(name + ":  " + standard);
+            stdTv.setVisibility(View.VISIBLE);
+        }
         if (!translation) mainTv.setTextSize(text.length() > 60 ? 17 : 21);
     }
 
@@ -212,7 +280,9 @@ final class AskBubble {
     void dismissCard() {
         if (card == null) return;
         try { wm.removeView(card); } catch (Exception ignored) { }
-        card = null; mainTv = null; ctxTv = null; headTv = null;
+        card = null; mainTv = null; ctxTv = null; headTv = null; stdTv = null;
+        cardTop = cardBottom = 0;
+        place();
     }
 
     private void copy() {
@@ -231,7 +301,8 @@ final class AskBubble {
 
     private void say() {
         try {
-            if (!lastLang.isEmpty()) tts.setLanguage(lastLang.equals("es") ? new Locale("es", "CO") : new Locale(lastLang));
+            Dialects.D d = Dialects.byId(prefs.learnDialect());
+            if (!lastLang.isEmpty()) tts.setLanguage(lastLang.equals(d.base) ? Dialects.locale(d) : new Locale(lastLang));
             tts.speak(lastAnswer, TextToSpeech.QUEUE_FLUSH, null, "ask");
         } catch (Exception ignored) { }
     }
@@ -261,6 +332,7 @@ final class AskBubble {
                 case MotionEvent.ACTION_UP:
                     if (dragging) {
                         boolean left = e.getRawX() < screen().widthPixels / 2f;
+                        docked = false;
                         prefs.setAskBubbleY(lp.y);
                         if (left != prefs.askBubbleLeft()) {
                             prefs.askBubbleLeft(left);

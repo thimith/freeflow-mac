@@ -86,6 +86,9 @@ public final class Prefs {
     /** Admin: also receive test (beta) builds. Hidden — tap the version 7 times. */
     public boolean betaUpdates() { return p.getBoolean("betaUpdates", false); }
     public void betaUpdates(boolean v) { p.edit().putBoolean("betaUpdates", v).apply(); }
+    /** Language variety you're learning (instant translator answers like a local there). */
+    public String learnDialect() { return p.getString("learnDialect", "es-CO"); }
+    public void learnDialect(String v) { p.edit().putString("learnDialect", v).apply(); }
     /** The always-on instant translator / ask bubble. */
     public boolean askBubble() { return p.getBoolean("askBubble", false); }
     public void askBubble(boolean v) { p.edit().putBoolean("askBubble", v).apply(); }

@@ -40,6 +40,18 @@
 
         <receiver android:name=".UpdateReceiver" android:exported="false" />
 
+        <!-- quick-settings tile: "FreeFlow report" -->
+        <service
+            android:name=".ReportTileService"
+            android:exported="true"
+            android:label="FreeFlow report"
+            android:icon="@android:drawable/ic_dialog_email"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- "Add to FreeFlow words" in the text-selection menu (Copy / Paste / … ) of other apps -->
         <activity
             android:name=".AddWordActivity"

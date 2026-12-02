@@ -12,6 +12,32 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("FreeFlow update ready", "Mise à jour FreeFlow prête", "Actualización de FreeFlow lista");
+        add("Update", "Mettre à jour", "Actualizar");
+        add("Later", "Plus tard", "Más tarde");
+        add("Check for updates", "Rechercher des mises à jour", "Buscar actualizaciones");
+        add("You're up to date", "Vous êtes à jour", "Estás al día");
+        add("Update blocked", "Mise à jour bloquée", "Actualización bloqueada");
+        add("Samsung's Auto Blocker stops updates from outside the Play Store. Turn it off for a moment, then come back and tap Install again. You can turn it back on afterwards.",
+                "Le Blocage automatique de Samsung empêche les mises à jour hors Play Store. Désactivez-le un instant, puis revenez et touchez Installer. Vous pourrez le réactiver ensuite.",
+                "El Bloqueador automático de Samsung impide actualizaciones fuera de Play Store. Desactívalo un momento, luego vuelve y toca Instalar. Después puedes volver a activarlo.");
+        add("Android didn't allow the update. Check that FreeFlow is allowed to install apps, then try again.",
+                "Android n'a pas autorisé la mise à jour. Vérifiez que FreeFlow peut installer des applis, puis réessayez.",
+                "Android no permitió la actualización. Revisa que FreeFlow pueda instalar apps e inténtalo de nuevo.");
+        add("Open Auto Blocker", "Ouvrir le Blocage automatique", "Abrir Bloqueador automático");
+        add("FreeFlow report", "Rapport FreeFlow", "Reporte FreeFlow");
+        add("Add report tile", "Ajouter la tuile rapport", "Agregar mosaico de reporte");
+        add("Added — pull down your quick settings to find it", "Ajoutée — ouvrez les réglages rapides pour la trouver", "Agregado — baja los ajustes rápidos para encontrarlo");
+        add("Not added", "Non ajoutée", "No agregado");
+        add("Pull down quick settings → ✏️ edit → drag “FreeFlow report” into your tiles",
+                "Ouvrez les réglages rapides → ✏️ modifier → glissez « Rapport FreeFlow » dans vos tuiles",
+                "Baja los ajustes rápidos → ✏️ editar → arrastra «Reporte FreeFlow» a tus mosaicos");
+        add("Bubble not showing? Pull down quick settings and tap “FreeFlow report” right away — add it from Advanced → Diagnostics.",
+                "La bulle n'apparaît pas ? Ouvrez les réglages rapides et touchez « Rapport FreeFlow » tout de suite — ajoutez-la depuis Avancé → Diagnostic.",
+                "¿No aparece la burbuja? Baja los ajustes rápidos y toca «Reporte FreeFlow» enseguida — agrégalo desde Avanzado → Diagnóstico.");
+        add("Updates now show at the top of your screen, with Update or Later.",
+                "Les mises à jour s'affichent maintenant en haut de l'écran, avec Mettre à jour ou Plus tard.",
+                "Las actualizaciones ahora aparecen arriba en la pantalla, con Actualizar o Más tarde.");
         add("Bubblegum hearts", "Bubblegum hearts", "Bubblegum hearts");
         add("Pink, cute and over the top — hearts fly while you talk", "Rose, mignon et exagéré — des cœurs s'envolent quand vous parlez", "Rosa, tierno y exagerado — vuelan corazones mientras hablas");
         add("Full-screen effects", "Effets plein écran", "Efectos a pantalla completa");

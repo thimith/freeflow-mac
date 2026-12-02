@@ -21,8 +21,17 @@ public class UpdateReceiver extends BroadcastReceiver {
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
             String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             Diag.log("update failed: " + status + " " + msg);
-            String hint = L.t("Update blocked. On Samsung, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker) and try again.");
-            Toast.makeText(c, status == PackageInstaller.STATUS_FAILURE_ABORTED ? L.t("Update cancelled") : hint, Toast.LENGTH_LONG).show();
+            if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+                Toast.makeText(c, L.t("Update cancelled"), Toast.LENGTH_LONG).show();
+                return;
+            }
+            // show what to do (with a button to Samsung's Auto Blocker when relevant)
+            try {
+                c.startActivity(new Intent(c, MainActivity.class).putExtra("update_blocked", status + " " + msg)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            } catch (Exception e) {
+                Toast.makeText(c, L.t("Update blocked. On Samsung, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker) and try again."), Toast.LENGTH_LONG).show();
+            }
         }
     }
 }

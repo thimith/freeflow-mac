@@ -57,6 +57,65 @@ public class MainActivity extends Activity {
         if (!prefs.onboarded() && !prefs.groqKey().isEmpty() && accessibilityOn()) prefs.onboarded(true);
         if (!prefs.onboarded()) { wizardStep = 0; showWizard(); }
         else showMain();
+        handleIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        handleIntent(i);
+    }
+
+    /** Arrivals from the update card, the installer, or the quick-settings report tile. */
+    private void handleIntent(Intent i) {
+        if (i == null) return;
+        if (i.getBooleanExtra("install_update", false)) {
+            i.removeExtra("install_update");
+            Updates.Available a = Updates.pending(this);
+            if (a != null) h.postDelayed(() -> startInstall(a, null), 300);
+            else Updates.check(this, x -> h.post(() -> { if (x != null) { Updates.remember(this, x); startInstall(x, null); } else toast("You're up to date"); }));
+        }
+        if (i.getBooleanExtra("report_bug", false)) {
+            i.removeExtra("report_bug");
+            h.postDelayed(this::reportBug, 300);
+        }
+        String blocked = i.getStringExtra("update_blocked");
+        if (blocked != null) {
+            i.removeExtra("update_blocked");
+            Diag.log("update blocked: " + blocked);
+            h.postDelayed(this::showUpdateBlocked, 300);
+        }
+    }
+
+    private void showUpdateBlocked() {
+        boolean samsung = Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT).contains("samsung");
+        AlertDialog.Builder d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Update blocked"))
+                .setMessage(samsung
+                        ? L.t("Samsung's Auto Blocker stops updates from outside the Play Store. Turn it off for a moment, then come back and tap Install again. You can turn it back on afterwards.")
+                        : L.t("Android didn't allow the update. Check that FreeFlow is allowed to install apps, then try again."))
+                .setNegativeButton(L.t("Later"), null);
+        if (samsung) d.setPositiveButton(L.t("Open Auto Blocker"), (x, w) -> openAutoBlocker());
+        else d.setPositiveButton(L.t("Open settings"), (x, w) -> {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { appInfo(); }
+        });
+        d.show();
+    }
+
+    /** Samsung has no official link to Auto Blocker: try its own screens, else open Security and privacy (one tap away). */
+    private void openAutoBlocker() {
+        Intent[] tries = {
+                new Intent("com.samsung.android.settings.action.AUTO_BLOCKER_SETTINGS"),
+                new Intent().setClassName("com.android.settings", "com.samsung.android.settings.privacy.AutoBlockerActivity"),
+                new Intent().setClassName("com.android.settings", "com.android.settings.Settings$AutoBlockerSettingsActivity"),
+                new Intent(Settings.ACTION_SECURITY_SETTINGS),
+                new Intent(Settings.ACTION_SETTINGS),
+        };
+        for (Intent t : tries) {
+            try { startActivity(t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Diag.log("auto blocker link: " + t); return; }
+            catch (Exception ignored) { }
+        }
     }
 
     private void showMain() {
@@ -74,10 +133,10 @@ public class MainActivity extends Activity {
         Remote.refresh(this);
 
         // ── update banner (filled in when GitHub has a newer version)
-        LinearLayout upd = new LinearLayout(this);
-        upd.setOrientation(LinearLayout.VERTICAL);
-        root.addView(upd);
-        Updates.check(this, a -> h.post(() -> { if (a != null && !isFinishing()) showUpdate(upd, a); }));
+        updHolder = new LinearLayout(this);
+        updHolder.setOrientation(LinearLayout.VERTICAL);
+        root.addView(updHolder);
+        checkUpdatesNow(false);
 
         // ── setup (only when something is missing)
         checklist = null;
@@ -234,6 +293,7 @@ public class MainActivity extends Activity {
             toast(L.t("Copied"));
         }));
         dgb.addView(pill("Report a bug", false, v -> reportBug()));
+        dgb.addView(pill("Add report tile", false, v -> addReportTile()));
         dgb.addView(pill("Refresh", false, v -> load.run()));
         dgb.addView(pill("Clear", false, v -> { Diag.clear(this); load.run(); }));
         dg.addView(scroll(dgb));
@@ -242,6 +302,7 @@ public class MainActivity extends Activity {
         again.setGravity(Gravity.CENTER);
         again.setPadding(0, dp(18), 0, 0);
         again.addView(pill("Report a bug", false, v -> reportBug()));
+        again.addView(pill("Check for updates", false, v -> checkUpdatesNow(true)));
         again.addView(pill("Run setup again", false, v -> { wizardStep = 0; showWizard(); }));
         root.addView(again);
 
@@ -263,20 +324,37 @@ public class MainActivity extends Activity {
         TextView status = note("");
         LinearLayout r = hrow();
         r.setPadding(0, dp(8), 0, 0);
-        r.addView(pill("Install", true, v -> {
-            if (!getPackageManager().canRequestPackageInstalls()) {
-                // one time only: let FreeFlow install its own updates
-                toast("Allow FreeFlow, then come back and tap Install again");
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-                } catch (Exception e) { appInfo(); }
-                return;
-            }
-            Updates.install(this, a, msg -> h.post(() -> status.setText(msg == null ? "" : L.t(msg))));
-        }));
+        r.addView(pill("Install", true, v -> startInstall(a, status)));
         c.addView(r);
         c.addView(status);
         c.addView(note("Samsung: if the update is blocked, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker)."));
+    }
+
+    private void startInstall(Updates.Available a, TextView status) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            // one time only: let FreeFlow install its own updates
+            toast("Allow FreeFlow, then come back and tap Install again");
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) { appInfo(); }
+            return;
+        }
+        Updates.install(this, a, msg -> h.post(() -> {
+            if (status != null) status.setText(msg == null ? "" : L.t(msg));
+            else if (msg != null) toast(msg);
+        }));
+    }
+
+    private LinearLayout updHolder;
+    private long lastUpdateCheck;
+
+    private void checkUpdatesNow(boolean tellIfNone) {
+        lastUpdateCheck = System.currentTimeMillis();
+        Updates.check(this, a -> h.post(() -> {
+            if (isFinishing() || updHolder == null) return;
+            if (a != null) { Updates.remember(this, a); showUpdate(updHolder, a); }
+            else { updHolder.removeAllViews(); if (tellIfNone) toast("You're up to date"); }
+        }));
     }
 
     /** A one-time message Thierry can post remotely ("announcement": {"id": 2, "text": {...}}). */
@@ -319,6 +397,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // coming back to FreeFlow: look for updates again (at most every 15 min)
+        if (wizardStep < 0 && updHolder != null && System.currentTimeMillis() - lastUpdateCheck > 15 * 60_000L) checkUpdatesNow(false);
         if (wizardStep >= 0) {
             // came back from Settings: move on by itself if that step is now done
             if (wizardStep >= 1 && wizardStep <= 4 && stepDone(wizardStep)) wizardStep++;
@@ -612,6 +692,20 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    /** Puts the "FreeFlow report" tile in the quick-settings panel (Android 13+ asks; older: how to add it). */
+    private void addReportTile() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                android.app.StatusBarManager sbm = getSystemService(android.app.StatusBarManager.class);
+                sbm.requestAddTileService(new ComponentName(this, ReportTileService.class), L.t("FreeFlow report"),
+                        android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_dialog_email),
+                        getMainExecutor(), r -> h.post(() -> toast(r == 1 || r == 2 ? "Added — pull down your quick settings to find it" : "Not added")));
+                return;
+            } catch (Exception e) { Diag.error("add tile", e); }
+        }
+        toast("Pull down quick settings → ✏️ edit → drag “FreeFlow report” into your tiles");
+    }
+
     // ───────── bug report ─────────
 
     static final String SUPPORT_EMAIL = "thierry.muller@gmail.com";
@@ -625,7 +719,7 @@ public class MainActivity extends Activity {
                 + "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
                 + "Language: " + java.util.Locale.getDefault() + "\n"
                 + "Accessibility on: " + accessibilityOn() + " · Key set: " + keyOk() + " · Translate button: " + prefs.translateEnabled() + "\n\n"
-                + "Diagnostics:\n" + lastLines(Diag.read(this), 60);
+                + "Diagnostics:\n" + lastLines(Diag.read(this), 150);
         String subject = "FreeFlow bug report (v" + versionName() + ")";
         Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
         i.putExtra(Intent.EXTRA_EMAIL, new String[]{SUPPORT_EMAIL});

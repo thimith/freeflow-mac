@@ -23,7 +23,7 @@ public final class Diag {
         if (s.equals(last)) return;   // skip identical repeats
         last = s;
         lines.addLast(fmt.format(new Date()) + "  " + s);
-        while (lines.size() > 150) lines.removeFirst();
+        while (lines.size() > 400) lines.removeFirst();
         save();
     }
 

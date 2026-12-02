@@ -143,6 +143,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean kbd = keyboardVisible();
         boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || kbd);
+        if (f == null && kbd) Diag.log("MISS? keyboard is up but no text box found — " + lastFocusInfo);
         Diag.log("check: box=" + (f == null ? "none" : f.getPackageName() + "/" + f.getClassName()) + " keyboard=" + (kbd ? "up" : "down")
                 + (waitingForKeyboard ? " (waiting for keyboard)" : "") + " → " + (show ? "show" : "hide")
                 + " [on screen=" + (shown && attachedView == bubble) + "]");
@@ -151,8 +152,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             h.removeCallbacks(hideCheck);   // a hide was pending (e.g. the box blinked out while sending): cancel it
             setShown(true);
             if (!prefs.bubbleHintShown()) { h.removeCallbacks(hintTask); h.postDelayed(hintTask, 800); }
-            Remote.refresh(this);              // both rate-limited to every few hours
-            Updates.checkAndNotify(this);
+            Remote.refresh(this);              // both rate-limited
+            Updates.checkInBackground(this, a -> h.post(() -> maybeShowUpdateCard(a)));
+            Updates.Available pending = Updates.pending(this);
+            if (pending != null) h.postDelayed(() -> maybeShowUpdateCard(pending), 1200);
         } else if (shown) {
             h.removeCallbacks(hideCheck);
             if (prefs.onlyWithKeyboard() && !kbd && !waitingForKeyboard) {
@@ -179,22 +182,53 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         if (!show) { setShown(false); closePopup(); }
     }
 
+    /** What the last search for a text box found (for Diagnostics when the bubble doesn't show). */
+    private String lastFocusInfo = "";
+
     private AccessibilityNodeInfo focusedEditable() {
+        lastFocusInfo = "";
         try {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root != null) {
                 AccessibilityNodeInfo n = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-                if (n != null && n.isEditable()) return n;
-            }
+                AccessibilityNodeInfo e = editableAround(n);
+                if (e != null) return e;
+                lastFocusInfo = "active=" + root.getPackageName() + " focus=" + (n == null ? "none" : n.getClassName() + (n.isEditable() ? "" : " (not editable)"));
+            } else lastFocusInfo = "active=unreadable";
             List<AccessibilityWindowInfo> ws = getWindows();
             for (AccessibilityWindowInfo w : ws) {
                 if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
                 AccessibilityNodeInfo r = w.getRoot();
                 if (r == null) continue;
                 AccessibilityNodeInfo n = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-                if (n != null && n.isEditable()) return n;
+                AccessibilityNodeInfo e = editableAround(n);
+                if (e != null) return e;
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ex) { lastFocusInfo = "error " + ex.getClass().getSimpleName(); }
+        return null;
+    }
+
+    /**
+     * Some apps (web pages, Jetpack Compose, React Native) put input focus on a wrapper around the real text box,
+     * or on something inside it. Look a few levels up and down for the editable one.
+     */
+    private static AccessibilityNodeInfo editableAround(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        if (n.isEditable()) return n;
+        AccessibilityNodeInfo p = n.getParent();
+        for (int i = 0; i < 3 && p != null; i++, p = p.getParent()) if (p.isEditable() && p.isFocused()) return p;
+        return editableBelow(n, 0);
+    }
+
+    private static AccessibilityNodeInfo editableBelow(AccessibilityNodeInfo n, int depth) {
+        if (n == null || depth > 3) return null;
+        for (int i = 0; i < Math.min(n.getChildCount(), 12); i++) {
+            AccessibilityNodeInfo c = n.getChild(i);
+            if (c == null) continue;
+            if (c.isEditable() && (c.isFocused() || c.isAccessibilityFocused() || n.isFocused())) return c;
+            AccessibilityNodeInfo d = editableBelow(c, depth + 1);
+            if (d != null) return d;
+        }
         return null;
     }
 
@@ -338,6 +372,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         hideCancel();
         closePopup();
         hideUndo();
+        closeUpdateCard();
         h.removeCallbacks(hideCheck);
         stopDance();
         removeFx();
@@ -927,6 +962,63 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     }
 
     private final Runnable hintTask = () -> { try { showFirstHint(); } catch (Throwable t) { Diag.error("tip", t); } };
+
+    private View updateCard;
+
+    /** "FreeFlow vX is ready · Update / Later" at the top of whatever app you're in. */
+    private void maybeShowUpdateCard(Updates.Available a) {
+        if (a == null || updateCard != null || recording || busy || popup != null || !shown) return;
+        if (!Updates.shouldShowCard(this, a)) return;
+        Updates.cardShown(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(10), dp(10), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(28, 28, 34));
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), Color.argb(90, 255, 255, 255));
+        card.setBackground(bg);
+        card.setElevation(dp(12));
+        TextView t = new TextView(this);
+        t.setText("🆕  " + L.t("FreeFlow update ready") + " · v" + a.version);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(14);
+        card.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView later = tile(L.t("Later"), () -> { Updates.later(this); closeUpdateCard(); });
+        later.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lpL = new LinearLayout.LayoutParams(-2, dp(38));
+        lpL.leftMargin = dp(6);
+        card.addView(later, lpL);
+        TextView go = tile(L.t("Update"), () -> {
+            closeUpdateCard();
+            startActivity(new Intent(this, MainActivity.class).putExtra("install_update", true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        });
+        go.setGravity(Gravity.CENTER);
+        ((GradientDrawable) go.getBackground()).setColor(Color.rgb(124, 77, 255));
+        card.addView(go, lpL);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                Math.min(dp(380), screen().widthPixels - dp(24)), WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        p.y = dp(40);
+        try {
+            wm.addView(card, p);
+            updateCard = card;
+            Diag.log("showing update card v" + a.version);
+            final View mine = card;
+            h.postDelayed(() -> { if (updateCard == mine) closeUpdateCard(); }, 15000);   // ignored → it comes back later
+        } catch (Exception e) { Diag.error("update card", e); }
+    }
+
+    private void closeUpdateCard() {
+        if (updateCard == null) return;
+        try { wm.removeView(updateCard); } catch (Exception ignored) { }
+        updateCard = null;
+    }
 
     /** One time only: point out that long-pressing the bubble opens settings. */
     private void showFirstHint() {

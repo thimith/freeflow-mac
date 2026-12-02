@@ -1,8 +1,5 @@
 package com.freeflow.bubble;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -19,7 +16,8 @@ public final class Updates {
     private Updates() { }
 
     static final String RELEASES = "https://api.github.com/repos/thimith/freeflow-mac/releases?per_page=30";
-    private static final long EVERY_MS = 6L * 60 * 60 * 1000;
+    private static final long CHECK_MS = 2L * 60 * 60 * 1000;       // the bubble asks GitHub at most every 2 h
+    private static final long CARD_EVERY_MS = 2L * 60 * 60 * 1000;  // an ignored card comes back after 2 h
 
     public static final class Available {
         public final String version, apkUrl;
@@ -70,32 +68,39 @@ public final class Updates {
         }).start();
     }
 
-    /** From the bubble service, at most every few hours: a quiet notification when there's a new version. */
-    public static void checkAndNotify(Context ctx) {
+    private static android.content.SharedPreferences sp(Context c) { return c.getSharedPreferences("updates", Context.MODE_PRIVATE); }
+
+    /** From the bubble: ask GitHub at most every 2 hours; remember what it found. */
+    public static void checkInBackground(Context ctx, Callback cb) {
         final Context c = ctx.getApplicationContext();
-        android.content.SharedPreferences sp = c.getSharedPreferences("updates", Context.MODE_PRIVATE);
-        if (System.currentTimeMillis() - sp.getLong("at", 0) < EVERY_MS) return;
+        android.content.SharedPreferences sp = sp(c);
+        if (System.currentTimeMillis() - sp.getLong("at", 0) < CHECK_MS) return;
         sp.edit().putLong("at", System.currentTimeMillis()).apply();
-        check(c, a -> {
-            if (a == null || sp.getInt("notified", 0) >= a.code) return;
-            sp.edit().putInt("notified", a.code).apply();
-            try {
-                NotificationManager nm = c.getSystemService(NotificationManager.class);
-                if (nm.getNotificationChannel("updates") == null)
-                    nm.createNotificationChannel(new NotificationChannel("updates", L.t("Updates"), NotificationManager.IMPORTANCE_DEFAULT));
-                PendingIntent open = PendingIntent.getActivity(c, 7, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                Notification n = new Notification.Builder(c, "updates")
-                        .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                        .setContentTitle(L.t("FreeFlow update available") + " · v" + a.version)
-                        .setContentText(L.t("Tap to install it"))
-                        .setContentIntent(open)
-                        .setAutoCancel(true)
-                        .build();
-                nm.notify(77, n);
-            } catch (Exception e) { Diag.log("update notification: " + e.getMessage()); }
-        });
+        check(c, a -> { remember(c, a); cb.done(a); });
     }
+
+    static void remember(Context c, Available a) {
+        if (a == null) return;
+        sp(c).edit().putInt("code", a.code).putString("ver", a.version).putString("url", a.apkUrl).apply();
+    }
+
+    /** A newer version found earlier (null if none / already installed). */
+    public static Available pending(Context c) {
+        android.content.SharedPreferences sp = sp(c);
+        int code = sp.getInt("code", 0);
+        if (code <= currentCode(c)) return null;
+        return new Available(sp.getString("ver", "?"), code, sp.getString("url", ""));
+    }
+
+    /** Not snoozed with "Later", and not shown in the last couple of hours. */
+    public static boolean shouldShowCard(Context c, Available a) {
+        android.content.SharedPreferences sp = sp(c);
+        long now = System.currentTimeMillis();
+        return now >= sp.getLong("snoozeUntil", 0) && now - sp.getLong("cardAt", 0) > CARD_EVERY_MS;
+    }
+
+    public static void cardShown(Context c) { sp(c).edit().putLong("cardAt", System.currentTimeMillis()).apply(); }
+    public static void later(Context c) { sp(c).edit().putLong("snoozeUntil", System.currentTimeMillis() + 24L * 60 * 60 * 1000).apply(); }
 
     public interface Progress { void step(String msg); }
 

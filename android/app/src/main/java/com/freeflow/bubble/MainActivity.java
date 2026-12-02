@@ -71,6 +71,13 @@ public class MainActivity extends Activity {
         setContentView(sv);
 
         root.addView(hero());
+        Remote.refresh(this);
+
+        // ── update banner (filled in when GitHub has a newer version)
+        LinearLayout upd = new LinearLayout(this);
+        upd.setOrientation(LinearLayout.VERTICAL);
+        root.addView(upd);
+        Updates.check(this, a -> h.post(() -> { if (a != null && !isFinishing()) showUpdate(upd, a); }));
 
         // ── setup (only when something is missing)
         checklist = null;
@@ -147,7 +154,7 @@ public class MainActivity extends Activity {
 
         // ── support
         LinearLayout sup = card(root, "💜", "Support FreeFlow", null);
-        sup.addView(note(Support.MESSAGE));
+        sup.addView(note(Support.message(this)));
         LinearLayout amts = hrow();
         amts.setPadding(0, dp(10), 0, 0);
         amts.addView(pill("☕  " + L.t("Buy me a coffee"), true, v -> Support.donate(this, prefs)));
@@ -243,9 +250,58 @@ public class MainActivity extends Activity {
 
         // after an update: show what's new (never the setup again)
         if (WhatsNew.pending(prefs)) h.post(this::showWhatsNew);
+        else h.postDelayed(this::maybeAnnouncement, 600);
     }
 
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private void showUpdate(LinearLayout holder, Updates.Available a) {
+        holder.removeAllViews();
+        LinearLayout c = card(holder, "🆕", L.t("Update available") + " · v" + a.version, "Install takes a few seconds — your settings stay");
+        TextView status = note("");
+        LinearLayout r = hrow();
+        r.setPadding(0, dp(8), 0, 0);
+        r.addView(pill("Install", true, v -> {
+            if (!getPackageManager().canRequestPackageInstalls()) {
+                // one time only: let FreeFlow install its own updates
+                toast("Allow FreeFlow, then come back and tap Install again");
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) { appInfo(); }
+                return;
+            }
+            Updates.install(this, a, msg -> h.post(() -> status.setText(msg == null ? "" : L.t(msg))));
+        }));
+        c.addView(r);
+        c.addView(status);
+        c.addView(note("Samsung: if the update is blocked, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker)."));
+    }
+
+    /** A one-time message Thierry can post remotely ("announcement": {"id": 2, "text": {...}}). */
+    private void maybeAnnouncement() {
+        try {
+            org.json.JSONObject j = new org.json.JSONObject(getSharedPreferences("remote", MODE_PRIVATE).getString("json", "{}"));
+            org.json.JSONObject an = j.optJSONObject("announcement");
+            if (an == null) return;
+            int id = an.optInt("id", 0);
+            Object tv = an.opt("text");
+            String text = "";
+            if (tv instanceof String) text = (String) tv;
+            else if (tv instanceof org.json.JSONObject) {
+                org.json.JSONObject o = (org.json.JSONObject) tv;
+                text = o.optString(java.util.Locale.getDefault().getLanguage(), o.optString("en", ""));
+            }
+            if (id <= 0 || text.isEmpty()) return;
+            android.content.SharedPreferences sp = getSharedPreferences("remote", MODE_PRIVATE);
+            if (sp.getInt("announcementSeen", 0) >= id) return;
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("FreeFlow")
+                    .setMessage(text)
+                    .setPositiveButton(L.t("Got it"), (d, w) -> sp.edit().putInt("announcementSeen", id).apply())
+                    .setOnCancelListener(d -> sp.edit().putInt("announcementSeen", id).apply())
+                    .show();
+        } catch (Exception ignored) { }
+    }
 
     private void showWhatsNew() {
         StringBuilder sb = new StringBuilder();

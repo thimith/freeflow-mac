@@ -61,7 +61,7 @@ public final class Groq {
 
     public static String transcribe(Prefs prefs, File wav) throws Exception {
         try {
-            return transcribeLimited(prefs, wav, prefs.whisperModel());
+            return transcribeLimited(prefs, wav, Remote.str(prefs.ctx(), "whisper_model", prefs.whisperModel()));
         } catch (ModelGone g) {
             String m = pickModel(prefs, true);
             prefs.whisperModel(m);
@@ -204,7 +204,7 @@ public final class Groq {
 
     private static String chat(Prefs prefs, String system, String user) throws Exception {
         try {
-            return chatWith(prefs, prefs.llmModel(), system, user);
+            return chatWith(prefs, Remote.str(prefs.ctx(), "llm_model", prefs.llmModel()), system, user);
         } catch (ModelGone g) {
             String m = pickModel(prefs, false);
             prefs.llmModel(m);

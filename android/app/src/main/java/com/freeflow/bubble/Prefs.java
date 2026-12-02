@@ -6,8 +6,10 @@ import android.content.SharedPreferences;
 /** All settings, stored in SharedPreferences. */
 public final class Prefs {
     private final SharedPreferences p;
+    private final Context ctx;
+    public Context ctx() { return ctx; }
 
-    public Prefs(Context c) { p = c.getSharedPreferences("freeflow", Context.MODE_PRIVATE); }
+    public Prefs(Context c) { ctx = c.getApplicationContext(); p = c.getSharedPreferences("freeflow", Context.MODE_PRIVATE); }
 
     public String groqKey() { return p.getString("groqKey", "").trim(); }
     public void groqKey(String v) { p.edit().putString("groqKey", v.trim()).apply(); }

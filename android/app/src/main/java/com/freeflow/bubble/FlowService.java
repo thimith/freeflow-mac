@@ -78,6 +78,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         prefs = new Prefs(this);
         Diag.init(this);
         Diag.log("service started");
+        Remote.refresh(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         Mic.setListener(this);
         buildBubble();
@@ -150,6 +151,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             h.removeCallbacks(hideCheck);   // a hide was pending (e.g. the box blinked out while sending): cancel it
             setShown(true);
             if (!prefs.bubbleHintShown()) { h.removeCallbacks(hintTask); h.postDelayed(hintTask, 800); }
+            Remote.refresh(this);              // both rate-limited to every few hours
+            Updates.checkAndNotify(this);
         } else if (shown) {
             h.removeCallbacks(hideCheck);
             if (prefs.onlyWithKeyboard() && !kbd && !waitingForKeyboard) {
@@ -800,7 +803,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         card.addView(title);
         TextView msg = new TextView(this);
-        msg.setText(L.t(Support.MESSAGE));
+        msg.setText(Support.message(this));
         msg.setTextColor(Color.argb(210, 255, 255, 255));
         msg.setTextSize(13);
         msg.setPadding(0, dp(6), 0, dp(8));

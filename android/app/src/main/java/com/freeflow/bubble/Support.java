@@ -17,6 +17,9 @@ public final class Support {
     static final String MESSAGE = "Hi, I'm Thierry 👋 I built FreeFlow for fun, to help people talk instead of type. "
             + "It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏";
 
+    /** The support note in the phone's language (can be changed remotely: "support_message"). */
+    static String message(Context c) { return Remote.text(c, "support_message", L.t(MESSAGE)); }
+
     /** Add recording time; true if it's time to ask. */
     static boolean addAndCheck(Prefs p, long ms) {
         long total = p.recordedMs() + Math.max(0, ms);
@@ -30,7 +33,7 @@ public final class Support {
     static void donate(Context c, Prefs p) {
         p.supportAskAtMs(p.recordedMs() + AFTER_DONATE_MS);
         try {
-            c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(LINK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Remote.str(c, "support_link", LINK))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception ignored) { }
     }
 }

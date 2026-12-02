@@ -12,6 +12,22 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Update available", "Mise à jour disponible", "Actualización disponible");
+        add("Install takes a few seconds — your settings stay", "L'installation prend quelques secondes — vos réglages restent", "La instalación tarda unos segundos — tus ajustes se mantienen");
+        add("Install", "Installer", "Instalar");
+        add("Allow FreeFlow, then come back and tap Install again", "Autorisez FreeFlow, puis revenez et touchez Installer à nouveau", "Permite FreeFlow, luego vuelve y toca Instalar otra vez");
+        add("Downloading…", "Téléchargement…", "Descargando…");
+        add("Couldn't download the update — check your connection and try again", "Impossible de télécharger la mise à jour — vérifiez votre connexion et réessayez", "No se pudo descargar la actualización — revisa tu conexión e inténtalo de nuevo");
+        add("Samsung: if the update is blocked, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker).",
+                "Samsung : si la mise à jour est bloquée, désactivez un instant le Blocage automatique (Paramètres → Sécurité et confidentialité → Blocage automatique).",
+                "Samsung: si la actualización se bloquea, desactiva un momento el Bloqueador automático (Ajustes → Seguridad y privacidad → Bloqueador automático).");
+        add("Update blocked. On Samsung, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker) and try again.",
+                "Mise à jour bloquée. Sur Samsung, désactivez un instant le Blocage automatique (Paramètres → Sécurité et confidentialité → Blocage automatique) et réessayez.",
+                "Actualización bloqueada. En Samsung, desactiva un momento el Bloqueador automático (Ajustes → Seguridad y privacidad → Bloqueador automático) e inténtalo de nuevo.");
+        add("Update cancelled", "Mise à jour annulée", "Actualización cancelada");
+        add("Updates", "Mises à jour", "Actualizaciones");
+        add("FreeFlow update available", "Mise à jour de FreeFlow disponible", "Actualización de FreeFlow disponible");
+        add("Tap to install it", "Touchez pour l'installer", "Toca para instalarla");
         add("New theme: Arc reactor — rings that spin up while you talk. Themes are now on the main settings screen.",
                 "Nouveau thème : Arc reactor — des anneaux qui s'accélèrent quand vous parlez. Les thèmes sont maintenant sur l'écran principal des réglages.",
                 "Nuevo tema: Arc reactor — anillos que giran más rápido mientras hablas. Los temas ahora están en la pantalla principal de ajustes.");

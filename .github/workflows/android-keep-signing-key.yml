@@ -1,0 +1,23 @@
+name: Keep Android signing key alive
+
+# GitHub deletes build caches that aren't used for 7 days. The Android signing key lives in one,
+# and if it vanished the next APK would get a new key — and every phone would refuse the update.
+# Touching the cache every few days keeps it alive even when there are no new builds.
+on:
+  schedule:
+    - cron: '17 9 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore signing key cache (counts as a use)
+        id: key
+        uses: actions/cache/restore@v4
+        with:
+          path: android/app/ci-signing
+          key: freeflow-android-signing-v1
+      - name: Report
+        run: |
+          if [ "${{ steps.key.outputs.cache-hit }}" = "true" ]; then echo "Signing key present ✓"; else echo "::error::Android signing key cache is missing!"; exit 1; fi

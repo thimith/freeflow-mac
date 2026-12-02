@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
         }
 
         // ── languages
-        LinearLayout voice = card(root, "🌍", "Languages I speak", "FreeFlow follows you between them");
+        LinearLayout voice = card(root, "🌍", "Languages I speak", "VoxFlow follows you between them");
         myLangChips = hrow();
         voice.addView(scroll(myLangChips));
         buildMyLangs();
@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
         tryCard.addView(tryIt);
 
         // ── support
-        LinearLayout sup = card(root, "💜", "Support FreeFlow", null);
+        LinearLayout sup = card(root, "💜", "Support VoxFlow", null);
         sup.addView(note(Support.message(this)));
         LinearLayout amts = hrow();
         amts.setPadding(0, dp(10), 0, 0);
@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
         dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         dict.addTextChangedListener(new Watcher(prefs::dictionary));
         words.addView(dict);
-        words.addView(note("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to FreeFlow words” from the menu."));
+        words.addView(note("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to VoxFlow words” from the menu."));
 
         LinearLayout codes = card(adv, "⚡", "Code words", "Say a phrase, get your text");
         EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
@@ -287,7 +287,7 @@ public class MainActivity extends Activity {
         dgb.setPadding(0, dp(8), 0, 0);
         dgb.addView(pill("Copy", true, v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("FreeFlow diagnostics", "FreeFlow Bubble v" + versionName() + "\n" + Diag.read(this)));
+            cm.setPrimaryClip(ClipData.newPlainText("VoxFlow diagnostics", "VoxFlow v" + versionName() + "\n" + Diag.read(this)));
             toast(L.t("Copied"));
         }));
         dgb.addView(pill("Report a bug", false, v -> reportBug()));
@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
         }
         root.addView(again);
 
-        TextView ver = note("FreeFlow Bubble v" + versionName());
+        TextView ver = note("VoxFlow v" + versionName());
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(20), 0, 0);
         root.addView(ver);
@@ -356,8 +356,8 @@ public class MainActivity extends Activity {
 
     private void startInstall(Updates.Available a, TextView status, android.widget.ProgressBar bar) {
         if (!getPackageManager().canRequestPackageInstalls()) {
-            // one time only: let FreeFlow install its own updates
-            toast("Allow FreeFlow, then come back and tap Install again");
+            // one time only: let VoxFlow install its own updates
+            toast("Allow VoxFlow, then come back and tap Install again");
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
             } catch (Exception e) { appInfo(); }
@@ -419,7 +419,7 @@ public class MainActivity extends Activity {
             android.content.SharedPreferences sp = getSharedPreferences("remote", MODE_PRIVATE);
             if (sp.getInt("announcementSeen", 0) >= id) return;
             new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("FreeFlow")
+                    .setTitle("VoxFlow")
                     .setMessage(text)
                     .setPositiveButton(L.t("Got it"), (d, w) -> sp.edit().putInt("announcementSeen", id).apply())
                     .setOnCancelListener(d -> sp.edit().putInt("announcementSeen", id).apply())
@@ -441,7 +441,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // coming back to FreeFlow: look for updates again (at most every 15 min)
+        // coming back to VoxFlow: look for updates again (at most every 15 min)
         if (wizardStep < 0 && updHolder != null && System.currentTimeMillis() - lastUpdateCheck > 15 * 60_000L) checkUpdatesNow(false);
         if (wizardStep >= 0) {
             // came back from Settings: move on by itself if that step is now done
@@ -450,7 +450,7 @@ public class MainActivity extends Activity {
             return;
         }
         buildChecklist();
-        // "Add to FreeFlow words" from another app may have changed the list
+        // "Add to VoxFlow words" from another app may have changed the list
         if (dict != null && !dict.getText().toString().equals(prefs.dictionary())) dict.setText(prefs.dictionary());
     }
 
@@ -458,23 +458,10 @@ public class MainActivity extends Activity {
 
     private View hero() { return hero(true); }
 
-    /** Link to the newest Android release (a newer one we already know of, else the one installed). */
-    static String latestLink(android.content.Context c) {
-        String ver = null;
-        Updates.Available a = Updates.pending(c);
-        if (a != null && a.version != null && !a.version.equals("?")) ver = a.version;
-        if (ver == null) {
-            try { ver = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception ignored) { }
-        }
-        if (ver == null || ver.equals("1.0.0")) return "https://github.com/thimith/freeflow-mac/releases";
-        if (ver.startsWith("v")) ver = ver.substring(1);
-        return "https://github.com/thimith/freeflow-mac/releases/tag/android-v" + ver;
-    }
-
     static final String SHARE_PAGE = "https://thimith.github.io/freeflow-mac/";
 
     private void shareApp() {
-        String msg = L.t("Try FreeFlow Bubble — talk instead of typing, in any app. Free. Get it here:") + "\n" + SHARE_PAGE;
+        String msg = L.t("Try VoxFlow — talk instead of typing, in any app. Free. Get it here:") + "\n" + SHARE_PAGE;
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg);
         Diag.log("share app");
         try { startActivity(Intent.createChooser(i, L.t("Share with a friend"))); } catch (Exception e) { toast("Couldn't open sharing"); }
@@ -498,7 +485,7 @@ public class MainActivity extends Activity {
         round.setCornerRadius(dp(10));
         icon.setBackground(round);
         top.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView name = text("FreeFlow Bubble", 19, true, TEXT);
+        TextView name = text("VoxFlow", 19, true, TEXT);
         name.setPadding(dp(10), 0, 0, 0);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         if (withSupport) {
@@ -577,7 +564,7 @@ public class MainActivity extends Activity {
         boolean keyOk = !prefs.groqKey().isEmpty();
 
         checklist.addView(step(micOk && notifOk, "Microphone & notifications", "Allow", v -> askMicAndNotifications()));
-        checklist.addView(step(a11y, "Turn on FreeFlow Bubble in Accessibility", "Open", v -> openAccessibility()));
+        checklist.addView(step(a11y, "Turn on VoxFlow in Accessibility", "Open", v -> openAccessibility()));
         if (!a11y) checklist.addView(accessibilityHelp());
         checklist.addView(step(battery, "Run in the background", "Allow", v -> askBattery()));
         checklist.addView(step(keyOk, "Groq key added", null, null));
@@ -786,18 +773,18 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    /** Puts the "FreeFlow report" tile in the quick-settings panel (Android 13+ asks; older: how to add it). */
+    /** Puts the "VoxFlow report" tile in the quick-settings panel (Android 13+ asks; older: how to add it). */
     private void addReportTile() {
         if (Build.VERSION.SDK_INT >= 33) {
             try {
                 android.app.StatusBarManager sbm = getSystemService(android.app.StatusBarManager.class);
-                sbm.requestAddTileService(new ComponentName(this, ReportTileService.class), L.t("FreeFlow report"),
+                sbm.requestAddTileService(new ComponentName(this, ReportTileService.class), L.t("VoxFlow report"),
                         android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_dialog_email),
                         getMainExecutor(), r -> h.post(() -> toast(r == 1 || r == 2 ? "Added — pull down your quick settings to find it" : "Not added")));
                 return;
             } catch (Exception e) { Diag.error("add tile", e); }
         }
-        toast("Pull down quick settings → ✏️ edit → drag “FreeFlow report” into your tiles");
+        toast("Pull down quick settings → ✏️ edit → drag “VoxFlow report” into your tiles");
     }
 
     // ───────── bug report ─────────
@@ -808,13 +795,13 @@ public class MainActivity extends Activity {
     private void reportBug() {
         String body = L.t("What happened? (what you did, what you expected, which app you were in)") + "\n\n\n\n"
                 + "──────────\n"
-                + "FreeFlow Bubble v" + versionName() + "\n"
+                + "VoxFlow v" + versionName() + "\n"
                 + "Phone: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                 + "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
                 + "Language: " + java.util.Locale.getDefault() + "\n"
                 + "Accessibility on: " + accessibilityOn() + " · Key set: " + keyOk() + " · Translate button: " + prefs.translateEnabled() + "\n\n"
                 + "Diagnostics:\n" + lastLines(Diag.read(this), 150);
-        String subject = "FreeFlow bug report (v" + versionName() + ")";
+        String subject = "VoxFlow bug report (v" + versionName() + ")";
         Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
         i.putExtra(Intent.EXTRA_EMAIL, new String[]{SUPPORT_EMAIL});
         i.putExtra(Intent.EXTRA_SUBJECT, subject);
@@ -824,7 +811,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             // no email app: copy everything so it can be pasted anywhere
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("FreeFlow bug report", SUPPORT_EMAIL + "\n" + subject + "\n\n" + body));
+            cm.setPrimaryClip(ClipData.newPlainText("VoxFlow bug report", SUPPORT_EMAIL + "\n" + subject + "\n\n" + body));
             toast(L.t("No email app found — the report is copied. Paste it in a message to ") + SUPPORT_EMAIL);
         }
     }
@@ -873,7 +860,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) { appInfo(); }
     }
 
-    /** Opens Accessibility settings, asking Android to scroll to / highlight FreeFlow where it supports that. */
+    /** Opens Accessibility settings, asking Android to scroll to / highlight VoxFlow where it supports that. */
     private void openAccessibility() {
         Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
         String comp = new ComponentName(this, FlowService.class).flattenToString();
@@ -891,13 +878,13 @@ public class MainActivity extends Activity {
         box.setPadding(0, dp(4), 0, dp(4));
         String m = Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT);
         String where;
-        if (m.contains("samsung")) where = "Accessibility → Installed apps (or “Installed services”) → FreeFlow Bubble";
-        else if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) where = "Settings → Additional settings → Accessibility → Downloaded apps → FreeFlow Bubble";
-        else if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) where = "Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → FreeFlow Bubble";
-        else if (m.contains("huawei") || m.contains("honor")) where = "Settings → Accessibility features → Accessibility → FreeFlow Bubble";
-        else if (m.contains("motorola")) where = "Accessibility → scroll to “Downloaded apps” or “Installed services” → FreeFlow Bubble";
-        else where = "Accessibility → Downloaded apps (sometimes “Installed services”) → FreeFlow Bubble";
-        box.addView(text("Can't find FreeFlow in the list?", 14, true, TEXT));
+        if (m.contains("samsung")) where = "Accessibility → Installed apps (or “Installed services”) → VoxFlow";
+        else if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) where = "Settings → Additional settings → Accessibility → Downloaded apps → VoxFlow";
+        else if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) where = "Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → VoxFlow";
+        else if (m.contains("huawei") || m.contains("honor")) where = "Settings → Accessibility features → Accessibility → VoxFlow";
+        else if (m.contains("motorola")) where = "Accessibility → scroll to “Downloaded apps” or “Installed services” → VoxFlow";
+        else where = "Accessibility → Downloaded apps (sometimes “Installed services”) → VoxFlow";
+        box.addView(text("Can't find VoxFlow in the list?", 14, true, TEXT));
         box.addView(note(L.t("On your phone: ") + L.t(where) + L.t(". It's never in the main list — always under the downloaded / installed section, usually near the bottom.")));
         box.addView(text("Switch greyed out, or a “Restricted setting” message?", 14, true, TEXT));
         box.addView(note("Android does that for apps installed outside the Play Store. Tap App info below → ⋮ (top right) → “Allow restricted settings” "
@@ -951,13 +938,13 @@ public class MainActivity extends Activity {
                 break;
             }
             case 1: {
-                title(body, "🎙", "Microphone", "So FreeFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
+                title(body, "🎙", "Microphone", "So VoxFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
                 if (micAndNotifOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else nav.addView(pill("Allow", true, v -> askMicAndNotifications()));
                 break;
             }
             case 2: {
-                title(body, "🫧", "Turn on the bubble", "Turn on FreeFlow Bubble in your phone's Accessibility settings, then come back here.");
+                title(body, "🫧", "Turn on the bubble", "Turn on VoxFlow in your phone's Accessibility settings, then come back here.");
                 if (accessibilityOn()) { body.addView(ok("Turned on")); nav.addView(pill("Next", true, v -> next())); }
                 else {
                     // everything else (what it means, where to find it, the greyed-out fix) is one tap away
@@ -981,7 +968,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 3: {
-                title(body, "🔋", "Keep it running", "Stops your phone from putting the bubble to sleep. FreeFlow uses almost no battery when you're not dictating.");
+                title(body, "🔋", "Keep it running", "Stops your phone from putting the bubble to sleep. VoxFlow uses almost no battery when you're not dictating.");
                 if (batteryOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else {
                     nav.addView(pill("Allow", true, v -> askBattery()));
@@ -990,7 +977,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 4: {
-                title(body, "🔑", "Your free voice key", "FreeFlow uses Groq to turn your voice into text. It's free — you just need a key.");
+                title(body, "🔑", "Your free voice key", "VoxFlow uses Groq to turn your voice into text. It's free — you just need a key.");
                 body.addView(note("1. Tap “Get a free key” and sign in (Google works).\n2. Tap “Create API Key”, give it any name, and copy it.\n3. Come back and tap “Paste”."));
                 EditText kf = field("gsk_…", prefs.groqKey(), true);
                 kf.addTextChangedListener(new Watcher(t -> { prefs.groqKey(t.trim()); }));
@@ -1012,7 +999,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 5: {
-                title(body, "🌍", "Your languages", "Which languages do you speak? FreeFlow follows you between them.");
+                title(body, "🌍", "Your languages", "Which languages do you speak? VoxFlow follows you between them.");
                 myLangChips = hrow();
                 body.addView(scroll(myLangChips));
                 buildMyLangs();
@@ -1079,13 +1066,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(14);
         c.setLayoutParams(lp);
-        c.addView(text("FreeFlow uses Accessibility only to:", 14, true, TEXT));
+        c.addView(text("VoxFlow uses Accessibility only to:", 14, true, TEXT));
         c.addView(note("•  notice when you tap into a text box, so the bubble can appear\n"
                 + "•  type the words you dictate into that box\n"
                 + "•  read the text in that box only when you tap ✨ or 文A, to rewrite or translate it"));
         c.addView(text("It never:", 14, true, TEXT));
         c.addView(note("•  reads password fields\n•  collects anything while you're not using the bubble\n•  taps or acts in apps on its own"));
-        c.addView(note("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by FreeFlow."));
+        c.addView(note("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by VoxFlow."));
         return c;
     }
 

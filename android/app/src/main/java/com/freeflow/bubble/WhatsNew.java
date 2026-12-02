@@ -7,10 +7,12 @@ package com.freeflow.bubble;
 public final class WhatsNew {
     private WhatsNew() { }
 
-    static final int ID = 9;
+    static final int ID = 10;
     private static final String[] LATEST = {
-            "This update came straight through the app — no download needed. ✓",
-            "Brighter switches in settings, and the buttons at the bottom are no longer squished.",
+            "FreeFlow Bubble is now VoxFlow 1.00 🎉 Same app, new name — your settings stay.",
+            "Share with a friend: the button at the top sends them a simple download page.",
+            "Updates show their size and a progress bar, and the reminder only pops up every 3 days.",
+            "The bubble now checks it really appeared, and puts itself back if Android hid it.",
     };
 
     public static String[] latest() { return LATEST; }

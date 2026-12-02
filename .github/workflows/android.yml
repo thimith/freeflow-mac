@@ -1,4 +1,4 @@
-name: Build FreeFlow Bubble (Android)
+name: Build VoxFlow (Android)
 
 on:
   push:
@@ -13,7 +13,6 @@ jobs:
     permissions:
       contents: write
     env:
-      FF_VERSION: 1.0.${{ github.run_number }}
       FF_CODE: ${{ github.run_number }}
       GH_TOKEN: ${{ github.token }}
     defaults:
@@ -21,6 +20,15 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
+
+      - name: Version (VoxFlow 1.00 = build 44, then 1.01, 1.02 …)
+        run: |
+          N=$(( ${{ github.run_number }} - 44 ))
+          [ $N -lt 0 ] && N=0
+          V="1.$(printf '%02d' $N)"
+          echo "FF_VERSION=$V" >> $GITHUB_ENV
+          # tag ends in .<build> so installed apps (which read the number after the last dot) see it as newer
+          echo "FF_TAG=android-v$V.${{ github.run_number }}" >> $GITHUB_ENV
 
       - uses: actions/setup-java@v4
         with:
@@ -54,16 +62,16 @@ jobs:
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename
-        run: cp app/build/outputs/apk/release/app-release.apk FreeFlow-Bubble-v$FF_VERSION.apk
+        run: cp app/build/outputs/apk/release/app-release.apk VoxFlow-v$FF_VERSION.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FreeFlow-Bubble
-          path: android/FreeFlow-Bubble-v*.apk
+          name: VoxFlow
+          path: android/VoxFlow-v*.apk
 
       - name: Publish release
         run: |
-          gh release create "android-v$FF_VERSION" "FreeFlow-Bubble-v$FF_VERSION.apk" \
-            --title "FreeFlow Bubble for Android $FF_VERSION" \
+          gh release create "$FF_TAG" "VoxFlow-v$FF_VERSION.apk" \
+            --title "VoxFlow for Android $FF_VERSION" \
             --latest=false \
-            --notes "Install the APK (allow installing from your browser/Files app when asked), open FreeFlow Bubble and follow the setup checklist."
+            --notes "Install the APK (allow installing from your browser/Files app when asked), open VoxFlow and follow the setup checklist."

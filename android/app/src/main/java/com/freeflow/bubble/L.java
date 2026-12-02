@@ -12,17 +12,29 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("FreeFlow Bubble is now VoxFlow 1.00 🎉 Same app, new name — your settings stay.",
+                "FreeFlow Bubble devient VoxFlow 1.00 🎉 Même appli, nouveau nom — vos réglages restent.",
+                "FreeFlow Bubble ahora es VoxFlow 1.00 🎉 Misma app, nuevo nombre — tus ajustes se mantienen.");
+        add("Share with a friend: the button at the top sends them a simple download page.",
+                "Partager avec un ami : le bouton en haut leur envoie une page de téléchargement simple.",
+                "Compartir con un amigo: el botón de arriba les envía una página de descarga sencilla.");
+        add("Updates show their size and a progress bar, and the reminder only pops up every 3 days.",
+                "Les mises à jour affichent leur taille et une barre de progression, et le rappel n'apparaît que tous les 3 jours.",
+                "Las actualizaciones muestran su tamaño y una barra de progreso, y el recordatorio solo aparece cada 3 días.");
+        add("The bubble now checks it really appeared, and puts itself back if Android hid it.",
+                "La bulle vérifie maintenant qu'elle est bien apparue, et se remet en place si Android l'a cachée.",
+                "La burbuja ahora comprueba que apareció de verdad, y vuelve a ponerse si Android la ocultó.");
         add("Share with a friend", "Partager avec un ami", "Compartir con un amigo");
-        add("Try FreeFlow Bubble — talk instead of typing, in any app. Free. Get it here:",
-                "Essaie FreeFlow Bubble — parle au lieu de taper, dans n'importe quelle appli. Gratuit. C'est ici :",
-                "Prueba FreeFlow Bubble — habla en vez de escribir, en cualquier app. Gratis. Consíguela aquí:");
+        add("Try VoxFlow — talk instead of typing, in any app. Free. Get it here:",
+                "Essaie VoxFlow — parle au lieu de taper, dans n'importe quelle appli. Gratuit. C'est ici :",
+                "Prueba VoxFlow — habla en vez de escribir, en cualquier app. Gratis. Consíguela aquí:");
         add("Couldn't open sharing", "Impossible d'ouvrir le partage", "No se pudo abrir compartir");
         add("If the update fails", "Si la mise à jour échoue", "Si la actualización falla");
         add("The update failed", "La mise à jour a échoué", "La actualización falló");
         add("Then come back and tap Install again.", "Puis revenez et touchez Installer à nouveau.", "Luego vuelve y toca Instalar de nuevo.");
-        add("Make sure FreeFlow is allowed to install apps: Settings → Apps → FreeFlow Bubble → Install unknown apps → On.",
-                "Vérifiez que FreeFlow peut installer des applis : Paramètres → Applications → FreeFlow Bubble → Installer des applis inconnues → Activé.",
-                "Asegúrate de que FreeFlow pueda instalar apps: Ajustes → Aplicaciones → FreeFlow Bubble → Instalar apps desconocidas → Activado.");
+        add("Make sure VoxFlow is allowed to install apps: Settings → Apps → VoxFlow → Install unknown apps → On.",
+                "Vérifiez que VoxFlow peut installer des applis : Paramètres → Applications → VoxFlow → Installer des applis inconnues → Activé.",
+                "Asegúrate de que VoxFlow pueda instalar apps: Ajustes → Aplicaciones → VoxFlow → Instalar apps desconocidas → Activado.");
         add("If Google Play Protect warns you, tap \"More details\" → \"Install anyway\".",
                 "Si Google Play Protect vous avertit, touchez « Plus de détails » → « Installer quand même ».",
                 "Si Google Play Protect te avisa, toca \"Más detalles\" → \"Instalar de todos modos\".");
@@ -51,7 +63,7 @@ public final class L {
         add("This update came straight through the app — no download needed. ✓",
                 "Cette mise à jour est arrivée directement par l'appli — rien à télécharger. ✓",
                 "Esta actualización llegó directo por la app — sin descargas. ✓");
-        add("FreeFlow update ready", "Mise à jour FreeFlow prête", "Actualización de FreeFlow lista");
+        add("VoxFlow update ready", "Mise à jour VoxFlow prête", "Actualización de VoxFlow lista");
         add("Update", "Mettre à jour", "Actualizar");
         add("Later", "Plus tard", "Más tarde");
         add("Check for updates", "Rechercher des mises à jour", "Buscar actualizaciones");
@@ -60,20 +72,20 @@ public final class L {
         add("Samsung's Auto Blocker stops updates from outside the Play Store. Turn it off for a moment, then come back and tap Install again. You can turn it back on afterwards.",
                 "Le Blocage automatique de Samsung empêche les mises à jour hors Play Store. Désactivez-le un instant, puis revenez et touchez Installer. Vous pourrez le réactiver ensuite.",
                 "El Bloqueador automático de Samsung impide actualizaciones fuera de Play Store. Desactívalo un momento, luego vuelve y toca Instalar. Después puedes volver a activarlo.");
-        add("Android didn't allow the update. Check that FreeFlow is allowed to install apps, then try again.",
-                "Android n'a pas autorisé la mise à jour. Vérifiez que FreeFlow peut installer des applis, puis réessayez.",
-                "Android no permitió la actualización. Revisa que FreeFlow pueda instalar apps e inténtalo de nuevo.");
+        add("Android didn't allow the update. Check that VoxFlow is allowed to install apps, then try again.",
+                "Android n'a pas autorisé la mise à jour. Vérifiez que VoxFlow peut installer des applis, puis réessayez.",
+                "Android no permitió la actualización. Revisa que VoxFlow pueda instalar apps e inténtalo de nuevo.");
         add("Open Auto Blocker", "Ouvrir le Blocage automatique", "Abrir Bloqueador automático");
-        add("FreeFlow report", "Rapport FreeFlow", "Reporte FreeFlow");
+        add("VoxFlow report", "Rapport VoxFlow", "Reporte VoxFlow");
         add("Add report tile", "Ajouter la tuile rapport", "Agregar mosaico de reporte");
         add("Added — pull down your quick settings to find it", "Ajoutée — ouvrez les réglages rapides pour la trouver", "Agregado — baja los ajustes rápidos para encontrarlo");
         add("Not added", "Non ajoutée", "No agregado");
-        add("Pull down quick settings → ✏️ edit → drag “FreeFlow report” into your tiles",
-                "Ouvrez les réglages rapides → ✏️ modifier → glissez « Rapport FreeFlow » dans vos tuiles",
-                "Baja los ajustes rápidos → ✏️ editar → arrastra «Reporte FreeFlow» a tus mosaicos");
-        add("Bubble not showing? Pull down quick settings and tap “FreeFlow report” right away — add it from Advanced → Diagnostics.",
-                "La bulle n'apparaît pas ? Ouvrez les réglages rapides et touchez « Rapport FreeFlow » tout de suite — ajoutez-la depuis Avancé → Diagnostic.",
-                "¿No aparece la burbuja? Baja los ajustes rápidos y toca «Reporte FreeFlow» enseguida — agrégalo desde Avanzado → Diagnóstico.");
+        add("Pull down quick settings → ✏️ edit → drag “VoxFlow report” into your tiles",
+                "Ouvrez les réglages rapides → ✏️ modifier → glissez « Rapport VoxFlow » dans vos tuiles",
+                "Baja los ajustes rápidos → ✏️ editar → arrastra «Reporte VoxFlow» a tus mosaicos");
+        add("Bubble not showing? Pull down quick settings and tap “VoxFlow report” right away — add it from Advanced → Diagnostics.",
+                "La bulle n'apparaît pas ? Ouvrez les réglages rapides et touchez « Rapport VoxFlow » tout de suite — ajoutez-la depuis Avancé → Diagnostic.",
+                "¿No aparece la burbuja? Baja los ajustes rápidos y toca «Reporte VoxFlow» enseguida — agrégalo desde Avanzado → Diagnóstico.");
         add("Updates now show at the top of your screen, with Update or Later.",
                 "Les mises à jour s'affichent maintenant en haut de l'écran, avec Mettre à jour ou Plus tard.",
                 "Las actualizaciones ahora aparecen arriba en la pantalla, con Actualizar o Más tarde.");
@@ -92,7 +104,7 @@ public final class L {
         add("Update available", "Mise à jour disponible", "Actualización disponible");
         add("Install takes a few seconds — your settings stay", "L'installation prend quelques secondes — vos réglages restent", "La instalación tarda unos segundos — tus ajustes se mantienen");
         add("Install", "Installer", "Instalar");
-        add("Allow FreeFlow, then come back and tap Install again", "Autorisez FreeFlow, puis revenez et touchez Installer à nouveau", "Permite FreeFlow, luego vuelve y toca Instalar otra vez");
+        add("Allow VoxFlow, then come back and tap Install again", "Autorisez VoxFlow, puis revenez et touchez Installer à nouveau", "Permite VoxFlow, luego vuelve y toca Instalar otra vez");
         add("Downloading…", "Téléchargement…", "Descargando…");
         add("Couldn't download the update — check your connection and try again", "Impossible de télécharger la mise à jour — vérifiez votre connexion et réessayez", "No se pudo descargar la actualización — revisa tu conexión e inténtalo de nuevo");
         add("Samsung: if the update is blocked, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker).",
@@ -103,7 +115,7 @@ public final class L {
                 "Actualización bloqueada. En Samsung, desactiva un momento el Bloqueador automático (Ajustes → Seguridad y privacidad → Bloqueador automático) e inténtalo de nuevo.");
         add("Update cancelled", "Mise à jour annulée", "Actualización cancelada");
         add("Updates", "Mises à jour", "Actualizaciones");
-        add("FreeFlow update available", "Mise à jour de FreeFlow disponible", "Actualización de FreeFlow disponible");
+        add("VoxFlow update available", "Mise à jour de VoxFlow disponible", "Actualización de VoxFlow disponible");
         add("Tap to install it", "Touchez pour l'installer", "Toca para instalarla");
         add("New theme: Arc reactor — rings that spin up while you talk. Themes are now on the main settings screen.",
                 "Nouveau thème : Arc reactor — des anneaux qui s'accélèrent quand vous parlez. Les thèmes sont maintenant sur l'écran principal des réglages.",
@@ -128,21 +140,21 @@ public final class L {
         add("More info", "Plus d'infos", "Más información");
         add("Done", "OK", "Listo");
         add("Yes, add translation", "Oui, ajouter la traduction", "Sí, agregar traducción");
-        add("Turn on FreeFlow Bubble in your phone's Accessibility settings, then come back here.",
-                "Activez FreeFlow Bubble dans les réglages d'accessibilité de votre téléphone, puis revenez ici.",
-                "Activa FreeFlow Bubble en los ajustes de accesibilidad de tu teléfono y luego vuelve aquí.");
+        add("Turn on VoxFlow in your phone's Accessibility settings, then come back here.",
+                "Activez VoxFlow dans les réglages d'accessibilité de votre téléphone, puis revenez ici.",
+                "Activa VoxFlow en los ajustes de accesibilidad de tu teléfono y luego vuelve aquí.");
         add("Buy me a coffee", "M'offrir un café", "Invítame un café");
         add("Tip: long-press the bubble to open its settings. Drag it to move it.",
                 "Astuce : appuyez longuement sur la bulle pour ouvrir ses réglages. Faites-la glisser pour la déplacer.",
                 "Consejo: mantén pulsada la burbuja para abrir sus ajustes. Arrástrala para moverla.");
-        add("Support FreeFlow", "Soutenir FreeFlow", "Apoyar FreeFlow");
+        add("Support VoxFlow", "Soutenir VoxFlow", "Apoyar VoxFlow");
         add("Maybe later", "Plus tard", "Quizás más tarde");
-        add("Hi, I'm Thierry 👋 I built FreeFlow for fun, to help people talk instead of type. It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
-                "Salut, moi c'est Thierry 👋 J'ai créé FreeFlow pour le plaisir, pour aider les gens à parler au lieu de taper. C'est gratuit. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",
-                "Hola, soy Thierry 👋 Hice FreeFlow por diversión, para ayudar a la gente a hablar en vez de escribir. Es gratis. Si te hace la vida más fácil y quieres apoyarlo, cualquier monto ayuda 🙏");
-        add("You can now support FreeFlow — see the 💜 card in settings.",
-                "Vous pouvez maintenant soutenir FreeFlow — voir la carte 💜 dans les réglages.",
-                "Ahora puedes apoyar FreeFlow — mira la tarjeta 💜 en los ajustes.");
+        add("Hi, I'm Thierry 👋 I built VoxFlow for fun, to help people talk instead of type. It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
+                "Salut, moi c'est Thierry 👋 J'ai créé VoxFlow pour le plaisir, pour aider les gens à parler au lieu de taper. C'est gratuit. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",
+                "Hola, soy Thierry 👋 Hice VoxFlow por diversión, para ayudar a la gente a hablar en vez de escribir. Es gratis. Si te hace la vida más fácil y quieres apoyarlo, cualquier monto ayuda 🙏");
+        add("You can now support VoxFlow — see the 💜 card in settings.",
+                "Vous pouvez maintenant soutenir VoxFlow — voir la carte 💜 dans les réglages.",
+                "Ahora puedes apoyar VoxFlow — mira la tarjeta 💜 en los ajustes.");
         add("The bubble now hides as soon as the keyboard closes.",
                 "La bulle se cache maintenant dès que le clavier se ferme.",
                 "La burbuja ahora se oculta en cuanto se cierra el teclado.");
@@ -161,24 +173,24 @@ public final class L {
         add("AI cleanup",
                 "Nettoyage IA",
                 "Limpieza con IA");
-        add("Accessibility → Downloaded apps (sometimes “Installed services”) → FreeFlow Bubble",
-                "Accessibilité → Applis téléchargées (parfois « Services installés ») → FreeFlow Bubble",
-                "Accesibilidad → Apps descargadas (a veces «Servicios instalados») → FreeFlow Bubble");
-        add("Accessibility → Installed apps (or “Installed services”) → FreeFlow Bubble",
-                "Accessibilité → Applications installées (ou « Services installés ») → FreeFlow Bubble",
-                "Accesibilidad → Aplicaciones instaladas (o «Servicios instalados») → FreeFlow Bubble");
-        add("Accessibility → scroll to “Downloaded apps” or “Installed services” → FreeFlow Bubble",
-                "Accessibilité → descendez jusqu'à « Applis téléchargées » ou « Services installés » → FreeFlow Bubble",
-                "Accesibilidad → baja hasta «Apps descargadas» o «Servicios instalados» → FreeFlow Bubble");
-        add("Settings → Accessibility features → Accessibility → FreeFlow Bubble",
-                "Paramètres → Fonctionnalités d'accessibilité → Accessibilité → FreeFlow Bubble",
-                "Ajustes → Funciones de accesibilidad → Accesibilidad → FreeFlow Bubble");
-        add("Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → FreeFlow Bubble",
-                "Paramètres → Paramètres supplémentaires (ou Système) → Accessibilité → Applis téléchargées → FreeFlow Bubble",
-                "Ajustes → Ajustes adicionales (o Sistema) → Accesibilidad → Apps descargadas → FreeFlow Bubble");
-        add("Settings → Additional settings → Accessibility → Downloaded apps → FreeFlow Bubble",
-                "Paramètres → Paramètres supplémentaires → Accessibilité → Applis téléchargées → FreeFlow Bubble",
-                "Ajustes → Ajustes adicionales → Accesibilidad → Apps descargadas → FreeFlow Bubble");
+        add("Accessibility → Downloaded apps (sometimes “Installed services”) → VoxFlow",
+                "Accessibilité → Applis téléchargées (parfois « Services installés ») → VoxFlow",
+                "Accesibilidad → Apps descargadas (a veces «Servicios instalados») → VoxFlow");
+        add("Accessibility → Installed apps (or “Installed services”) → VoxFlow",
+                "Accessibilité → Applications installées (ou « Services installés ») → VoxFlow",
+                "Accesibilidad → Aplicaciones instaladas (o «Servicios instalados») → VoxFlow");
+        add("Accessibility → scroll to “Downloaded apps” or “Installed services” → VoxFlow",
+                "Accessibilité → descendez jusqu'à « Applis téléchargées » ou « Services installés » → VoxFlow",
+                "Accesibilidad → baja hasta «Apps descargadas» o «Servicios instalados» → VoxFlow");
+        add("Settings → Accessibility features → Accessibility → VoxFlow",
+                "Paramètres → Fonctionnalités d'accessibilité → Accessibilité → VoxFlow",
+                "Ajustes → Funciones de accesibilidad → Accesibilidad → VoxFlow");
+        add("Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → VoxFlow",
+                "Paramètres → Paramètres supplémentaires (ou Système) → Accessibilité → Applis téléchargées → VoxFlow",
+                "Ajustes → Ajustes adicionales (o Sistema) → Accesibilidad → Apps descargadas → VoxFlow");
+        add("Settings → Additional settings → Accessibility → Downloaded apps → VoxFlow",
+                "Paramètres → Paramètres supplémentaires → Accessibilité → Applis téléchargées → VoxFlow",
+                "Ajustes → Ajustes adicionales → Accesibilidad → Apps descargadas → VoxFlow");
         add("Adds a 文A button that translates what you typed into another language. Most people don't need it — you can turn it on later.",
                 "Ajoute un bouton 文A qui traduit ce que vous avez écrit dans une autre langue. La plupart des gens n'en ont pas besoin — vous pourrez l'activer plus tard.",
                 "Agrega un botón 文A que traduce lo que escribiste a otro idioma. La mayoría no lo necesita — puedes activarlo más tarde.");
@@ -215,9 +227,9 @@ public final class L {
         add("Bubble moved back to the right edge",
                 "Bulle replacée sur le bord droit",
                 "Burbuja devuelta al borde derecho");
-        add("Can't find FreeFlow in the list?",
-                "Vous ne trouvez pas FreeFlow dans la liste ?",
-                "¿No encuentras FreeFlow en la lista?");
+        add("Can't find VoxFlow in the list?",
+                "Vous ne trouvez pas VoxFlow dans la liste ?",
+                "¿No encuentras VoxFlow en la lista?");
         add("Cancel",
                 "Annuler",
                 "Cancelar");
@@ -254,18 +266,18 @@ public final class L {
         add("Free — powers voice, translation and ✨ edits",
                 "Gratuite — pour la voix, la traduction et les retouches ✨",
                 "Gratis — para la voz, la traducción y las ediciones ✨");
-        add("FreeFlow follows you between them",
-                "FreeFlow vous suit de l'une à l'autre",
-                "FreeFlow te sigue entre ellos");
-        add("FreeFlow uses Accessibility only to:",
-                "FreeFlow utilise l'accessibilité uniquement pour :",
-                "FreeFlow usa la accesibilidad solo para:");
-        add("FreeFlow uses Groq to turn your voice into text. It's free — you just need a key.",
-                "FreeFlow utilise Groq pour transformer votre voix en texte. C'est gratuit — il vous faut juste une clé.",
-                "FreeFlow usa Groq para convertir tu voz en texto. Es gratis — solo necesitas una clave.");
-        add("FreeFlow works next to your keyboard using Android's Accessibility feature. Please read what that means:",
-                "FreeFlow fonctionne à côté de votre clavier grâce à la fonction Accessibilité d'Android. Voici ce que cela implique :",
-                "FreeFlow funciona junto a tu teclado gracias a la función de Accesibilidad de Android. Esto es lo que significa:");
+        add("VoxFlow follows you between them",
+                "VoxFlow vous suit de l'une à l'autre",
+                "VoxFlow te sigue entre ellos");
+        add("VoxFlow uses Accessibility only to:",
+                "VoxFlow utilise l'accessibilité uniquement pour :",
+                "VoxFlow usa la accesibilidad solo para:");
+        add("VoxFlow uses Groq to turn your voice into text. It's free — you just need a key.",
+                "VoxFlow utilise Groq pour transformer votre voix en texte. C'est gratuit — il vous faut juste une clé.",
+                "VoxFlow usa Groq para convertir tu voz en texto. Es gratis — solo necesitas una clave.");
+        add("VoxFlow works next to your keyboard using Android's Accessibility feature. Please read what that means:",
+                "VoxFlow fonctionne à côté de votre clavier grâce à la fonction Accessibilité d'Android. Voici ce que cela implique :",
+                "VoxFlow funciona junto a tu teclado gracias a la función de Accesibilidad de Android. Esto es lo que significa:");
         add("Get a free key",
                 "Obtenir une clé gratuite",
                 "Obtener una clave gratis");
@@ -332,9 +344,9 @@ public final class L {
         add("Nothing yet.",
                 "Rien pour l'instant.",
                 "Nada por ahora.");
-        add("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to FreeFlow words” from the menu.",
-                "Un par ligne. Si un mot reste mal écrit, ajoutez une correction comme « in Vigado -> Envigado » — ou sélectionnez le mot dans n'importe quel champ et choisissez « Add to FreeFlow words » dans le menu.",
-                "Uno por línea. Si alguno sigue saliendo mal, agrega una corrección como «in Vigado -> Envigado» — o selecciona la palabra en cualquier campo y elige «Add to FreeFlow words» en el menú.");
+        add("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to VoxFlow words” from the menu.",
+                "Un par ligne. Si un mot reste mal écrit, ajoutez une correction comme « in Vigado -> Envigado » — ou sélectionnez le mot dans n'importe quel champ et choisissez « Add to VoxFlow words » dans le menu.",
+                "Uno por línea. Si alguno sigue saliendo mal, agrega una corrección como «in Vigado -> Envigado» — o selecciona la palabra en cualquier campo y elige «Add to VoxFlow words» en el menú.");
         add("Only while typing",
                 "Seulement pendant la saisie",
                 "Solo al escribir");
@@ -389,18 +401,18 @@ public final class L {
         add("Skip for now",
                 "Passer pour l'instant",
                 "Omitir por ahora");
-        add("So FreeFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.",
-                "Pour que FreeFlow vous entende quand vous touchez le micro. Elle n'écoute que pendant que la bulle indique l'enregistrement.",
-                "Para que FreeFlow te escuche cuando tocas el micrófono. Solo escucha mientras la burbuja muestra que está grabando.");
+        add("So VoxFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.",
+                "Pour que VoxFlow vous entende quand vous touchez le micro. Elle n'écoute que pendant que la bulle indique l'enregistrement.",
+                "Para que VoxFlow te escuche cuando tocas el micrófono. Solo escucha mientras la burbuja muestra que está grabando.");
         add("Something still needs your OK",
                 "Il manque encore votre accord pour quelque chose",
                 "Aún falta tu permiso para algo");
         add("Stick to these languages when I speak",
                 "M'en tenir à ces langues quand je parle",
                 "Usar solo estos idiomas cuando hablo");
-        add("Stops your phone from putting the bubble to sleep. FreeFlow uses almost no battery when you're not dictating.",
-                "Empêche votre téléphone de mettre la bulle en veille. FreeFlow ne consomme presque rien quand vous ne dictez pas.",
-                "Evita que tu teléfono duerma la burbuja. FreeFlow casi no gasta batería cuando no dictas.");
+        add("Stops your phone from putting the bubble to sleep. VoxFlow uses almost no battery when you're not dictating.",
+                "Empêche votre téléphone de mettre la bulle en veille. VoxFlow ne consomme presque rien quand vous ne dictez pas.",
+                "Evita que tu teléfono duerma la burbuja. VoxFlow casi no gasta batería cuando no dictas.");
         add("Switch greyed out, or a “Restricted setting” message?",
                 "Interrupteur grisé, ou message « Paramètre restreint » ?",
                 "¿Interruptor en gris o mensaje de «Ajuste restringido»?");
@@ -413,9 +425,9 @@ public final class L {
         add("Tap a button to use it · drag to move it",
                 "Touchez un bouton pour l'utiliser · faites glisser pour déplacer",
                 "Toca un botón para usarlo · arrastra para moverla");
-        add("Tap below, find FreeFlow Bubble, turn it on and confirm. Then come back here.",
-                "Touchez ci-dessous, trouvez FreeFlow Bubble, activez-la et confirmez. Puis revenez ici.",
-                "Toca abajo, busca FreeFlow Bubble, actívala y confirma. Luego vuelve aquí.");
+        add("Tap below, find VoxFlow, turn it on and confirm. Then come back here.",
+                "Touchez ci-dessous, trouvez VoxFlow, activez-la et confirmez. Puis revenez ici.",
+                "Toca abajo, busca VoxFlow, actívala y confirma. Luego vuelve aquí.");
         add("Tap here, then tap the mic and talk…",
                 "Touchez ici, puis le micro, et parlez…",
                 "Toca aquí, luego el micrófono, y habla…");
@@ -458,9 +470,9 @@ public final class L {
         add("Turn off if you only dictate — the bubble gets smaller",
                 "Désactivez si vous ne faites que dicter — la bulle devient plus petite",
                 "Desactívalo si solo dictas — la burbuja se hace más pequeña");
-        add("Turn on FreeFlow Bubble in Accessibility",
-                "Activer FreeFlow Bubble dans Accessibilité",
-                "Activar FreeFlow Bubble en Accesibilidad");
+        add("Turn on VoxFlow in Accessibility",
+                "Activer VoxFlow dans Accessibilité",
+                "Activar VoxFlow en Accesibilidad");
         add("Turn on the bubble",
                 "Activer la bulle",
                 "Activar la burbuja");
@@ -470,15 +482,15 @@ public final class L {
         add("Vibrate on tap",
                 "Vibrer au toucher",
                 "Vibrar al tocar");
-        add("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by FreeFlow.",
-                "Ce que vous dictez (et le texte que vous demandez de reformuler ou traduire) est envoyé à Groq pour être traité, et n'est pas conservé par FreeFlow.",
-                "Lo que dictas (y el texto que pides reescribir o traducir) se envía a Groq para procesarlo, y FreeFlow no lo guarda.");
+        add("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by VoxFlow.",
+                "Ce que vous dictez (et le texte que vous demandez de reformuler ou traduire) est envoyé à Groq pour être traité, et n'est pas conservé par VoxFlow.",
+                "Lo que dictas (y el texto que pides reescribir o traducir) se envía a Groq para procesarlo, y VoxFlow no lo guarda.");
         add("What's new",
                 "Nouveautés",
                 "Novedades");
-        add("Which languages do you speak? FreeFlow follows you between them.",
-                "Quelles langues parlez-vous ? FreeFlow vous suit de l'une à l'autre.",
-                "¿Qué idiomas hablas? FreeFlow te sigue entre ellos.");
+        add("Which languages do you speak? VoxFlow follows you between them.",
+                "Quelles langues parlez-vous ? VoxFlow vous suit de l'une à l'autre.",
+                "¿Qué idiomas hablas? VoxFlow te sigue entre ellos.");
         add("Works on its own or mid-sentence (“send it to my email”). One per line: phrase => text. Several ways to say it: separate with |. Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values.",
                 "Fonctionne seul ou au milieu d'une phrase (« envoie-le à mon email »). Un par ligne : phrase => texte. Plusieurs façons de le dire : séparez par |. Utilisez \\n pour un retour à la ligne, et {date} {time} {day} {tomorrow} {year} pour les valeurs du jour.",
                 "Funciona sola o en medio de una frase («envíalo a mi email»). Una por línea: frase => texto. Varias formas de decirla: sepáralas con |. Usa \\n para un salto de línea y {date} {time} {day} {tomorrow} {year} para los valores de hoy.");
@@ -503,21 +515,21 @@ public final class L {
         add("•  reads password fields\n•  collects anything while you're not using the bubble\n•  taps or acts in apps on its own",
                 "•  lire les champs de mot de passe\n•  collecter quoi que ce soit quand vous n'utilisez pas la bulle\n•  toucher ou agir dans les applis de lui-même",
                 "•  leer campos de contraseña\n•  recopilar nada mientras no usas la burbuja\n•  tocar ni actuar en las apps por su cuenta");
-        add("Add your Groq API key in the FreeFlow app",
-                "Ajoutez votre clé API Groq dans l'appli FreeFlow",
-                "Agrega tu clave API de Groq en la app FreeFlow");
-        add("Groq key rejected — check it in the FreeFlow app",
-                "Clé Groq refusée — vérifiez-la dans l'appli FreeFlow",
-                "Clave de Groq rechazada — revísala en la app FreeFlow");
+        add("Add your Groq API key in the VoxFlow app",
+                "Ajoutez votre clé API Groq dans l'appli VoxFlow",
+                "Agrega tu clave API de Groq en la app VoxFlow");
+        add("Groq key rejected — check it in the VoxFlow app",
+                "Clé Groq refusée — vérifiez-la dans l'appli VoxFlow",
+                "Clave de Groq rechazada — revísala en la app VoxFlow");
         add("Groq rate limit — try again in a moment",
                 "Limite Groq atteinte — réessayez dans un instant",
                 "Límite de Groq alcanzado — inténtalo en un momento");
         add("The AI returned nothing",
                 "L'IA n'a rien renvoyé",
                 "La IA no devolvió nada");
-        add("Allow the microphone in the FreeFlow app",
-                "Autorisez le micro dans l'appli FreeFlow",
-                "Permite el micrófono en la app FreeFlow");
+        add("Allow the microphone in the VoxFlow app",
+                "Autorisez le micro dans l'appli VoxFlow",
+                "Permite el micrófono en la app VoxFlow");
         add("Field changed — text is on your clipboard",
                 "Champ changé — le texte est dans le presse-papiers",
                 "Cambiaste de campo — el texto está en el portapapeles");
@@ -539,18 +551,18 @@ public final class L {
         add("This app didn't accept the translation",
                 "Cette appli a refusé la traduction",
                 "Esta app no aceptó la traducción");
-        add("Android blocked the microphone — open FreeFlow once and try again",
-                "Android a bloqué le micro — ouvrez FreeFlow une fois et réessayez",
-                "Android bloqueó el micrófono — abre FreeFlow una vez e inténtalo de nuevo");
+        add("Android blocked the microphone — open VoxFlow once and try again",
+                "Android a bloqué le micro — ouvrez VoxFlow une fois et réessayez",
+                "Android bloqueó el micrófono — abre VoxFlow una vez e inténtalo de nuevo");
         add("Android blocked the microphone",
                 "Android a bloqué le micro",
                 "Android bloqueó el micrófono");
         add("Simpler settings: power-user options are now under “Advanced settings”.",
                 "Réglages simplifiés : les options avancées sont maintenant dans « Réglages avancés ».",
                 "Ajustes más simples: las opciones avanzadas ahora están en «Ajustes avanzados».");
-        add("FreeFlow now speaks your phone's language (English, French or Spanish).",
-                "FreeFlow parle maintenant la langue de votre téléphone (anglais, français ou espagnol).",
-                "FreeFlow ahora habla el idioma de tu teléfono (inglés, francés o español).");
+        add("VoxFlow now speaks your phone's language (English, French or Spanish).",
+                "VoxFlow parle maintenant la langue de votre téléphone (anglais, français ou espagnol).",
+                "VoxFlow ahora habla el idioma de tu teléfono (inglés, francés o español).");
         add("Don't need translation? Turn off the translate button and the bubble gets smaller.",
                 "Pas besoin de traduction ? Désactivez le bouton de traduction et la bulle devient plus petite.",
                 "¿No necesitas traducir? Desactiva el botón de traducir y la burbuja se hace más pequeña.");

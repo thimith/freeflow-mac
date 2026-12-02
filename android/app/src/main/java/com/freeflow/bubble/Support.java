@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 
-/** "Support FreeFlow": donation links + when to ask (by recording time, not by days). */
+/** "Support VoxFlow": donation links + when to ask (by recording time, not by days). */
 public final class Support {
     private Support() { }
 
@@ -14,7 +14,7 @@ public final class Support {
     static final long AFTER_LATER_MS = 30L * 60_000;        // "Maybe later" → another 30 min
     static final long AFTER_DONATE_MS = 5L * 60 * 60_000;   // tapped an amount → 5 h
 
-    static final String MESSAGE = "Hi, I'm Thierry 👋 I built FreeFlow for fun, to help people talk instead of type. "
+    static final String MESSAGE = "Hi, I'm Thierry 👋 I built VoxFlow for fun, to help people talk instead of type. "
             + "It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏";
 
     /** The support note in the phone's language (can be changed remotely: "support_message"). */

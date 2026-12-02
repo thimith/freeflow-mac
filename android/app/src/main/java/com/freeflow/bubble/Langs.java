@@ -1,6 +1,6 @@
 package com.freeflow.bubble;
 
-/** Translation targets, including regional varieties (same idea as the FreeFlow keyboard). */
+/** Translation targets, including regional varieties (same idea as the VoxFlow keyboard). */
 public final class Langs {
     public static final class Lang {
         public final String id, flag, label, prompt;

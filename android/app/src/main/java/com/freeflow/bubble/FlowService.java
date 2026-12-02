@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The heart of FreeFlow Bubble. Being an Accessibility service means Android itself keeps it
+ * The heart of VoxFlow. Being an Accessibility service means Android itself keeps it
  * running (no battery-killer games), lets it draw the bubble over any app without extra
  * permissions, and lets it type into the focused field — so you keep Gboard as your keyboard.
  */
@@ -251,7 +251,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     private void copyToClipboard(String s) {
         try {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("FreeFlow", s));
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("VoxFlow", s));
         } catch (Exception ignored) { }
     }
 
@@ -560,12 +560,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     private boolean ready() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             openApp();
-            error("Allow the microphone in the FreeFlow app");
+            error("Allow the microphone in the VoxFlow app");
             return false;
         }
         if (prefs.groqKey().isEmpty()) {
             openApp();
-            error("Add your Groq API key in the FreeFlow app");
+            error("Add your Groq API key in the VoxFlow app");
             return false;
         }
         if (target == null || !target.alive()) {
@@ -622,7 +622,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     void onMicBlocked() {
         if (!recording) return;
         if (!triedTrampoline) trampoline();
-        else onMicFailed("Android blocked the microphone — open FreeFlow once and try again");
+        else onMicFailed("Android blocked the microphone — open VoxFlow once and try again");
     }
 
     void onMicFailed(String why) {
@@ -942,7 +942,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         return t;
     }
 
-    /** The occasional "Support FreeFlow" card beside the bubble (no full screen, so your text box keeps focus). */
+    /** The occasional "Support VoxFlow" card beside the bubble (no full screen, so your text box keeps focus). */
     private void showSupport() {
         if (!shown || recording || busy || popup != null) return;
         LinearLayout card = new LinearLayout(this);
@@ -955,7 +955,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         card.setElevation(dp(10));
 
         TextView title = new TextView(this);
-        title.setText(L.t("Support FreeFlow") + " 💜");
+        title.setText(L.t("Support VoxFlow") + " 💜");
         title.setTextColor(Color.WHITE);
         title.setTextSize(16);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -997,7 +997,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
 
     private View updateCard;
 
-    /** "FreeFlow vX is ready · Update / Later" at the top of whatever app you're in. */
+    /** "VoxFlow vX is ready · Update / Later" at the top of whatever app you're in. */
     private void maybeShowUpdateCard(Updates.Available a) {
         if (a == null || updateCard != null || recording || busy || popup != null || !shown) return;
         if (!Updates.shouldShowCard(this, a)) return;
@@ -1013,7 +1013,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         card.setBackground(bg);
         card.setElevation(dp(12));
         TextView t = new TextView(this);
-        t.setText("🆕  " + L.t("FreeFlow update ready") + " · v" + a.version);
+        t.setText("🆕  " + L.t("VoxFlow update ready") + " · v" + a.version);
         t.setTextColor(Color.WHITE);
         t.setTextSize(14);
         card.addView(t, new LinearLayout.LayoutParams(0, -2, 1));

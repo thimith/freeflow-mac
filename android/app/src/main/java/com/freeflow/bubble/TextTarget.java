@@ -105,7 +105,7 @@ public final class TextTarget {
     /** Fallback for fields that refuse SET_TEXT (some web views): put it on the clipboard and paste. */
     private boolean paste(Context ctx, String ins) {
         ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("FreeFlow", ins));
+        cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", ins));
         return node.performAction(AccessibilityNodeInfo.ACTION_PASTE);
     }
 }

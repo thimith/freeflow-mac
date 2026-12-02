@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FreeFlow Bubble — talk instead of typing</title>
+<title>VoxFlow — talk instead of typing</title>
 <meta name="description" content="Talk instead of typing, in any app on your Android phone. Free.">
-<meta property="og:title" content="FreeFlow Bubble">
+<meta property="og:title" content="VoxFlow">
 <meta property="og:description" content="Talk instead of typing, in any app on your Android phone. Free.">
 <meta property="og:image" content="icon.png">
 <meta name="theme-color" content="#0E0E14">
@@ -29,12 +29,14 @@
   h2 { font-size:15px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin:34px 0 12px; font-weight:700; }
   ol { list-style:none; counter-reset:s; }
   ol li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 16px 14px 58px; margin-bottom:10px; position:relative; font-size:16px; }
-  ol li::before { content:counter(s); position:absolute; left:14px; top:13px; width:30px; height:30px; border-radius:50%;
-        background:linear-gradient(135deg,var(--purple),var(--blue)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; }
+  ol li::before { content:attr(data-e); position:absolute; left:12px; top:11px; width:34px; height:34px; border-radius:12px;
+        background:rgba(124,77,255,.18); display:flex; align-items:center; justify-content:center; font-size:19px; }
+  .chips { display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+  .chips span { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:14px; }
   ol li b { display:block; }
   ol li span { color:var(--muted); font-size:14px; }
   .samsung { border-color:#5a3a3a; background:#24181c; }
-  .samsung::before { background:#ff5a5a !important; }
+  .samsung::before { background:rgba(255,90,90,.2) !important; }
   footer { text-align:center; color:var(--muted); font-size:13px; margin-top:34px; }
   footer a { color:#b9a4ff; }
 </style>
@@ -43,8 +45,9 @@
 <main>
   <div class="hero">
     <img src="icon.png" alt="">
-    <h1>FreeFlow Bubble</h1>
+    <h1>VoxFlow</h1>
     <p class="tag" data-t="tag">Talk instead of typing — in any app. Free.</p>
+    <div class="chips"><span>🎙 <i data-t="talk" style="font-style:normal">Talk</i></span><span>✨ <i data-t="improve" style="font-style:normal">Improve</i></span><span>🌐 <i data-t="translate" style="font-style:normal">Translate</i></span></div>
   </div>
 
   <div class="warn" id="notAndroid" data-t="notAndroid">This app is for Android phones. Open this page on your Android phone to download it.</div>
@@ -57,15 +60,15 @@
 
   <h2 data-t="howTitle">How to install</h2>
   <ol>
-    <li><b data-t="s1">Tap the download button above</b><span data-t="s1b">Wait a few seconds for it to finish.</span></li>
-    <li><b data-t="s2">Open the downloaded file</b><span data-t="s2b">Tap it in the notification or in your Downloads.</span></li>
-    <li><b data-t="s3">Tap "Install"</b><span data-t="s3b">If your phone asks, allow your browser to install apps, then go back and tap Install.</span></li>
-    <li class="samsung" id="samsungStep"><b data-t="s4">Samsung: blocked by Auto Blocker?</b><span data-t="s4b">Settings → Security and privacy → Auto Blocker → Off. Install, then you can turn it back on.</span></li>
-    <li><b data-t="s5">Open FreeFlow and follow the setup</b><span data-t="s5b">It takes about 2 minutes and walks you through everything, including your free voice key.</span></li>
+    <li data-e="⬇️"><b data-t="s1">Tap the download button above</b><span data-t="s1b">Wait a few seconds for it to finish.</span></li>
+    <li data-e="📂"><b data-t="s2">Open the downloaded file</b><span data-t="s2b">Tap it in the notification or in your Downloads.</span></li>
+    <li data-e="📲"><b data-t="s3">Tap "Install"</b><span data-t="s3b">If your phone asks, allow your browser to install apps, then go back and tap Install.</span></li>
+    <li class="samsung" id="samsungStep" data-e="🛡️"><b data-t="s4">Samsung: blocked by Auto Blocker?</b><span data-t="s4b">Settings → Security and privacy → Auto Blocker → Off. Install, then you can turn it back on.</span></li>
+    <li data-e="🎉"><b data-t="s5">Open VoxFlow and follow the setup</b><span data-t="s5b">It takes about 2 minutes and walks you through everything, including your free voice key.</span></li>
   </ol>
 
   <footer>
-    <p data-t="updates">After that, FreeFlow updates itself — no need to come back here.</p>
+    <p data-t="updates">After that, VoxFlow updates itself — no need to come back here.</p>
     <p style="margin-top:10px">Made for fun by Thierry · <a href="https://buymeacoffee.com/tbonetools" data-t="coffee">Buy me a coffee</a></p>
   </footer>
 </main>
@@ -83,9 +86,9 @@
       s2: "Ouvrez le fichier téléchargé", s2b: "Touchez-le dans la notification ou dans vos Téléchargements.",
       s3: "Touchez « Installer »", s3b: "Si le téléphone le demande, autorisez votre navigateur à installer des applis, puis revenez et touchez Installer.",
       s4: "Samsung : bloqué par le Blocage automatique ?", s4b: "Paramètres → Sécurité et confidentialité → Blocage automatique → Désactivé. Installez, puis vous pouvez le réactiver.",
-      s5: "Ouvrez FreeFlow et suivez la configuration", s5b: "Environ 2 minutes, tout est expliqué, y compris votre clé vocale gratuite.",
-      updates: "Ensuite, FreeFlow se met à jour tout seul — pas besoin de revenir ici.",
-      coffee: "Offrez-moi un café", version: "Version", },
+      s5: "Ouvrez VoxFlow et suivez la configuration", s5b: "Environ 2 minutes, tout est expliqué, y compris votre clé vocale gratuite.",
+      updates: "Ensuite, VoxFlow se met à jour tout seul — pas besoin de revenir ici.",
+      coffee: "Offrez-moi un café", version: "Version", talk: "Parler", improve: "Améliorer", translate: "Traduire", },
     es: {
       tag: "Habla en vez de escribir — en cualquier app. Gratis.",
       notAndroid: "Esta app es para teléfonos Android. Abre esta página en tu teléfono Android para descargarla.",
@@ -96,8 +99,8 @@
       s2: "Abre el archivo descargado", s2b: "Tócalo en la notificación o en tus Descargas.",
       s3: "Toca \"Instalar\"", s3b: "Si el teléfono lo pide, permite que tu navegador instale apps, luego vuelve y toca Instalar.",
       s4: "Samsung: ¿bloqueado por el Bloqueador automático?", s4b: "Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivado. Instala y luego puedes volver a activarlo.",
-      s5: "Abre FreeFlow y sigue la configuración", s5b: "Toma unos 2 minutos y te guía en todo, incluida tu clave de voz gratuita.",
-      updates: "Después, FreeFlow se actualiza solo — no necesitas volver aquí.",
+      s5: "Abre VoxFlow y sigue la configuración", s5b: "Toma unos 2 minutos y te guía en todo, incluida tu clave de voz gratuita.",
+      updates: "Después, VoxFlow se actualiza solo — no necesitas volver aquí.",
       coffee: "Invítame un café", version: "Versión", }
   };
   var lang = (navigator.language || "en").slice(0, 2).toLowerCase();
@@ -120,7 +123,7 @@
         var apk = (r.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
         if (!apk) return;
         var n = parseInt(r.tag_name.split(".").pop(), 10) || 0;
-        if (!best || n > best.n) best = { n: n, ver: r.tag_name.replace("android-v", ""), url: apk.browser_download_url, size: apk.size };
+        if (!best || n > best.n) best = { n: n, ver: r.tag_name.replace("android-v", "").replace(/^(\d+\.\d{2})\.\d+$/, "$1"), url: apk.browser_download_url, size: apk.size };
       });
       if (!best) return;
       document.getElementById("dl").href = best.url;

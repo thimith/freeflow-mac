@@ -53,6 +53,8 @@ public final class Updates {
                         String ver = tag.substring("android-v".length());
                         int code;
                         try { code = Integer.parseInt(ver.substring(ver.lastIndexOf('.') + 1)); } catch (Exception e) { continue; }
+                        // "1.00.44" = version 1.00, build 44 → show "1.00"
+                        if (ver.matches("\\d+\\.\\d{2}\\.\\d+")) ver = ver.substring(0, ver.lastIndexOf('.'));
                         if (code <= mine) continue;
                         JSONArray as = r.optJSONArray("assets");
                         if (as == null) continue;

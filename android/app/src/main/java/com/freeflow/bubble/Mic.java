@@ -82,7 +82,7 @@ public final class Mic {
                 if (level > peak) peak = level;
                 post(() -> { if (listener != null) listener.onLevel(level); });
             }
-        }, "FreeFlowMic");
+        }, "VoxFlowMic");
         thread.start();
         post(() -> { if (listener != null) listener.onStarted(); });
     }

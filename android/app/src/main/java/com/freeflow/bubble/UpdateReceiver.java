@@ -30,7 +30,7 @@ public class UpdateReceiver extends BroadcastReceiver {
                 c.startActivity(new Intent(c, MainActivity.class).putExtra("update_blocked", status + " " + msg)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             } catch (Exception e) {
-                Toast.makeText(c, L.t("Update blocked. On Samsung, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker) and try again."), Toast.LENGTH_LONG).show();
+                Toast.makeText(c, L.t("The update failed") + " — " + InstallHelp.steps(), Toast.LENGTH_LONG).show();
             }
         }
     }

@@ -12,6 +12,33 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("If the update fails", "Si la mise à jour échoue", "Si la actualización falla");
+        add("The update failed", "La mise à jour a échoué", "La actualización falló");
+        add("Then come back and tap Install again.", "Puis revenez et touchez Installer à nouveau.", "Luego vuelve y toca Instalar de nuevo.");
+        add("Make sure FreeFlow is allowed to install apps: Settings → Apps → FreeFlow Bubble → Install unknown apps → On.",
+                "Vérifiez que FreeFlow peut installer des applis : Paramètres → Applications → FreeFlow Bubble → Installer des applis inconnues → Activé.",
+                "Asegúrate de que FreeFlow pueda instalar apps: Ajustes → Aplicaciones → FreeFlow Bubble → Instalar apps desconocidas → Activado.");
+        add("If Google Play Protect warns you, tap \"More details\" → \"Install anyway\".",
+                "Si Google Play Protect vous avertit, touchez « Plus de détails » → « Installer quand même ».",
+                "Si Google Play Protect te avisa, toca \"Más detalles\" → \"Instalar de todos modos\".");
+        add("Turn off Auto Blocker for a moment: Settings → Security and privacy → Auto Blocker → Off. Install, then turn it back on.",
+                "Désactivez un instant le Blocage automatique : Paramètres → Sécurité et confidentialité → Blocage automatique → Désactivé. Installez, puis réactivez-le.",
+                "Desactiva un momento el Bloqueador automático: Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivado. Instala y vuelve a activarlo.");
+        add("If a security scan appears, wait for it to finish and tap \"Install anyway\".",
+                "Si une analyse de sécurité apparaît, attendez la fin et touchez « Installer quand même ».",
+                "Si aparece un análisis de seguridad, espera a que termine y toca \"Instalar de todos modos\".");
+        add("If Advanced Protection is on, it blocks outside installs: Settings → Security and privacy → Advanced Protection.",
+                "Si la Protection avancée est activée, elle bloque les installations externes : Paramètres → Sécurité et confidentialité → Protection avancée.",
+                "Si la Protección avanzada está activada, bloquea instalaciones externas: Ajustes → Seguridad y privacidad → Protección avanzada.");
+        add("Turn off Pure mode for a moment: Settings → System & updates → Pure mode → Off.",
+                "Désactivez un instant le Mode pur : Paramètres → Système et mises à jour → Mode pur → Désactivé.",
+                "Desactiva un momento el Modo puro: Ajustes → Sistema y actualizaciones → Modo puro → Desactivado.");
+        add("Turn off Security/Pure mode for a moment: Settings → Security → More settings.",
+                "Désactivez un instant le mode Sécurité/Pur : Paramètres → Sécurité → Plus de paramètres.",
+                "Desactiva un momento el modo Seguridad/Puro: Ajustes → Seguridad → Más ajustes.");
+        add("If a \"risky app\" warning appears, tap \"Install anyway\".",
+                "Si un avertissement « appli à risque » apparaît, touchez « Installer quand même ».",
+                "Si aparece un aviso de \"app riesgosa\", toca \"Instalar de todos modos\".");
         add("Support", "Soutenir", "Apoyar");
         add("Brighter switches in settings, and the buttons at the bottom are no longer squished.",
                 "Des interrupteurs plus visibles dans les réglages, et les boutons du bas ne sont plus écrasés.",

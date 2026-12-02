@@ -89,12 +89,10 @@ public class MainActivity extends Activity {
     }
 
     private void showUpdateBlocked() {
-        boolean samsung = Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT).contains("samsung");
+        boolean samsung = InstallHelp.isSamsung();
         AlertDialog.Builder d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("Update blocked"))
-                .setMessage(samsung
-                        ? L.t("Samsung's Auto Blocker stops updates from outside the Play Store. Turn it off for a moment, then come back and tap Install again. You can turn it back on afterwards.")
-                        : L.t("Android didn't allow the update. Check that FreeFlow is allowed to install apps, then try again."))
+                .setTitle(L.t("The update failed"))
+                .setMessage(InstallHelp.steps() + "\n\n" + L.t("Then come back and tap Install again."))
                 .setNegativeButton(L.t("Later"), null);
         if (samsung) d.setPositiveButton(L.t("Open Auto Blocker"), (x, w) -> openAutoBlocker());
         else d.setPositiveButton(L.t("Open settings"), (x, w) -> {
@@ -334,7 +332,17 @@ public class MainActivity extends Activity {
         r.addView(pill("Install", true, v -> startInstall(a, status)));
         c.addView(r);
         c.addView(status);
-        c.addView(note("Samsung: if the update is blocked, turn off Auto Blocker for a moment (Settings → Security and privacy → Auto Blocker)."));
+        TextView fail = text(L.t("If the update fails"), 14, true, 0xFFFF5A5A);
+        fail.setPadding(0, dp(10), 0, 0);
+        c.addView(fail);
+        TextView how = note(InstallHelp.steps());
+        how.setTextColor(0xFFFF8A8A);
+        c.addView(how);
+        if (InstallHelp.isSamsung()) {
+            LinearLayout r2 = hrow();
+            r2.addView(pill("Open Auto Blocker", false, v -> openAutoBlocker()));
+            c.addView(r2);
+        }
     }
 
     private void startInstall(Updates.Available a, TextView status) {

@@ -7,9 +7,10 @@ package com.freeflow.bubble;
 public final class WhatsNew {
     private WhatsNew() { }
 
-    static final int ID = 8;
+    static final int ID = 9;
     private static final String[] LATEST = {
             "This update came straight through the app — no download needed. ✓",
+            "Brighter switches in settings, and the buttons at the bottom are no longer squished.",
     };
 
     public static String[] latest() { return LATEST; }

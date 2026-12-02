@@ -12,6 +12,9 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Brighter switches in settings, and the buttons at the bottom are no longer squished.",
+                "Des interrupteurs plus visibles dans les réglages, et les boutons du bas ne sont plus écrasés.",
+                "Interruptores más visibles en los ajustes, y los botones de abajo ya no se ven aplastados.");
         add("This update came straight through the app — no download needed. ✓",
                 "Cette mise à jour est arrivée directement par l'appli — rien à télécharger. ✓",
                 "Esta actualización llegó directo por la app — sin descargas. ✓");

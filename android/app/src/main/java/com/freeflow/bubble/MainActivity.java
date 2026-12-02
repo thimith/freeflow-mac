@@ -298,12 +298,19 @@ public class MainActivity extends Activity {
         dgb.addView(pill("Clear", false, v -> { Diag.clear(this); load.run(); }));
         dg.addView(scroll(dgb));
 
-        LinearLayout again = hrow();
-        again.setGravity(Gravity.CENTER);
+        // three buttons don't fit side by side on a phone: stack them, centred
+        LinearLayout again = new LinearLayout(this);
+        again.setOrientation(LinearLayout.VERTICAL);
+        again.setGravity(Gravity.CENTER_HORIZONTAL);
         again.setPadding(0, dp(18), 0, 0);
-        again.addView(pill("Report a bug", false, v -> reportBug()));
-        again.addView(pill("Check for updates", false, v -> checkUpdatesNow(true)));
-        again.addView(pill("Run setup again", false, v -> { wizardStep = 0; showWizard(); }));
+        for (View pv : new View[]{
+                pill("Check for updates", false, v -> checkUpdatesNow(true)),
+                pill("Report a bug", false, v -> reportBug()),
+                pill("Run setup again", false, v -> { wizardStep = 0; showWizard(); })}) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.topMargin = dp(8);
+            again.addView(pv, lp);
+        }
         root.addView(again);
 
         TextView ver = note("FreeFlow Bubble v" + versionName());
@@ -1202,8 +1209,24 @@ public class MainActivity extends Activity {
         Switch sw = new Switch(this);
         sw.setChecked(value);
         int[][] states = {{android.R.attr.state_checked}, {}};
-        sw.setThumbTintList(new ColorStateList(states, new int[]{Color.WHITE, 0xFFB0B0C0}));
-        sw.setTrackTintList(new ColorStateList(states, new int[]{accent, 0xFF3A3A4A}));
+        // Android's own switch track is see-through, which made "on" look dim. Solid pills instead:
+        // on = full-strength accent with a white knob, off = dark grey with a grey knob.
+        GradientDrawable track = new GradientDrawable();
+        track.setShape(GradientDrawable.RECTANGLE);
+        track.setCornerRadius(dp(15));
+        track.setSize(dp(50), dp(30));
+        track.setColor(new ColorStateList(states, new int[]{accent, 0xFF2E2E3A}));
+        track.setStroke(dp(1), new ColorStateList(states, new int[]{accent, 0xFF4A4A5A}));
+        GradientDrawable knob = new GradientDrawable();
+        knob.setShape(GradientDrawable.OVAL);
+        knob.setSize(dp(24), dp(24));
+        knob.setColor(new ColorStateList(states, new int[]{Color.WHITE, 0xFF8A8A9A}));
+        android.graphics.drawable.InsetDrawable thumb = new android.graphics.drawable.InsetDrawable(knob, dp(3));
+        sw.setTrackDrawable(track);
+        sw.setThumbDrawable(thumb);
+        sw.setThumbTintList(null);
+        sw.setTrackTintList(null);
+        sw.setSwitchMinWidth(dp(50));
         sw.setOnCheckedChangeListener((v, on) -> cb.on(on));
         r.addView(sw);
         r.setOnClickListener(v -> sw.toggle());

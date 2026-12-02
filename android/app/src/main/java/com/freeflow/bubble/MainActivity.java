@@ -147,22 +147,6 @@ public class MainActivity extends Activity {
             setup.addView(checklist);
         }
 
-        // ── key
-        LinearLayout key = card(root, "🔑", "Groq API key", "Free — powers voice, translation and ✨ edits");
-        EditText keyField = field("gsk_…", prefs.groqKey(), true);
-        keyField.addTextChangedListener(new Watcher(s -> { prefs.groqKey(s); buildChecklist(); }));
-        key.addView(keyField);
-        LinearLayout keyBtns = hrow();
-        keyBtns.setPadding(0, dp(10), 0, 0);
-        keyBtns.addView(pill("Paste", true, v -> {
-            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            ClipData clip = cm.getPrimaryClip();
-            if (clip != null && clip.getItemCount() > 0) keyField.setText(clip.getItemAt(0).coerceToText(this).toString().trim());
-        }));
-        keyBtns.addView(pill("Test", false, v -> testKey()));
-        keyBtns.addView(pill("Get a free key", false, v -> open("https://console.groq.com/keys")));
-        key.addView(scroll(keyBtns));
-
         // ── languages
         LinearLayout voice = card(root, "🌍", "Languages I speak", "FreeFlow follows you between them");
         myLangChips = hrow();
@@ -205,6 +189,22 @@ public class MainActivity extends Activity {
         buildThemes();
         th.addView(toggle("Full-screen effects", "Bubblegum hearts: hearts fly across the whole screen while you talk. Off: only around the bubble.",
                 prefs.effectsFull(), PURPLE, prefs::effectsFull));
+
+        // ── key
+        LinearLayout key = card(root, "🔑", "Groq API key", "Free — powers voice, translation and ✨ edits");
+        EditText keyField = field("gsk_…", prefs.groqKey(), true);
+        keyField.addTextChangedListener(new Watcher(s -> { prefs.groqKey(s); buildChecklist(); }));
+        key.addView(keyField);
+        LinearLayout keyBtns = hrow();
+        keyBtns.setPadding(0, dp(10), 0, 0);
+        keyBtns.addView(pill("Paste", true, v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            ClipData clip = cm.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0) keyField.setText(clip.getItemAt(0).coerceToText(this).toString().trim());
+        }));
+        keyBtns.addView(pill("Test", false, v -> testKey()));
+        keyBtns.addView(pill("Get a free key", false, v -> open("https://console.groq.com/keys")));
+        key.addView(scroll(keyBtns));
 
         // ── try it
         LinearLayout tryCard = card(root, "✍️", "Try it", "Tap the box, then use the bubble");
@@ -419,49 +419,62 @@ public class MainActivity extends Activity {
 
     // ───────── hero ─────────
 
-    private View hero() {
+    private View hero() { return hero(true); }
+
+    /** Compact header: icon + name (+ a small support button), then the three buttons in one row. */
+    private View hero(boolean withSupport) {
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.VERTICAL);
-        h.setPadding(dp(20), dp(22), dp(20), dp(20));
+        h.setPadding(dp(14), dp(12), dp(12), dp(12));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{PURPLE, BLUE});
-        g.setCornerRadius(dp(26));
+        g.setCornerRadius(dp(22));
         h.setBackground(g);
 
         LinearLayout top = hrow();
+        top.setGravity(Gravity.CENTER_VERTICAL);
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.mipmap.ic_launcher);
         icon.setClipToOutline(true);
         GradientDrawable round = new GradientDrawable();
-        round.setCornerRadius(dp(14));
+        round.setCornerRadius(dp(10));
         icon.setBackground(round);
-        top.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(52)));
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(14), 0, 0, 0);
-        titles.addView(text("FreeFlow Bubble", 24, true, TEXT));
-        top.addView(titles);
+        top.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView name = text("FreeFlow Bubble", 19, true, TEXT);
+        name.setPadding(dp(10), 0, 0, 0);
+        top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        if (withSupport) {
+            TextView sup = text("☕  " + L.t("Support"), 13, true, TEXT);
+            sup.setPadding(dp(12), dp(6), dp(12), dp(6));
+            GradientDrawable sb = new GradientDrawable();
+            sb.setCornerRadius(dp(16));
+            sb.setColor(0x33FFFFFF);
+            sb.setStroke(dp(1), 0x66FFFFFF);
+            sup.setBackground(sb);
+            sup.setOnClickListener(v -> Support.donate(this, prefs));
+            top.addView(sup);
+        }
         h.addView(top);
 
         legend = new LinearLayout(this);
-        legend.setOrientation(LinearLayout.VERTICAL);
-        legend.setPadding(0, dp(16), 0, 0);
+        legend.setOrientation(LinearLayout.HORIZONTAL);
+        legend.setPadding(0, dp(10), 0, 0);
         buildLegend();
         h.addView(legend);
         return h;
     }
 
-    /** The three buttons exactly as the bubble draws them, in the theme you picked. */
+    /** The three buttons exactly as the bubble draws them, in the theme you picked — side by side. */
     private void buildLegend() {
         legend.removeAllViews();
         Theme t = Theme.byId(prefs.theme());
-        legend.addView(legendRow(t, BubbleButton.Kind.EDIT, "Improve"));
-        if (prefs.translateEnabled()) legend.addView(legendRow(t, BubbleButton.Kind.TRANSLATE, "Translate"));
-        legend.addView(legendRow(t, BubbleButton.Kind.MIC, "Talk"));
+        legend.addView(legendRow(t, BubbleButton.Kind.EDIT, "Improve"), new LinearLayout.LayoutParams(0, -2, 1));
+        if (prefs.translateEnabled()) legend.addView(legendRow(t, BubbleButton.Kind.TRANSLATE, "Translate"), new LinearLayout.LayoutParams(0, -2, 1));
+        legend.addView(legendRow(t, BubbleButton.Kind.MIC, "Talk"), new LinearLayout.LayoutParams(0, -2, 1));
     }
 
     private View legendRow(Theme t, BubbleButton.Kind kind, String what) {
         LinearLayout r = hrow();
-        r.setPadding(0, dp(5), 0, dp(5));
+        r.setGravity(Gravity.CENTER_VERTICAL);
         // the button sits on a little piece of the bubble's capsule, like on screen
         android.widget.FrameLayout pad = new android.widget.FrameLayout(this);
         GradientDrawable cap = new GradientDrawable();
@@ -469,11 +482,11 @@ public class MainActivity extends Activity {
         cap.setCornerRadius(t.cornerDp < 0 ? dp(40) : dp(t.cornerDp));
         cap.setStroke(Math.max(1, dp(t.strokeDp)), t.stroke);
         pad.setBackground(cap);
-        pad.setPadding(dp(3), dp(3), dp(3), dp(3));
-        pad.addView(new BubbleButton(this, kind, t), new android.widget.FrameLayout.LayoutParams(dp(34), dp(34)));
+        pad.setPadding(dp(2), dp(2), dp(2), dp(2));
+        pad.addView(new BubbleButton(this, kind, t), new android.widget.FrameLayout.LayoutParams(dp(28), dp(28)));
         r.addView(pad, new LinearLayout.LayoutParams(-2, -2));
-        TextView l = text(what, 15, false, TEXT);
-        l.setPadding(dp(12), 0, 0, 0);
+        TextView l = text(what, 13, false, TEXT);
+        l.setPadding(dp(7), 0, 0, 0);
         r.addView(l);
         return r;
     }
@@ -858,7 +871,7 @@ public class MainActivity extends Activity {
 
         switch (wizardStep) {
             case 0: {
-                body.addView(hero());
+                body.addView(hero(false));
                 body.addView(spaced(note("Setup takes about a minute: two permissions, one switch, and a free key. You can change everything later.")));
                 nav.addView(pill("Get started", true, v -> next()));
                 break;

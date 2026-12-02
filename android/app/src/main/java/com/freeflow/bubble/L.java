@@ -12,6 +12,7 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Support", "Soutenir", "Apoyar");
         add("Brighter switches in settings, and the buttons at the bottom are no longer squished.",
                 "Des interrupteurs plus visibles dans les réglages, et les boutons du bas ne sont plus écrasés.",
                 "Interruptores más visibles en los ajustes, y los botones de abajo ya no se ven aplastados.");

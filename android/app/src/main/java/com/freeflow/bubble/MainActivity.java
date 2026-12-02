@@ -458,7 +458,7 @@ public class MainActivity extends Activity {
 
     private View hero() { return hero(true); }
 
-    static final String SHARE_PAGE = "https://thimith.github.io/freeflow-mac/";
+    static final String SHARE_PAGE = "https://thimith.github.io/voxflow/";
 
     private void shareApp() {
         String msg = L.t("Try VoxFlow — talk instead of typing, in any app. Free. Get it here:") + "\n" + SHARE_PAGE;

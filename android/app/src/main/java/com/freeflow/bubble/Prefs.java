@@ -90,7 +90,7 @@ public final class Prefs {
     public boolean askBubble() { return p.getBoolean("askBubble", false); }
     public void askBubble(boolean v) { p.edit().putBoolean("askBubble", v).apply(); }
     public int askBubbleY(int def) { return p.getInt("askBubbleY", def); }
-    public void askBubbleY(int v) { p.edit().putInt("askBubbleY", v).apply(); }
+    public void setAskBubbleY(int v) { p.edit().putInt("askBubbleY", v).apply(); }
     public boolean askBubbleLeft() { return p.getBoolean("askBubbleLeft", false); }
     public void askBubbleLeft(boolean v) { p.edit().putBoolean("askBubbleLeft", v).apply(); }
     public void largeBubble(boolean v) { p.edit().putBoolean("largeBubble", v).apply(); }

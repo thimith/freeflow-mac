@@ -261,7 +261,7 @@ final class AskBubble {
                 case MotionEvent.ACTION_UP:
                     if (dragging) {
                         boolean left = e.getRawX() < screen().widthPixels / 2f;
-                        prefs.askBubbleY(lp.y);
+                        prefs.setAskBubbleY(lp.y);
                         if (left != prefs.askBubbleLeft()) {
                             prefs.askBubbleLeft(left);
                             lp.gravity = Gravity.TOP | (left ? Gravity.LEFT : Gravity.RIGHT);

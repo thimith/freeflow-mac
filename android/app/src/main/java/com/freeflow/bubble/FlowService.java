@@ -36,10 +36,13 @@ import java.util.concurrent.Executors;
  * running (no battery-killer games), lets it draw the bubble over any app without extra
  * permissions, and lets it type into the focused field — so you keep Gboard as your keyboard.
  */
-public class FlowService extends AccessibilityService implements Mic.Listener {
+public class FlowService extends AccessibilityService implements Mic.Listener, AskBubble.Host {
     static FlowService instance;
 
-    private enum Mode { DICTATE, EDIT }
+    private enum Mode { DICTATE, EDIT, ASK }
+
+    /** The always-on instant translator / ask bubble (null when switched off). */
+    private AskBubble ask;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -83,6 +86,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         Mic.setListener(this);
         buildBubble();
         refresh();
+        updateAsk();
+    }
+
+    /** Create / remove the ask bubble to match the setting. */
+    private void updateAsk() {
+        if (ask != null) { ask.remove(); ask = null; }
+        if (prefs.askBubble()) {
+            ask = new AskBubble(this, wm, prefs, theme, this);
+            ask.show();
+        }
     }
 
     @Override
@@ -120,6 +133,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     @Override
     public void onDestroy() {
         removeAll();
+        if (ask != null) { ask.remove(); ask = null; }
         if (Mic.isRunning()) Mic.cancel();
         RecorderService.stop(this);
         instance = null;
@@ -133,6 +147,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         s.removeAll();
         s.buildBubble();
         s.refresh();
+        s.updateAsk();
     }
 
     private final Runnable refreshTask = () -> { try { refresh(); } catch (Throwable t) { Diag.error("refresh", t); } };
@@ -557,7 +572,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
 
     private void micHoldEnd() { if (recording && holdMode) stopRecording(); holdMode = false; }
 
-    private boolean ready() {
+    private boolean ready() { return ready(true); }
+
+    private boolean ready(boolean needTextBox) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             openApp();
             error("Allow the microphone in the VoxFlow app");
@@ -568,7 +585,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             error("Add your Groq API key in the VoxFlow app");
             return false;
         }
-        if (target == null || !target.alive()) {
+        if (needTextBox && (target == null || !target.alive())) {
             AccessibilityNodeInfo f = focusedEditable();
             if (f == null) { error("Tap a text field first"); return false; }
             target = new TextTarget(f);
@@ -577,17 +594,19 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     }
 
     private void startRecording(Mode m) {
-        if (recording || !ready()) return;
+        if (recording || !ready(m != Mode.ASK)) return;
         mode = m;
         editSource = m == Mode.EDIT ? target.selectedOrAll() : null;
         recording = true;
         recStartedAt = android.os.SystemClock.elapsedRealtime();
-        startFx();
+        if (m != Mode.ASK) startFx();
         triedTrampoline = false;
-        active = m == Mode.EDIT ? edit : mic;
+        askHeardAt = 0;
+        active = m == Mode.ASK ? ask.btn : m == Mode.EDIT ? edit : mic;
         active.setState(m == Mode.EDIT ? BubbleButton.State.EDIT_RECORDING : BubbleButton.State.RECORDING);
         haptic(active);
-        showCancel();
+        if (m == Mode.ASK) { ask.wake(); ask.showCard(L.t("Listening…")); h.postDelayed(askLimit, 20_000); }
+        else showCancel();
         try {
             startForegroundService(new Intent(this, RecorderService.class));
         } catch (Exception e) {
@@ -626,6 +645,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
     }
 
     void onMicFailed(String why) {
+        if (mode == Mode.ASK && ask != null) { ask.dismissCard(); ask.btn.setState(BubbleButton.State.IDLE); ask.sleep(true); }
         recording = false;
         holdMode = false;
         if (Mic.isRunning()) Mic.cancel();
@@ -636,8 +656,17 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         error(why);
     }
 
+    /** Ask bubble: stop by itself ~1.2 s after you stop talking. */
+    private long askHeardAt;
+    private final Runnable askLimit = () -> { if (recording && mode == Mode.ASK) stopRecording(); };
+
     @Override public void onLevel(float level) {
         if (!recording) return;
+        if (mode == Mode.ASK) {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (level > 0.18f) askHeardAt = now;
+            else if (askHeardAt > 0 && now - askHeardAt > 1200) { h.post(this::stopRecording); askHeardAt = 0; }
+        }
         active.setLevel(level);
         if (strip != null) strip.push(level);
         if (fx != null) fx.setLevel(level);
@@ -658,6 +687,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         RecorderService.stop(this);
         final BubbleButton b = active;
         haptic(b);
+        if (mode == Mode.ASK) { askProcess(wav, peak); return; }
         if (wav == null || peak < 0.15f) {
             hideCancel();
             removeFxSoon();
@@ -716,6 +746,77 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         });
     }
 
+    // ───────── ask bubble ─────────
+
+    @Override public void askTap() {
+        if (ask == null) return;
+        if (recording && mode == Mode.ASK) { stopRecording(); return; }
+        if (busy || recording) return;
+        ask.dismissCard();   // a new question replaces the last answer
+        startRecording(Mode.ASK);
+    }
+
+    private void askProcess(File wav, float peak) {
+        h.removeCallbacks(askLimit);
+        final AskBubble a = ask;
+        if (a == null) { if (wav != null) wav.delete(); return; }
+        if (wav == null || peak < 0.15f) {
+            if (wav != null) wav.delete();
+            a.btn.setState(BubbleButton.State.IDLE);
+            a.setError(L.t("No speech detected"));
+            a.sleep(true);
+            active = mic;
+            return;
+        }
+        busy = true;
+        a.btn.setState(BubbleButton.State.BUSY);
+        if (!a.cardShown()) a.showCard("…");
+        else a.setQuestion("…");
+        final int my = ++job;
+        io.execute(() -> {
+            try {
+                long t0 = android.os.SystemClock.elapsedRealtime();
+                String q = Groq.transcribe(prefs, wav);
+                if (my != job) return;
+                if (q.trim().isEmpty()) throw new Groq.GroqException(L.t("No speech detected"));
+                h.post(() -> { if (my == job) a.setQuestion(q); });
+                Groq.Quick r = Groq.askQuick(prefs, q);
+                if (my != job) return;
+                Diag.log("ask: answered in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms" + (r.translation ? " (translation)" : ""));
+                h.post(() -> {
+                    if (my != job) return;
+                    busy = false;
+                    a.setAnswer(r.text, r.lang, r.translation);
+                    if (r.translation) a.contextLoading();
+                    flash(a.btn, BubbleButton.State.DONE, 600);
+                    a.sleep(true);
+                    active = mic;
+                    refresh();
+                });
+                AskHistory.save(this, q, r.text, "", r.translation);
+                if (r.translation) {
+                    String ctx = null;
+                    try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
+                    final String fc = ctx;
+                    h.post(() -> { if (my == job) a.setContext(fc); });
+                    if (fc != null) AskHistory.save(this, q, r.text, fc, true);
+                }
+            } catch (Exception e) {
+                h.post(() -> {
+                    if (my != job) return;
+                    busy = false;
+                    a.btn.setState(BubbleButton.State.IDLE);
+                    a.setError(e.getMessage() == null ? L.t("Something went wrong") : L.t(e.getMessage()));
+                    a.sleep(true);
+                    active = mic;
+                    refresh();
+                });
+            } finally {
+                wav.delete();
+            }
+        });
+    }
+
     // ───────── ✕ cancel ─────────
 
     /** Throw away the current dictation (while recording or while it's being transcribed). */
@@ -732,6 +833,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         }
         busy = false;
         if (active != null) active.setState(BubbleButton.State.IDLE);
+        if (mode == Mode.ASK && ask != null) { ask.dismissCard(); ask.sleep(true); }
         hideCancel();
         if (prefs.haptics() && bubble != null) bubble.performHapticFeedback(HapticFeedbackConstants.REJECT);
         refresh();
@@ -820,7 +922,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         hideCancel();
         RecordingStrip st = new RecordingStrip(this, theme, this::cancelDictation);
         st.setElevation(dp(10));
-        int hgt = dp(prefs.largeBubble() ? 52 : 46);
+        // same height as a bubble button → the ✕ is exactly the size of the stop circle
+        int hgt = dp(prefs.largeBubble() ? 46 : 40);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(prefs.largeBubble() ? 220 : 200), hgt,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
@@ -828,10 +931,34 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         p.gravity = lp.gravity;
         p.x = lp.x + (bubble.getWidth() > 0 ? bubble.getWidth() : dp(52)) + dp(6);
         // centre the strip on the button you're using (mic, or ✨ for voice edits) — every theme
-        View anchor = active != null ? active : mic;
-        int center = anchor.getHeight() > 0 ? anchor.getTop() + anchor.getHeight() / 2 : dp(130);
-        p.y = lp.y + center - hgt / 2;
+        final View anchor = active != null ? active : mic;
+        p.y = lp.y + anchorCenterInBubble(anchor) - hgt / 2;
+        final WindowManager.LayoutParams fp = p;
         try { wm.addView(st, p); strip = st; cancelChip = st; } catch (Exception ignored) { }
+        // once drawn, measure where both really are on screen and nudge the strip so the centres match
+        st.post(() -> {
+            if (cancelChip != st || !st.isAttachedToWindow() || !anchor.isAttachedToWindow()) return;
+            int[] a = new int[2], b = new int[2];
+            anchor.getLocationOnScreen(a);
+            st.getLocationOnScreen(b);
+            int off = (a[1] + anchor.getHeight() / 2) - (b[1] + st.getHeight() / 2);
+            if (Math.abs(off) > 1) {
+                fp.y += off;
+                try { wm.updateViewLayout(st, fp); } catch (Exception ignored) { }
+            }
+        });
+    }
+
+    /** Vertical centre of a bubble button, measured from the top of the bubble window. */
+    private int anchorCenterInBubble(View v) {
+        if (v.getHeight() == 0) return dp(130);
+        int y = v.getHeight() / 2;
+        View cur = v;
+        while (cur != null && cur != bubble) {
+            y += cur.getTop();
+            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+        }
+        return y;
     }
 
     private void hideCancel() {

@@ -202,6 +202,61 @@ public final class Groq {
         return out;
     }
 
+    // ───────── ask bubble ─────────
+
+    /** Fast answer: kind ('T' translation / 'A' answer), language code of the answer, text. */
+    public static final class Quick {
+        public final boolean translation; public final String lang, text;
+        Quick(boolean t, String l, String x) { translation = t; lang = l; text = x; }
+    }
+
+    private static String langList(Prefs prefs) {
+        StringBuilder b = new StringBuilder();
+        for (String code : prefs.myLanguages()) {
+            if (b.length() > 0) b.append(", ");
+            b.append(Langs.spokenName(code)).append(" (").append(code).append(")");
+        }
+        return b.length() == 0 ? "English (en), Spanish (es)" : b.toString();
+    }
+
+    /** One very fast call that answers immediately. */
+    public static Quick askQuick(Prefs prefs, String question) throws Exception {
+        String sys = "You are a pocket translator and quick assistant inside a phone app. The user speaks: " + langList(prefs) + ".\n"
+                + "Reply on ONE line in exactly this format: KIND|LANG|TEXT\n"
+                + "- If the user asks how to say / what something means / to translate something, or just says a word or phrase, "
+                + "KIND is T and TEXT is ONLY the translation — no quotes, no explanation. If they didn't name a target language, "
+                + "translate into the other language of their list (Spanish if unsure). For Spanish use standard, neutral Spanish.\n"
+                + "- Otherwise KIND is A and TEXT is a direct answer in at most 2 short sentences, in the language the user spoke.\n"
+                + "LANG is the 2-letter code of TEXT's language. Example: T|es|el juicio";
+        String raw = "";
+        try { raw = chatWith(prefs, Remote.str(prefs.ctx(), "ask_fast_model", "llama-3.1-8b-instant"), sys, question); }
+        catch (GroqException ge) {   // bad key / rate limit: same answer from any model; other errors → try main model
+            if (ge.getMessage() == null || !ge.getMessage().startsWith("Groq error")) throw ge;
+            raw = chat(prefs, sys, question);
+        }
+        catch (Exception other) { raw = chat(prefs, sys, question); }   // fast model gone or hiccup → main model
+        raw = raw.trim();
+        int nl = raw.indexOf('\n');
+        if (nl > 0 && raw.substring(0, nl).contains("|")) raw = raw.substring(0, nl);
+        String[] parts = raw.split("\\|", 3);
+        if (parts.length == 3 && (parts[0].trim().equalsIgnoreCase("T") || parts[0].trim().equalsIgnoreCase("A")))
+            return new Quick(parts[0].trim().equalsIgnoreCase("T"), parts[1].trim().toLowerCase(java.util.Locale.ROOT), parts[2].trim());
+        if (raw.isEmpty()) throw new GroqException("The AI returned nothing");
+        return new Quick(false, "", raw);
+    }
+
+    /** The slower extras under a translation: nuance, a Colombian alternative, examples. */
+    public static String askContext(Prefs prefs, String question, Quick q) throws Exception {
+        String sys = "You add context under a translation in a phone pop-up. Plain text only, no markdown, no bullet symbols, max 6 short lines. Format:\n"
+                + "Line 1: \"Also: …\" other common translations or meanings, each with a few-word gloss (skip if none).\n"
+                + (q.lang.equals("es") || question.toLowerCase(java.util.Locale.ROOT).contains("spanish") || question.toLowerCase(java.util.Locale.ROOT).contains("español")
+                    ? "Line 2: \"🇨🇴 Colombia: …\" how people in Colombia would usually say it, if different from standard Spanish (else say it's the same). Keep it clean, no slurs.\n" : "")
+                + "Then 2 example sentences in the translated language, each followed by its translation in brackets.\n"
+                + "Write the explanations in the language the user asked in.";
+        String user = "User asked: " + question + "\nTranslation given: " + q.text;
+        return sanitize(chat(prefs, sys, user), user);
+    }
+
     private static String chat(Prefs prefs, String system, String user) throws Exception {
         try {
             return chatWith(prefs, Remote.str(prefs.ctx(), "llm_model", prefs.llmModel()), system, user);

@@ -2,7 +2,7 @@ name: Build VoxFlow (Android)
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
@@ -26,9 +26,17 @@ jobs:
           N=$(( ${{ github.run_number }} - 44 ))
           [ $N -lt 0 ] && N=0
           V="1.$(printf '%02d' $N)"
-          echo "FF_VERSION=$V" >> $GITHUB_ENV
-          # tag ends in .<build> so installed apps (which read the number after the last dot) see it as newer
-          echo "FF_TAG=android-v$V.${{ github.run_number }}" >> $GITHUB_ENV
+          if [ "${{ github.ref_name }}" = "beta" ]; then
+            # test build: only phones with "Beta updates" switched on ever see it
+            echo "FF_VERSION=$V-beta" >> $GITHUB_ENV
+            echo "FF_TAG=android-beta-v$V.${{ github.run_number }}" >> $GITHUB_ENV
+            echo "FF_PRE=--prerelease" >> $GITHUB_ENV
+          else
+            echo "FF_VERSION=$V" >> $GITHUB_ENV
+            # tag ends in .<build> so installed apps (which read the number after the last dot) see it as newer
+            echo "FF_TAG=android-v$V.${{ github.run_number }}" >> $GITHUB_ENV
+            echo "FF_PRE=" >> $GITHUB_ENV
+          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -73,5 +81,5 @@ jobs:
         run: |
           gh release create "$FF_TAG" "VoxFlow-v$FF_VERSION.apk" \
             --title "VoxFlow for Android $FF_VERSION" \
-            --latest=false \
+            --latest=false $FF_PRE \
             --notes "Install the APK (allow installing from your browser/Files app when asked), open VoxFlow and follow the setup checklist."

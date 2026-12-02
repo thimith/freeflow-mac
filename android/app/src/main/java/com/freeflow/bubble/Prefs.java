@@ -83,6 +83,16 @@ public final class Prefs {
     public void onlyWithKeyboard(boolean v) { p.edit().putBoolean("onlyWithKeyboard", v).apply(); }
 
     public boolean largeBubble() { return p.getBoolean("largeBubble", false); }
+    /** Admin: also receive test (beta) builds. Hidden — tap the version 7 times. */
+    public boolean betaUpdates() { return p.getBoolean("betaUpdates", false); }
+    public void betaUpdates(boolean v) { p.edit().putBoolean("betaUpdates", v).apply(); }
+    /** The always-on instant translator / ask bubble. */
+    public boolean askBubble() { return p.getBoolean("askBubble", false); }
+    public void askBubble(boolean v) { p.edit().putBoolean("askBubble", v).apply(); }
+    public int askBubbleY(int def) { return p.getInt("askBubbleY", def); }
+    public void askBubbleY(int v) { p.edit().putInt("askBubbleY", v).apply(); }
+    public boolean askBubbleLeft() { return p.getBoolean("askBubbleLeft", false); }
+    public void askBubbleLeft(boolean v) { p.edit().putBoolean("askBubbleLeft", v).apply(); }
     public void largeBubble(boolean v) { p.edit().putBoolean("largeBubble", v).apply(); }
 
     public String theme() { return p.getString("theme", "aurora"); }

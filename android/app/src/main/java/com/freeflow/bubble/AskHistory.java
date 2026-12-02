@@ -1,0 +1,67 @@
+package com.freeflow.bubble;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Every question asked to the ask bubble, newest first, so you can revisit words later. */
+final class AskHistory {
+    private AskHistory() { }
+
+    static final int MAX = 500;
+
+    static final class Item {
+        final long at;
+        final String question, answer, context;
+        final boolean translation;
+        Item(long at, String q, String a, String c, boolean t) { this.at = at; question = q; answer = a; context = c; translation = t; }
+    }
+
+    private static SharedPreferences sp(Context c) { return c.getSharedPreferences("ask_history", Context.MODE_PRIVATE); }
+
+    static synchronized List<Item> all(Context c) {
+        List<Item> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("items", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                out.add(new Item(o.optLong("at"), o.optString("q"), o.optString("a"), o.optString("c"), o.optBoolean("t")));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** Adds a new entry (or fills in the context of the newest one if it's the same question). */
+    static synchronized void save(Context c, String q, String a, String ctx, boolean translation) {
+        try {
+            JSONArray old = new JSONArray(sp(c).getString("items", "[]"));
+            JSONArray now = new JSONArray();
+            int start = 0;
+            if (old.length() > 0) {
+                JSONObject first = old.getJSONObject(0);
+                if (first.optString("q").equals(q) && first.optString("a").equals(a)
+                        && System.currentTimeMillis() - first.optLong("at") < 60_000) start = 1;   // update, don't duplicate
+            }
+            now.put(new JSONObject().put("at", System.currentTimeMillis()).put("q", q).put("a", a)
+                    .put("c", ctx == null ? "" : ctx).put("t", translation));
+            for (int i = start; i < old.length() && now.length() < MAX; i++) now.put(old.get(i));
+            sp(c).edit().putString("items", now.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    static synchronized void delete(Context c, long at) {
+        try {
+            JSONArray old = new JSONArray(sp(c).getString("items", "[]"));
+            JSONArray now = new JSONArray();
+            for (int i = 0; i < old.length(); i++) if (old.getJSONObject(i).optLong("at") != at) now.put(old.get(i));
+            sp(c).edit().putString("items", now.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    static synchronized void clear(Context c) { sp(c).edit().remove("items").apply(); }
+}

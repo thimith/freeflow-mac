@@ -172,6 +172,16 @@ public class MainActivity extends Activity {
         slotsBox.setVisibility(prefs.translateEnabled() ? View.VISIBLE : View.GONE);
         tr.addView(slotsBox);
 
+        // ── ask bubble (instant translator + quick questions)
+        LinearLayout ak = card(root, "⚡", "Instant translator", "A small bubble that's always there: tap, ask, get the answer");
+        ak.addView(toggle("Always-on ask bubble",
+                "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.",
+                prefs.askBubble(), PURPLE, v -> { prefs.askBubble(v); FlowService.reload(); }));
+        LinearLayout akr = hrow();
+        akr.setPadding(0, dp(8), 0, 0);
+        akr.addView(pill("📚 My translations", false, v -> showAskHistory()));
+        ak.addView(akr);
+
         // ── bubble
         LinearLayout bub = card(root, "🫧", "Bubble", "Tap a button to use it · drag to move it");
         bub.addView(toggle("Only while typing", "Show the bubble only when the keyboard is open", prefs.onlyWithKeyboard(), BLUE,
@@ -311,9 +321,26 @@ public class MainActivity extends Activity {
         }
         root.addView(again);
 
-        TextView ver = note("VoxFlow v" + versionName());
+        TextView ver = note("VoxFlow v" + versionName() + (prefs.betaUpdates() ? "  ·  beta updates on" : ""));
         ver.setGravity(Gravity.CENTER);
-        ver.setPadding(0, dp(20), 0, 0);
+        ver.setPadding(0, dp(20), 0, dp(8));
+        // hidden admin switch: tap the version 7 times → also receive test builds
+        final int[] taps = {0};
+        final long[] firstTap = {0};
+        ver.setOnClickListener(v -> {
+            long now = System.currentTimeMillis();
+            if (now - firstTap[0] > 4000) { taps[0] = 0; firstTap[0] = now; }
+            if (++taps[0] >= 7) {
+                taps[0] = 0;
+                boolean on = !prefs.betaUpdates();
+                prefs.betaUpdates(on);
+                Updates.clearPending(this);
+                Diag.log("beta updates " + (on ? "on" : "off"));
+                toast(on ? "Beta updates on — this phone will get test builds" : "Beta updates off");
+                if (on) checkUpdatesNow(true);
+                showMain();
+            }
+        });
         root.addView(ver);
 
         // after an update: show what's new (never the setup again)
@@ -457,6 +484,53 @@ public class MainActivity extends Activity {
     // ───────── hero ─────────
 
     private View hero() { return hero(true); }
+
+    /** Every word and question asked to the ask bubble, newest first. */
+    private void showAskHistory() {
+        java.util.List<AskHistory.Item> items = AskHistory.all(this);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(18), dp(6), dp(18), dp(6));
+        sv.addView(list);
+        final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
+        if (items.isEmpty()) list.addView(note("Nothing yet. Turn on the ask bubble, tap it and ask “how do you say… in Spanish?”"));
+        java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
+        for (AskHistory.Item it : items) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, dp(10), 0, dp(10));
+            TextView q = text(it.question, 13, false, MUTED);
+            TextView a = text((it.translation ? "" : "💬 ") + it.answer, 18, true, TEXT);
+            row.addView(q);
+            row.addView(a);
+            if (!it.context.isEmpty()) {
+                TextView cx = text(it.context, 13, false, TEXT);
+                cx.setVisibility(View.GONE);
+                row.addView(cx);
+                row.setOnClickListener(v -> cx.setVisibility(cx.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+            }
+            row.addView(text(df.format(new java.util.Date(it.at)), 11, false, MUTED));
+            row.setOnLongClickListener(v -> {
+                AskHistory.delete(this, it.at);
+                list.removeView(row);
+                toast("Deleted");
+                return true;
+            });
+            list.addView(row);
+        }
+        dlg[0] = new android.app.AlertDialog.Builder(this)
+                .setTitle(L.t("My translations") + " (" + items.size() + ")")
+                .setView(sv)
+                .setPositiveButton(L.t("Close"), null)
+                .setNeutralButton(items.isEmpty() ? null : L.t("Clear all"), (d, w) -> new android.app.AlertDialog.Builder(this)
+                        .setMessage(L.t("Delete every saved translation?"))
+                        .setPositiveButton(L.t("Delete"), (d2, w2) -> AskHistory.clear(this))
+                        .setNegativeButton(L.t("Cancel"), null).show())
+                .create();
+        dlg[0].show();
+        if (!items.isEmpty()) toast("Tap one to see examples · long-press to delete");
+    }
 
     static final String SHARE_PAGE = "https://thimith.github.io/voxflow/";
 

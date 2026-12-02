@@ -74,8 +74,8 @@ public class RecordingStrip extends View {
     private float corner() { return theme.cornerDp < 0 ? getHeight() / 2f : theme.cornerDp * dp; }
 
     private RectF xBox() {
-        float h = getHeight(), s = h - 8 * dp;
-        return new RectF(getWidth() - 4 * dp - s, 4 * dp, getWidth() - 4 * dp, 4 * dp + s);
+        float h = getHeight(), s = h - 4 * dp;   // same diameter as the bubble's stop circle (button − 4dp)
+        return new RectF(getWidth() - 2 * dp - s, 2 * dp, getWidth() - 2 * dp, 2 * dp + s);
     }
 
     @Override

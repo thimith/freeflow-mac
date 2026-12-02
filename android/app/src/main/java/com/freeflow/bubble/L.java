@@ -12,6 +12,23 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Instant translator", "Traducteur instantané", "Traductor instantáneo");
+        add("A small bubble that's always there: tap, ask, get the answer", "Une petite bulle toujours là : touchez, demandez, obtenez la réponse", "Una burbuja pequeña siempre presente: toca, pregunta y obtén la respuesta");
+        add("Always-on ask bubble", "Bulle de questions toujours visible", "Burbuja de preguntas siempre visible");
+        add("Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.",
+                "À moitié cachée au bord de l'écran. Demandez « comment dit-on jugement en espagnol ? » ou toute question rapide. Glissez-la pour la déplacer.",
+                "Medio escondida en el borde de la pantalla. Pregunta \"¿cómo se dice judgment en español?\" o cualquier pregunta rápida. Arrástrala para moverla.");
+        add("📚 My translations", "📚 Mes traductions", "📚 Mis traducciones");
+        add("My translations", "Mes traductions", "Mis traducciones");
+        add("Nothing yet. Turn on the ask bubble, tap it and ask “how do you say… in Spanish?”",
+                "Rien pour l'instant. Activez la bulle, touchez-la et demandez « comment dit-on… en espagnol ? »",
+                "Nada todavía. Activa la burbuja, tócala y pregunta \"¿cómo se dice… en inglés?\"");
+        add("Tap one to see examples · long-press to delete", "Touchez pour voir les exemples · appui long pour supprimer", "Toca para ver ejemplos · mantén pulsado para borrar");
+        add("Clear all", "Tout effacer", "Borrar todo");
+        add("Delete every saved translation?", "Supprimer toutes les traductions enregistrées ?", "¿Borrar todas las traducciones guardadas?");
+        add("Listening…", "J'écoute…", "Escuchando…");
+        add("Tap to close", "Touchez pour fermer", "Toca para cerrar");
+        add("Copied", "Copié", "Copiado");
         add("FreeFlow Bubble is now VoxFlow 1.00 🎉 Same app, new name — your settings stay.",
                 "FreeFlow Bubble devient VoxFlow 1.00 🎉 Même appli, nouveau nom — vos réglages restent.",
                 "FreeFlow Bubble ahora es VoxFlow 1.00 🎉 Misma app, nuevo nombre — tus ajustes se mantienen.");

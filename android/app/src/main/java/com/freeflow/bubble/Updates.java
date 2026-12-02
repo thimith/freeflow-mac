@@ -46,15 +46,19 @@ public final class Updates {
                 if (h.getResponseCode() == 200) {
                     JSONArray rs = new JSONArray(Remote.read(h.getInputStream()));
                     int mine = currentCode(c);
+                    boolean beta = new Prefs(c).betaUpdates();
                     for (int i = 0; i < rs.length(); i++) {
                         JSONObject r = rs.getJSONObject(i);
                         String tag = r.optString("tag_name");
-                        if (!tag.startsWith("android-v") || r.optBoolean("draft") || r.optBoolean("prerelease")) continue;
-                        String ver = tag.substring("android-v".length());
+                        boolean isBeta = tag.startsWith("android-beta-v");
+                        if (r.optBoolean("draft")) continue;
+                        if (isBeta ? !beta : (!tag.startsWith("android-v") || r.optBoolean("prerelease"))) continue;
+                        String ver = tag.substring(isBeta ? "android-beta-v".length() : "android-v".length());
                         int code;
                         try { code = Integer.parseInt(ver.substring(ver.lastIndexOf('.') + 1)); } catch (Exception e) { continue; }
                         // "1.00.44" = version 1.00, build 44 → show "1.00"
                         if (ver.matches("\\d+\\.\\d{2}\\.\\d+")) ver = ver.substring(0, ver.lastIndexOf('.'));
+                        if (isBeta) ver += " beta";
                         if (code <= mine) continue;
                         JSONArray as = r.optJSONArray("assets");
                         if (as == null) continue;
@@ -86,6 +90,9 @@ public final class Updates {
         if (a == null) return;
         sp(c).edit().putInt("code", a.code).putString("ver", a.version).putString("url", a.apkUrl).putLong("size", a.size).apply();
     }
+
+    /** Forget a remembered update (e.g. after switching beta updates on/off). */
+    static void clearPending(Context c) { sp(c).edit().remove("code").remove("ver").remove("url").remove("size").apply(); }
 
     /** A newer version found earlier (null if none / already installed). */
     public static Available pending(Context c) {

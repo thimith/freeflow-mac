@@ -12,6 +12,9 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("This update came straight through the app — no download needed. ✓",
+                "Cette mise à jour est arrivée directement par l'appli — rien à télécharger. ✓",
+                "Esta actualización llegó directo por la app — sin descargas. ✓");
         add("FreeFlow update ready", "Mise à jour FreeFlow prête", "Actualización de FreeFlow lista");
         add("Update", "Mettre à jour", "Actualizar");
         add("Later", "Plus tard", "Más tarde");

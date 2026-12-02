@@ -458,6 +458,26 @@ public class MainActivity extends Activity {
 
     private View hero() { return hero(true); }
 
+    /** Link to the newest Android release (a newer one we already know of, else the one installed). */
+    static String latestLink(android.content.Context c) {
+        String ver = null;
+        Updates.Available a = Updates.pending(c);
+        if (a != null && a.version != null && !a.version.equals("?")) ver = a.version;
+        if (ver == null) {
+            try { ver = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception ignored) { }
+        }
+        if (ver == null || ver.equals("1.0.0")) return "https://github.com/thimith/freeflow-mac/releases";
+        if (ver.startsWith("v")) ver = ver.substring(1);
+        return "https://github.com/thimith/freeflow-mac/releases/tag/android-v" + ver;
+    }
+
+    private void shareApp() {
+        String msg = L.t("Try FreeFlow Bubble — talk instead of typing, in any app. Free. Download the .apk file here:") + "\n" + latestLink(this);
+        Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg);
+        Diag.log("share app");
+        try { startActivity(Intent.createChooser(i, L.t("Share with a friend"))); } catch (Exception e) { toast("Couldn't open sharing"); }
+    }
+
     /** Compact header: icon + name (+ a small support button), then the three buttons in one row. */
     private View hero(boolean withSupport) {
         LinearLayout h = new LinearLayout(this);
@@ -491,6 +511,21 @@ public class MainActivity extends Activity {
             top.addView(sup);
         }
         h.addView(top);
+
+        if (withSupport) {
+            TextView share = text("🎁  " + L.t("Share with a friend"), 14, true, TEXT);
+            share.setGravity(Gravity.CENTER);
+            share.setPadding(dp(12), dp(7), dp(12), dp(7));
+            GradientDrawable shb = new GradientDrawable();
+            shb.setCornerRadius(dp(20));
+            shb.setColor(0x33FFFFFF);
+            shb.setStroke(dp(1), 0x66FFFFFF);
+            share.setBackground(shb);
+            share.setOnClickListener(v -> shareApp());
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, -2);
+            slp.topMargin = dp(10);
+            h.addView(share, slp);
+        }
 
         legend = new LinearLayout(this);
         legend.setOrientation(LinearLayout.HORIZONTAL);

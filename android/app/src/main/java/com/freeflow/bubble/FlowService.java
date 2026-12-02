@@ -143,7 +143,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean kbd = keyboardVisible();
         boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || kbd);
-        if (f == null && kbd) Diag.log("MISS? keyboard is up but no text box found — " + lastFocusInfo);
+        if (f == null && kbd) {
+            Diag.log("MISS? keyboard is up but no text box found — " + lastFocusInfo);
+            // usually a screen still sliding in (e.g. a new app opening): look again shortly, a few times
+            if (missRetries < 3) {
+                missRetries++;
+                h.removeCallbacks(refreshTask);
+                h.postDelayed(refreshTask, missRetries == 1 ? 250 : missRetries == 2 ? 600 : 1200);
+            }
+        } else missRetries = 0;
         Diag.log("check: box=" + (f == null ? "none" : f.getPackageName() + "/" + f.getClassName()) + " keyboard=" + (kbd ? "up" : "down")
                 + (waitingForKeyboard ? " (waiting for keyboard)" : "") + " → " + (show ? "show" : "hide")
                 + " [on screen=" + (shown && attachedView == bubble) + "]");
@@ -184,6 +192,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
 
     /** What the last search for a text box found (for Diagnostics when the bubble doesn't show). */
     private String lastFocusInfo = "";
+    private int missRetries;
 
     private AccessibilityNodeInfo focusedEditable() {
         lastFocusInfo = "";

@@ -17,7 +17,7 @@ public final class Updates {
 
     static final String RELEASES = "https://api.github.com/repos/thimith/freeflow-mac/releases?per_page=30";
     private static final long CHECK_MS = 2L * 60 * 60 * 1000;       // the bubble asks GitHub at most every 2 h
-    private static final long CARD_EVERY_MS = 2L * 60 * 60 * 1000;  // an ignored card comes back after 2 h
+    private static final long CARD_EVERY_MS = 3L * 24 * 60 * 60 * 1000;  // shown once, then quiet for 3 days (ignored or "Later")
 
     public static final class Available {
         public final String version, apkUrl;
@@ -101,7 +101,7 @@ public final class Updates {
     }
 
     public static void cardShown(Context c) { sp(c).edit().putLong("cardAt", System.currentTimeMillis()).apply(); }
-    public static void later(Context c) { sp(c).edit().putLong("snoozeUntil", System.currentTimeMillis() + 24L * 60 * 60 * 1000).apply(); }
+    public static void later(Context c) { sp(c).edit().putLong("snoozeUntil", System.currentTimeMillis() + CARD_EVERY_MS).apply(); }
 
     public interface Progress {
         void step(String msg);

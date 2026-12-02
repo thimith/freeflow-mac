@@ -338,6 +338,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
                 }
                 shown = true;
                 slide(true);
+                h.removeCallbacks(visCheck); h.postDelayed(visCheck, 600);
                 if (!prefs.bubbleHintShown()) { h.removeCallbacks(hintTask); h.postDelayed(hintTask, 800); }
             } else if (!show && shown) {
                 shown = false;
@@ -346,6 +347,28 @@ public class FlowService extends AccessibilityService implements Mic.Listener {
             }
         } catch (Exception ex) { Diag.error("show/hide", ex); }
     }
+
+    /** After showing: make sure the bubble really is on screen. If Android lost it, put it back. */
+    private final Runnable visCheck = () -> {
+        if (!shown || bubble == null) return;
+        boolean attached = bubble.isAttachedToWindow();
+        int vis = bubble.getWindowVisibility();
+        float tx = bubble.getTranslationX();
+        int[] loc = new int[2];
+        try { bubble.getLocationOnScreen(loc); } catch (Exception ignored) { }
+        String state = "attached=" + attached + " visible=" + (vis == View.VISIBLE) + " slide=" + (int) tx
+                + " size=" + bubble.getWidth() + "x" + bubble.getHeight() + " at=" + loc[0] + "," + loc[1];
+        if (!attached || vis != View.VISIBLE || Math.abs(tx) > 2 || bubble.getWidth() == 0) {
+            Diag.log("BUBBLE NOT VISIBLE (" + state + ") → putting it back");
+            try {
+                if (slideAnim != null) slideAnim.cancel();
+                if (attachedView != null) { try { wm.removeViewImmediate(attachedView); } catch (Exception ignored) { } }
+                bubble.setTranslationX(0);
+                wm.addView(bubble, lp);
+                attachedView = bubble;
+            } catch (Exception ex) { Diag.error("re-add bubble", ex); }
+        } else Diag.log("bubble visible (" + state + ")");
+    };
 
     private float offEdge() {
         float w = bubble.getWidth() > 0 ? bubble.getWidth() : dp(56);

@@ -73,8 +73,33 @@ public final class TextTarget {
         if (sel[0] > 0 && !Character.isWhitespace(cur.charAt(sel[0] - 1)) && !ins.isEmpty()
                 && !Character.isWhitespace(ins.charAt(0)) && ".,!?;:)".indexOf(ins.charAt(0)) < 0) ins = " " + ins;
         String next = cur.substring(0, sel[0]) + ins + cur.substring(sel[1]);
-        if (setText(next, sel[0] + ins.length())) return true;
+        // web pages (Instagram, WhatsApp Web… in Chrome) ignore "set text" on their message boxes,
+        // but they do accept a paste — exactly like a keyboard's clipboard button
+        if (isWeb()) { Diag.log("insert: web page → paste"); return paste(ctx, ins); }
+        if (setText(next, sel[0] + ins.length()) && stuck(ins)) return true;
+        Diag.log("insert: set text didn't stick → paste");
         return paste(ctx, ins);
+    }
+
+    /** Is this text box inside a web page (Chrome / WebView)? */
+    public boolean isWeb() {
+        AccessibilityNodeInfo n = node;
+        for (int i = 0; i < 40 && n != null; i++) {
+            CharSequence cn = n.getClassName();
+            if (cn != null && cn.toString().contains("WebView")) return true;
+            n = n.getParent();
+        }
+        return false;
+    }
+
+    /** Did the app actually keep what we set? (some silently ignore it) */
+    private boolean stuck(String ins) {
+        try {
+            node.refresh();
+            CharSequence t = node.getText();
+            String want = ins.trim();
+            return t != null && (want.isEmpty() || t.toString().contains(want.length() > 24 ? want.substring(0, 24) : want));
+        } catch (Exception e) { return true; }
     }
 
     /** Replaces the selection (or all text) with {@code with}. */
@@ -83,6 +108,13 @@ public final class TextTarget {
         int[] sel = selection(cur);
         String next;
         int cursor;
+        if (isWeb()) {   // select what to replace, then paste over it
+            Bundle b = new Bundle();
+            b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, sel[0] != sel[1] ? sel[0] : 0);
+            b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, sel[0] != sel[1] ? sel[1] : cur.length());
+            node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, b);
+            return paste(ctx, with);
+        }
         if (sel[0] != sel[1]) { next = cur.substring(0, sel[0]) + with + cur.substring(sel[1]); cursor = sel[0] + with.length(); }
         else { next = with; cursor = with.length(); }
         return setText(next, cursor);
@@ -105,7 +137,15 @@ public final class TextTarget {
     /** Fallback for fields that refuse SET_TEXT (some web views): put it on the clipboard and paste. */
     private boolean paste(Context ctx, String ins) {
         ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData before = null;
+        try { before = cm.getPrimaryClip(); } catch (Exception ignored) { }
         cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", ins));
-        return node.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+        boolean ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+        // put back whatever you had copied, once the paste has gone through
+        final ClipData restore = before;
+        if (restore != null) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            try { cm.setPrimaryClip(restore); } catch (Exception ignored) { }
+        }, 1500);
+        return ok;
     }
 }

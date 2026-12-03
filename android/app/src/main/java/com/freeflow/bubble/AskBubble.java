@@ -185,11 +185,13 @@ final class AskBubble {
 
     void showStrip() {
         hideStrip();
+        holdScreen(true);
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
         st.setElevation(dp(10));
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(200), size,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
         p.x = lp.x + size + dp(6);
@@ -203,6 +205,7 @@ final class AskBubble {
 
     void hideStrip() {
         if (strip == null) return;
+        if (card == null) holdScreen(false);
         try { wm.removeView(strip); } catch (Exception ignored) { }
         strip = null;
     }
@@ -215,8 +218,27 @@ final class AskBubble {
 
     // ───────── answer card ─────────
 
+    // keep the screen awake while you read — even on the lock screen, where Samsung dims after a few seconds
+    private android.os.PowerManager.WakeLock awakeLock;
+
+    @SuppressWarnings("deprecation")
+    private void holdScreen(boolean on) {
+        try {
+            if (on) {
+                if (awakeLock == null) {
+                    android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                    awakeLock = pm.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                            | android.os.PowerManager.ON_AFTER_RELEASE, "VoxFlow:askCard");
+                    awakeLock.setReferenceCounted(false);
+                }
+                awakeLock.acquire(60_000);   // a minute at most, released as soon as the card closes
+            } else if (awakeLock != null && awakeLock.isHeld()) awakeLock.release();
+        } catch (Exception ignored) { }
+    }
+
     void showCard(String question) {
         dismissCard();
+        holdScreen(true);
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(14), dp(18), dp(12));
@@ -277,6 +299,7 @@ final class AskBubble {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 PixelFormat.TRANSLUCENT);
         // pops out beside the bubble (to its left when it sits on the right edge) — never on top of it
@@ -348,6 +371,7 @@ final class AskBubble {
 
     void dismissCard() {
         if (card == null) return;
+        holdScreen(false);
         try { wm.removeView(card); } catch (Exception ignored) { }
         card = null; mainTv = null; ctxTv = null; headTv = null; stdTv = null;
 

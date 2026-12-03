@@ -223,7 +223,10 @@ public final class Groq {
     public static Quick askQuick(Prefs prefs, String question) throws Exception {
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         boolean regional = !d.region.isEmpty();
-        String sys = "You are a pocket translator and quick assistant inside a phone app. The user speaks: " + langList(prefs)
+        String mode = prefs.askMode();
+        String sys = (mode.equals("general") ? "You are a quick, helpful assistant that is also a great translator, inside a phone app"
+                : mode.equals("translate") ? "You are a strict pocket translator inside a phone app"
+                : "You are a pocket translator and quick assistant inside a phone app") + ". The user speaks: " + langList(prefs)
                 + ". They are learning " + d.baseName + (regional ? " as spoken in " + d.region : "") + ".\n"
                 + "Reply on ONE line in exactly this format: KIND|LANG|TEXT|STANDARD\n"
                 + "- If the user asks how to say / what something means / to translate something, or just says a word or phrase, KIND is T. "
@@ -233,7 +236,11 @@ public final class Groq {
                       + "and STANDARD is the neutral, standard " + d.baseName + " version (leave STANDARD empty if it's identical).\n"
                     : "")
                 + "  For any other target language TEXT is the normal translation and STANDARD is empty. TEXT is ONLY the translation — no quotes, no explanation.\n"
-                + "- Otherwise KIND is A, TEXT is a direct answer in at most 2 short sentences in the language the user spoke, STANDARD is empty.\n"
+                + (mode.equals("translate")
+                    ? "- You ONLY translate. Whatever the user says, treat it as something to translate (KIND is always T). Never answer questions or chat — if they ask a question, translate the question itself.\n"
+                    : mode.equals("general")
+                    ? "- For anything that isn't a translation request, KIND is A and TEXT is a helpful, direct answer in at most 3 short sentences in the language the user spoke. STANDARD is empty.\n"
+                    : "- Otherwise KIND is A, TEXT is a direct answer in at most 2 short sentences in the language the user spoke, STANDARD is empty. When in doubt, prefer translating.\n")
                 + "LANG is the 2-letter code of TEXT's language. Example: T|es|parcero|amigo";
         String raw;
         try { raw = chatWith(prefs, Remote.str(prefs.ctx(), "ask_fast_model", "llama-3.3-70b-versatile"), sys, question); }

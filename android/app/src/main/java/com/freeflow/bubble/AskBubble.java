@@ -66,7 +66,7 @@ final class AskBubble {
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
         face = new TextView(c);
-        face.setText("😊");
+        face.setText("translate".equals(prefs.askMode()) ? "🌐" : "😊");   // translation-only mode wears the globe
         face.setTextSize(24);
         face.setGravity(Gravity.CENTER);
         root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));

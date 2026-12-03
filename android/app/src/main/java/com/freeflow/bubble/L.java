@@ -12,6 +12,13 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("What the bubble does", "Ce que fait la bulle", "Qué hace la burbuja");
+        add("🌐 Translate only", "🌐 Traduire seulement", "🌐 Solo traducir");
+        add("😊 Mostly translate", "😊 Surtout traduire", "😊 Sobre todo traducir");
+        add("✨ Ask anything", "✨ Tout demander", "✨ Preguntar lo que sea");
+        add("Only translates — whatever you say gets translated, no questions answered.", "Traduit seulement — tout ce que vous dites est traduit, aucune question n'est répondue.", "Solo traduce — todo lo que digas se traduce, no responde preguntas.");
+        add("A quick assistant for anything, and still a great translator.", "Un assistant rapide pour tout, et toujours un bon traducteur.", "Un asistente rápido para todo, y sigue siendo un gran traductor.");
+        add("Translation first, and quick answers when you ask something else.", "La traduction d'abord, et des réponses rapides pour le reste.", "Primero traducción, y respuestas rápidas cuando preguntas otra cosa.");
         add("Pause music and videos while I talk", "Mettre en pause musique et vidéos quand je parle", "Pausar música y videos mientras hablo");
         add("YouTube, Spotify and others pause while you record, then carry on.", "YouTube, Spotify et autres se mettent en pause pendant l'enregistrement, puis reprennent.", "YouTube, Spotify y otros se pausan mientras grabas y luego siguen.");
         add("Language I'm learning", "Langue que j'apprends", "Idioma que estoy aprendiendo");

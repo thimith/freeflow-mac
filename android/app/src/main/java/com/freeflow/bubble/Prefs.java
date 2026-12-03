@@ -89,6 +89,9 @@ public final class Prefs {
     /** Language variety you're learning (instant translator answers like a local there). */
     public String learnDialect() { return p.getString("learnDialect", "es-CO"); }
     public void learnDialect(String v) { p.edit().putString("learnDialect", v).apply(); }
+    /** Ask bubble mode: "translate" (only translates), "lean" (translation first, quick answers too), "general" (assistant). */
+    public String askMode() { return p.getString("askMode", "lean"); }
+    public void askMode(String v) { p.edit().putString("askMode", v).apply(); }
     /** The always-on instant translator / ask bubble. */
     public boolean askBubble() { return p.getBoolean("askBubble", false); }
     public void askBubble(boolean v) { p.edit().putBoolean("askBubble", v).apply(); }

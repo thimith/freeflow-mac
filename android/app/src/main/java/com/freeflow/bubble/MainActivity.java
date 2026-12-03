@@ -177,6 +177,19 @@ public class MainActivity extends Activity {
         ak.addView(toggle("Always-on ask bubble",
                 "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.",
                 prefs.askBubble(), PURPLE, v -> { prefs.askBubble(v); FlowService.reload(); }));
+        ak.addView(label("What the bubble does"));
+        LinearLayout modes = hrow();
+        modes.setPadding(0, dp(6), 0, 0);
+        String[][] M = {{"translate", "🌐 Translate only"}, {"lean", "😊 Mostly translate"}, {"general", "✨ Ask anything"}};
+        for (String[] m : M) {
+            modes.addView(pill(m[1], m[0].equals(prefs.askMode()), v -> { prefs.askMode(m[0]); FlowService.reload(); showMain(); }),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        ak.addView(modes);
+        ak.addView(note(prefs.askMode().equals("translate") ? "Only translates — whatever you say gets translated, no questions answered."
+                : prefs.askMode().equals("general") ? "A quick assistant for anything, and still a great translator."
+                : "Translation first, and quick answers when you ask something else."));
+
         ak.addView(label("Language I'm learning"));
         ak.addView(note("Answers come the way locals say it, with the neutral version underneath."));
         LinearLayout dl = hrow();

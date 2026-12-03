@@ -611,6 +611,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         mode = m;
         editSource = m == Mode.EDIT ? target.selectedOrAll() : null;
         recording = true;
+        grabAudio();
         recStartedAt = android.os.SystemClock.elapsedRealtime();
         if (m != Mode.ASK) startFx();
         triedTrampoline = false;
@@ -660,6 +661,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     void onMicFailed(String why) {
         if (mode == Mode.ASK && ask != null) { ask.hideStrip(); ask.dismissCard(); ask.btn.setState(BubbleButton.State.IDLE); ask.sleep(true); }
         recording = false;
+        releaseAudio();
         holdMode = false;
         if (Mic.isRunning()) Mic.cancel();
         RecorderService.stop(this);
@@ -692,6 +694,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private void stopRecording() {
         if (!recording) return;
         recording = false;
+        releaseAudio();
         h.removeCallbacks(micCheck);
         File wav = Mic.stop(getCacheDir());
         float peak = Mic.peak();
@@ -758,6 +761,31 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 wav.delete();
             }
         });
+    }
+
+    // ───────── pause music / videos while you talk ─────────
+
+    private android.media.AudioFocusRequest focusReq;
+
+    private void grabAudio() {
+        if (!prefs.pauseMedia() || focusReq != null) return;
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            focusReq = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                    .setAudioAttributes(new android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setOnAudioFocusChangeListener(f -> { })
+                    .build();
+            am.requestAudioFocus(focusReq);
+        } catch (Exception e) { focusReq = null; }
+    }
+
+    /** Hand the audio back so the video / song can carry on. */
+    private void releaseAudio() {
+        if (focusReq == null) return;
+        try { ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).abandonAudioFocusRequest(focusReq); } catch (Exception ignored) { }
+        focusReq = null;
     }
 
     // ───────── ask bubble ─────────
@@ -844,6 +872,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         h.removeCallbacks(micCheck);
         if (recording) {
             recording = false;
+            releaseAudio();
             holdMode = false;
             Mic.cancel();
             RecorderService.stop(this);
@@ -1049,6 +1078,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         p.gravity = lp.gravity;
         p.x = lp.x + (bubble.getWidth() > 0 ? bubble.getWidth() : dp(70)) + dp(4);
         p.y = Math.max(dp(24), lp.y - dp(10));
+        p.windowAnimations = 0;   // no slow fade: gone the moment you pick
         try { wm.addView(root, p); popup = root; } catch (Exception ignored) { }
     }
 
@@ -1082,7 +1112,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         g.setColor(Color.rgb(48, 48, 58));
         g.setCornerRadius(dp(12));
         t.setBackground(g);
-        t.setOnClickListener(v -> { haptic(v); onTap.run(); });
+        final boolean[] fired = {false};
+        t.setOnClickListener(v -> {
+            if (fired[0]) return;
+            fired[0] = true;
+            haptic(v);
+            g.setColor(0xFF7C4DFF);          // light up the choice for a split second…
+            t.setScaleX(0.96f); t.setScaleY(0.96f);
+            h.postDelayed(onTap, 110);       // …then the menu vanishes at once
+        });
         return t;
     }
 

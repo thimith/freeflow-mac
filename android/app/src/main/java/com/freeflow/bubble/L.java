@@ -12,6 +12,8 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Pause music and videos while I talk", "Mettre en pause musique et vidéos quand je parle", "Pausar música y videos mientras hablo");
+        add("YouTube, Spotify and others pause while you record, then carry on.", "YouTube, Spotify et autres se mettent en pause pendant l'enregistrement, puis reprennent.", "YouTube, Spotify y otros se pausan mientras grabas y luego siguen.");
         add("Language I'm learning", "Langue que j'apprends", "Idioma que estoy aprendiendo");
         add("Answers come the way locals say it, with the neutral version underneath.",
                 "Les réponses arrivent comme les gens du coin le disent, avec la version standard en dessous.",

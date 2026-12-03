@@ -102,6 +102,9 @@ public final class Prefs {
     public void theme(String id) { p.edit().putString("theme", id).apply(); }
 
     public boolean haptics() { return p.getBoolean("haptics", true); }
+    /** Pause music / videos while recording (audio focus). */
+    public boolean pauseMedia() { return p.getBoolean("pauseMedia", true); }
+    public void pauseMedia(boolean v) { p.edit().putBoolean("pauseMedia", v).apply(); }
     public void haptics(boolean v) { p.edit().putBoolean("haptics", v).apply(); }
 
     /** Up to 4 quick translation targets (Langs ids). */

@@ -281,6 +281,7 @@ public class MainActivity extends Activity {
 
         LinearLayout more = card(adv, "⚙️", "More bubble options", null);
         more.addView(toggle("Vibrate on tap", null, prefs.haptics(), BLUE, prefs::haptics));
+        more.addView(toggle("Pause music and videos while I talk", "YouTube, Spotify and others pause while you record, then carry on.", prefs.pauseMedia(), BLUE, prefs::pauseMedia));
         LinearLayout r = hrow();
         r.setPadding(0, dp(6), 0, 0);
         r.addView(pill("Reset bubble position", false, v -> { prefs.resetBubble(); FlowService.reload(); toast(L.t("Bubble moved back to the right edge")); }));

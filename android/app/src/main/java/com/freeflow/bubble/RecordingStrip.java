@@ -51,12 +51,34 @@ public class RecordingStrip extends View {
     public void reset() {
         start = SystemClock.elapsedRealtime();
         status = null;
+        workStart = 0; workDone = false;
         glyphs.setLength(0);
         for (int i = 0; i < levels.length; i++) levels[i] = 0;
         invalidate();
     }
 
     public void setStatus(String s) { status = s; invalidate(); }
+
+    // ── estimated progress: the outline fills green while it works ──
+    private long workStart, workEstimate;
+    private boolean workDone;
+    private final Paint prog = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path border = new android.graphics.Path();
+    private final android.graphics.PathMeasure pm = new android.graphics.PathMeasure();
+    private final android.graphics.Path seg = new android.graphics.Path();
+
+    /** Start filling the outline over roughly {@code ms} (an estimate — it never claims 100% until it's really done). */
+    public void startProgress(long ms) { workStart = SystemClock.elapsedRealtime(); workEstimate = Math.max(400, ms); workDone = false; invalidate(); }
+
+    /** Done: snap to full green. */
+    public void finishProgress() { if (workStart > 0) { workDone = true; invalidate(); } }
+
+    private float progress() {
+        if (workStart == 0) return -1;
+        if (workDone) return 1f;
+        float t = (SystemClock.elapsedRealtime() - workStart) / (float) workEstimate;
+        return (float) Math.min(0.92, 0.92 * (1 - Math.exp(-2.2 * t)));   // eases toward 92%, waits for the real finish
+    }
 
     public void push(float level) {
         System.arraycopy(levels, 1, levels, 0, levels.length - 1);
@@ -98,22 +120,33 @@ public class RecordingStrip extends View {
         c.drawLine(x.centerX() - k, x.centerY() - k, x.centerX() + k, x.centerY() + k, xl);
         c.drawLine(x.centerX() - k, x.centerY() + k, x.centerX() + k, x.centerY() - k, xl);
 
-        float left = 12 * dp, right = x.left - 8 * dp;
+        float left = 9 * dp, right = x.left - 5 * dp;
+
+        float pr = progress();
+        if (pr > 0) {
+            // green outline growing around the strip
+            border.reset();
+            border.addRoundRect(body, corner(), corner(), android.graphics.Path.Direction.CW);
+            pm.setPath(border, true);
+            seg.reset();
+            pm.getSegment(0, pm.getLength() * pr, seg, true);
+            prog.setStyle(Paint.Style.STROKE);
+            prog.setStrokeWidth(2.4f * dp);
+            prog.setStrokeCap(Paint.Cap.ROUND);
+            prog.setColor(0xFF4ADE80);
+            c.drawPath(seg, prog);
+        }
 
         if (status != null) {
-            txt.setTextSize(12 * dp);
-            txt.setTextAlign(Paint.Align.LEFT);
-            txt.setColor(theme.stripFg);
-            // little spinner
+            // just the spinner — no words
             Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
             sp.setStyle(Paint.Style.STROKE);
             sp.setStrokeWidth(2 * dp);
             sp.setStrokeCap(Paint.Cap.ROUND);
             sp.setColor(theme.stripFg);
-            float r = 7 * dp;
-            c.drawArc(new RectF(left, cy - r, left + 2 * r, cy + r), spin, 260, false, sp);
+            float r = 7 * dp, scx = (left + right) / 2f;
+            c.drawArc(new RectF(scx - r, cy - r, scx + r, cy + r), spin, 260, false, sp);
             spin = (spin + 9) % 360;
-            c.drawText(status, left + 2 * r + 8 * dp, cy + 4.5f * dp, txt);
             postInvalidateOnAnimation();
             return;
         }

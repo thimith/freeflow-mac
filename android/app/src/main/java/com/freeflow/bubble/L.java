@@ -12,6 +12,12 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Other", "Autre", "Otro");
+        add("Languages I speak", "Langues que je parle", "Idiomas que hablo");
+        add("Translate to", "Traduire vers", "Traducir a");
+        add("The translate button offers these languages first. Every other language stays one tap away under “Other”.",
+                "Le bouton de traduction propose d'abord ces langues. Toutes les autres restent à un geste, sous « Autre ».",
+                "El botón de traducir ofrece primero estos idiomas. Los demás siguen a un toque en “Otro”.");
         add("Dictation", "Dictée", "Dictado");
         add("Translation", "Traduction", "Traducción");
         add("Text improvement", "Amélioration du texte", "Mejorar texto");

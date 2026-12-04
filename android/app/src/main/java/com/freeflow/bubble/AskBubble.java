@@ -188,14 +188,15 @@ final class AskBubble {
         holdScreen(true);
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
         st.setElevation(dp(10));
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(140), size,
+        int sh = dp(prefs.largeBubble() ? 46 : 40);   // same size as the dictation strip
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W), sh,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
         p.x = lp.x + size + dp(6);
-        p.y = lp.y;
+        p.y = lp.y + (size - sh) / 2;
         try { wm.addView(st, p); strip = st; } catch (Exception e) { Diag.error("ask strip", e); }
     }
 

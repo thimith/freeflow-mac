@@ -614,6 +614,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         mode = m;
         editSource = m == Mode.EDIT ? target.selectedOrAll() : null;
         recording = true;
+        recStartedAt = android.os.SystemClock.elapsedRealtime();
         grabAudio();
         hideCopyChip(false);
         recStartedAt = android.os.SystemClock.elapsedRealtime();
@@ -719,7 +720,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         busy = true;
         b.setState(BubbleButton.State.BUSY);
-        if (strip != null) strip.setStatus(theme.matrix ? "DECRYPTING…" : theme.arc ? "PROCESSING" : mode == Mode.EDIT ? "Rewriting…" : "Transcribing…");
+        if (strip != null) {
+            strip.setStatus("…");
+            // rough guess of how long it'll take: grows with how long you talked, more when the AI rewrites
+            long talked = android.os.SystemClock.elapsedRealtime() - recStartedAt;
+            long est = 700 + talked / 8 + (mode == Mode.EDIT || prefs.aiCleanup() ? 1200 : 0);
+            strip.startProgress(est);
+        }
         final TextTarget t = target;
         final Mode m = mode;
         final String source = editSource;
@@ -975,7 +982,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         st.setElevation(dp(10));
         // same height as a bubble button → the ✕ is exactly the size of the stop circle
         int hgt = dp(prefs.largeBubble() ? 46 : 40);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(prefs.largeBubble() ? 160 : 140), hgt,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(STRIP_W), hgt,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
@@ -1018,14 +1025,20 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         return y;
     }
 
+    /** Every waveform strip (dictation and smart bubble) has exactly this width. */
+    static final int STRIP_W = 72;
+    private long recStartedAt;
+
     private void hideCancel() {
         strip = null;
         if (cancelChip == null) return;
         final View v = cancelChip;
         cancelChip = null;
-        // tuck back into the button, then go
+        // finish the green outline, then tuck back into the button
+        boolean filled = false;
+        if (v instanceof RecordingStrip) { ((RecordingStrip) v).finishProgress(); filled = true; }
         v.animate().cancel();
-        v.animate().scaleX(0.15f).alpha(0f).setDuration(150)
+        v.animate().setStartDelay(filled ? 160 : 0).scaleX(0.15f).alpha(0f).setDuration(150)
                 .setInterpolator(new android.view.animation.AccelerateInterpolator())
                 .withEndAction(() -> { try { wm.removeView(v); } catch (Exception ignored) { } })
                 .start();
@@ -1131,7 +1144,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 row.addView(tile(l.flag + "  " + shortName(l), () -> translate(l)), half());
                 n++;
             }
-            card.addView(tile("🌐  More languages", () -> showMenu(true)), full());
+            card.addView(tile("🌐  " + L.t("Other"), () -> showMenu(true)), full());
         }
 
         FrameLayout root = new FrameLayout(this);

@@ -115,13 +115,31 @@ public final class Prefs {
     public void pauseMedia(boolean v) { p.edit().putBoolean("pauseMedia", v).apply(); }
     public void haptics(boolean v) { p.edit().putBoolean("haptics", v).apply(); }
 
-    /** Up to 4 quick translation targets (Langs ids). */
+    /** Translation targets = the languages you speak, each in the variety you picked (es → es-CO …). */
     public String[] quickLangs() {
-        String[] out = new String[4];
-        String[] def = {"es-CO", "en-US", "fr-FR", ""};
-        for (int i = 0; i < 4; i++) out[i] = p.getString("quick" + i, def[i]);
-        return out;
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String code : myLanguages()) {
+            String id = variantFor(code);
+            if (Langs.byId(id) == null) id = code;
+            if (Langs.byId(id) != null && !out.contains(id)) out.add(id);
+        }
+        return out.toArray(new String[0]);
     }
+
+    /** Which variety of a language you translate into. */
+    public String variantFor(String code) {
+        String def;
+        switch (code) {
+            case "es": def = "es-CO"; break;
+            case "en": def = "en-US"; break;
+            case "fr": def = "fr-FR"; break;
+            case "pt": def = "pt-BR"; break;
+            default: def = code;
+        }
+        return p.getString("variant_" + code, def);
+    }
+    public void variantFor(String code, String id) { p.edit().putString("variant_" + code, id).apply(); }
+
     public void quickLang(int i, String id) { p.edit().putString("quick" + i, id).apply(); }
 
     public int bubbleY(int def) { return p.getInt("bubbleY", def); }

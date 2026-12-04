@@ -147,37 +147,32 @@ public class MainActivity extends Activity {
 
         // ── features: what VoxFlow does for you (everything below follows these)
         LinearLayout feat = card(root, "🎛️", "Features", "Switch off what you don't use — its button and settings disappear");
-        feat.addView(toggle("🎙️  Dictation", null, prefs.featDictate(), PURPLE, v -> { prefs.featDictate(v); FlowService.reload(); showMain(); }));
-        feat.addView(toggle("🌐  Translation", null, prefs.translateEnabled(), PURPLE, v -> { prefs.translateEnabled(v); FlowService.reload(); showMain(); }));
-        feat.addView(toggle("✨  Text improvement", null, prefs.featImprove(), PURPLE, v -> { prefs.featImprove(v); FlowService.reload(); showMain(); }));
-        feat.addView(toggle("😊  Smart bubble", null, prefs.askBubble(), PURPLE, v -> { prefs.askBubble(v); FlowService.reload(); showMain(); }));
+        feat.addView(withIcon(iconOf(BubbleButton.Kind.MIC), toggle("Dictation", null, prefs.featDictate(), PURPLE, v -> { prefs.featDictate(v); FlowService.reload(); showMain(); })));
+        feat.addView(withIcon(iconOf(BubbleButton.Kind.TRANSLATE), toggle("Translation", null, prefs.translateEnabled(), PURPLE, v -> { prefs.translateEnabled(v); FlowService.reload(); showMain(); })));
+        feat.addView(withIcon(iconOf(BubbleButton.Kind.EDIT), toggle("Text improvement", null, prefs.featImprove(), PURPLE, v -> { prefs.featImprove(v); FlowService.reload(); showMain(); })));
+        feat.addView(withIcon(smileIcon(), toggle("Smart bubble", null, prefs.askBubble(), PURPLE, v -> { prefs.askBubble(v); FlowService.reload(); showMain(); })));
 
-        // ── languages
-        LinearLayout voice = card(prefs.featDictate() || prefs.askBubble() ? root : new LinearLayout(this),
-                "🌍", "Languages I speak", "VoxFlow follows you between them");
+        // ── languages: the ones you speak are also the ones you translate between
+        boolean anyLang = prefs.featDictate() || prefs.translateEnabled() || prefs.askBubble();
+        LinearLayout voice = card(anyLang ? root : new LinearLayout(this),
+                iconOf(BubbleButton.Kind.TRANSLATE), "Languages", "The languages you speak — VoxFlow follows you between them, and translates between them");
         myLangChips = hrow();
         voice.addView(scroll(myLangChips));
-        buildMyLangs();
-        voice.addView(toggle("Stick to these languages when I speak",
-                "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
-                prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
-
-        // ── translation
-        LinearLayout tr = card(prefs.translateEnabled() ? root : new LinearLayout(this),
-                "🌐", "Translation", "The 文A button translates what you typed");
-        LinearLayout slotsBox = new LinearLayout(this);
-        slotsBox.setOrientation(LinearLayout.VERTICAL);
-        slotsBox.addView(label("Quick languages (up to 4)"));
+        if (prefs.featDictate() || prefs.askBubble())
+            voice.addView(toggle("Stick to these languages when I speak",
+                    "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
+                    prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
         langSlots = new LinearLayout(this);
         langSlots.setOrientation(LinearLayout.VERTICAL);
-        slotsBox.addView(langSlots);
-        buildSlots();
-        info(tr, "Every other language stays one tap away under “More languages”.");
-        tr.addView(slotsBox);
+        if (prefs.translateEnabled()) {
+            voice.addView(langSlots);
+            info(voice, "The translate button offers these languages first. Every other language stays one tap away under “More languages”.");
+        }
+        buildMyLangs();
 
         // ── ask bubble (instant translator + quick questions)
         LinearLayout ak = card(prefs.askBubble() ? root : new LinearLayout(this),
-                "😊", "Smart bubble", "A small bubble that's always there: tap, ask, get the answer");
+                smileIcon(), "Smart bubble", "A small bubble that's always there: tap, ask, get the answer");
         info(ak, "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.");
         ak.addView(label("What the bubble does"));
         LinearLayout modes = hrow();
@@ -270,11 +265,11 @@ public class MainActivity extends Activity {
         root.addView(adv);
 
         LinearLayout dictOnly = prefs.featDictate() ? adv : new LinearLayout(this);
-        LinearLayout ai = card(dictOnly, "✨", "AI cleanup", null);
+        LinearLayout ai = card(dictOnly, iconOf(BubbleButton.Kind.EDIT), "AI cleanup", null);
         ai.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
-        LinearLayout words = card(dictOnly, "📖", "My words", "Names and places, spelled your way");
+        LinearLayout words = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "My words", "Names and places, spelled your way");
         dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
         dict.setSingleLine(false);
         dict.setMinLines(3);
@@ -284,7 +279,7 @@ public class MainActivity extends Activity {
         words.addView(dict);
         info(words, ("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to VoxFlow words” from the menu."));
 
-        LinearLayout codes = card(dictOnly, "⚡", "Code words", "Say a phrase, get your text");
+        LinearLayout codes = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "Code words", "Say a phrase, get your text");
         EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
         snip.setSingleLine(false);
         snip.setMinLines(3);
@@ -609,25 +604,25 @@ public class MainActivity extends Activity {
             sb.setStroke(dp(1), 0x66FFFFFF);
             sup.setBackground(sb);
             sup.setOnClickListener(v -> Support.donate(this, prefs));
-            top.addView(sup);
-        }
-        h.addView(top);
-
-        if (withSupport) {
-            TextView share = text("🎁  " + L.t("Share with a friend"), 12, true, TEXT);
+            LinearLayout pills = new LinearLayout(this);
+            pills.setOrientation(LinearLayout.VERTICAL);
+            pills.setGravity(Gravity.END);
+            pills.addView(sup);
+            TextView share = text("🎁  " + L.t("Share with a friend"), 11, true, TEXT);
             share.setGravity(Gravity.CENTER);
-            share.setPadding(dp(14), dp(4), dp(14), dp(4));
+            share.setPadding(dp(10), dp(3), dp(10), dp(3));
             GradientDrawable shb = new GradientDrawable();
-            shb.setCornerRadius(dp(20));
-            shb.setColor(0x33FFFFFF);
-            shb.setStroke(dp(1), 0x66FFFFFF);
+            shb.setCornerRadius(dp(14));
+            shb.setColor(0x22FFFFFF);
+            shb.setStroke(dp(1), 0x55FFFFFF);
             share.setBackground(shb);
             share.setOnClickListener(v -> shareApp());
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
-            slp.topMargin = dp(8);
-            slp.gravity = Gravity.CENTER_HORIZONTAL;
-            h.addView(share, slp);
+            LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(-2, -2);
+            shl.topMargin = dp(5);
+            pills.addView(share, shl);
+            top.addView(pills);
         }
+        h.addView(top);
 
         legend = new LinearLayout(this);
         legend.setOrientation(LinearLayout.HORIZONTAL);
@@ -787,12 +782,14 @@ public class MainActivity extends Activity {
                 if (m.contains(code)) { if (m.size() > 1) m.remove(code); } else m.add(code);
                 prefs.myLanguages(m);
                 buildMyLangs();
+                FlowService.reload();
             });
             myLangChips.addView(chip);
         }
         TextView more = chip("+  " + L.t("More languages"), false);
         more.setOnClickListener(v -> pickMoreLanguages());
         myLangChips.addView(more);
+        buildSlots();
     }
 
     /** Every language Whisper understands, ticked = one you speak. */
@@ -822,46 +819,31 @@ public class MainActivity extends Activity {
 
     // ───────── translation slots ─────────
 
+    /** For each language you speak that has regional versions: which one the translate button uses. */
     private void buildSlots() {
+        if (langSlots == null) return;
         langSlots.removeAllViews();
-        String[] q = prefs.quickLangs();
-        for (int i = 0; i < 4; i++) {
-            final int slot = i;
-            Langs.Lang l = Langs.byId(q[i]);
-            if (l == null) {
-                TextView add = text("+  Add a language", 15, true, 0xFFB9A6FF);
-                add.setGravity(Gravity.CENTER);
-                add.setPadding(0, dp(16), 0, dp(16));
-                GradientDrawable g = new GradientDrawable();
-                g.setCornerRadius(dp(16));
-                g.setColor(0x0FFFFFFF);
-                g.setStroke(dp(2), 0x557C4DFF, dp(8), dp(6));
-                add.setBackground(g);
-                add.setOnClickListener(v -> pickLanguage(slot));
-                langSlots.addView(add, slotLp());
-                continue;
-            }
+        if (!prefs.translateEnabled()) return;
+        boolean first = true;
+        for (String code : prefs.myLanguages()) {
+            java.util.List<Langs.Lang> vars = new java.util.ArrayList<>();
+            for (Langs.Lang l : Langs.ALL) if (l.id.startsWith(code + "-")) vars.add(l);
+            if (vars.size() < 2) continue;
+            if (first) { langSlots.addView(label("Translate into")); first = false; }
+            Langs.Lang cur = Langs.byId(prefs.variantFor(code));
+            if (cur == null) cur = vars.get(0);
             LinearLayout row = hrow();
-            row.setPadding(dp(14), dp(12), dp(10), dp(12));
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(16));
-            g.setColor(CARD2);
-            g.setStroke(dp(1), LINE);
-            row.setBackground(g);
-            row.addView(text(l.flag, 30, false, TEXT));
-            LinearLayout names = new LinearLayout(this);
-            names.setOrientation(LinearLayout.VERTICAL);
-            names.setPadding(dp(14), 0, dp(6), 0);
-            int paren = l.label.indexOf(" (");
-            names.addView(text(paren > 0 ? l.label.substring(0, paren) : l.label, 17, true, TEXT));
-            if (paren > 0) names.addView(text(l.label.substring(paren + 2, l.label.length() - 1), 13, false, MUTED));
-            row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(pill("Change", false, v -> pickLanguage(slot)));
-            TextView x = text("✕", 16, true, MUTED);
-            x.setPadding(dp(12), dp(6), dp(6), dp(6));
-            x.setOnClickListener(v -> { prefs.quickLang(slot, ""); compactSlots(); buildSlots(); });
-            row.addView(x);
-            langSlots.addView(row, slotLp());
+            row.setPadding(0, dp(6), 0, 0);
+            row.addView(pill(cur.chip() + "  ▾", false, v -> {
+                String[] names = new String[vars.size()];
+                int sel = 0;
+                for (int i = 0; i < names.length; i++) { names[i] = vars.get(i).chip(); if (vars.get(i).id.equals(prefs.variantFor(code))) sel = i; }
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle(Langs.spokenName(code))
+                        .setSingleChoiceItems(names, sel, (d, w) -> { prefs.variantFor(code, vars.get(w).id); d.dismiss(); buildSlots(); FlowService.reload(); })
+                        .setNegativeButton(L.t("Cancel"), null).show();
+            }));
+            langSlots.addView(row);
         }
     }
 
@@ -1301,6 +1283,54 @@ public class MainActivity extends Activity {
 
     /** A card with an emoji badge, title and subtitle; returns the body to add content to. */
     private LinearLayout card(LinearLayout parent, String emoji, String title, String subtitle) {
+        TextView badge = text(emoji, 18, false, TEXT);
+        badge.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x557C4DFF, 0x55286EFF});
+        bg.setCornerRadius(dp(12));
+        badge.setBackground(bg);
+        return card(parent, badge, title, subtitle);
+    }
+
+    /** A bubble button, drawn in your theme, as a section / feature icon. */
+    private View iconOf(BubbleButton.Kind kind) {
+        Theme t = Theme.byId(prefs.theme());
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(t.capsule);
+        g.setCornerRadius(dp(12));
+        g.setStroke(Math.max(1, dp(1)), t.stroke);
+        f.setBackground(g);
+        BubbleButton b = new BubbleButton(this, kind, t);
+        b.setClickable(false);
+        f.addView(b, new android.widget.FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
+        return f;
+    }
+
+    /** The smart bubble's face (globe in translate-only mode). */
+    private View smileIcon() {
+        Theme t = Theme.byId(prefs.theme());
+        TextView f = text("translate".equals(prefs.askMode()) ? "🌐" : "😊", 20, false, TEXT);
+        f.setGravity(Gravity.CENTER);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(t.capsule);
+        g.setCornerRadius(dp(12));
+        g.setStroke(Math.max(1, dp(1)), t.stroke);
+        f.setBackground(g);
+        return f;
+    }
+
+    /** Icon on the left of a switch row. */
+    private View withIcon(View icon, View row) {
+        LinearLayout r = (LinearLayout) row;
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(dp(40), dp(40));
+        l.setMarginEnd(dp(12));
+        l.gravity = Gravity.CENTER_VERTICAL;
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(icon, 0, l);
+        return r;
+    }
+
+    private LinearLayout card(LinearLayout parent, View badge, String title, String subtitle) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(16), dp(16), dp(16), dp(14));
@@ -1316,11 +1346,6 @@ public class MainActivity extends Activity {
         LinearLayout head = hrow();
         head.setPadding(0, 0, 0, dp(12));
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView badge = text(emoji, 18, false, TEXT);
-        badge.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x557C4DFF, 0x55286EFF});
-        bg.setCornerRadius(dp(12));
-        badge.setBackground(bg);
         head.addView(badge, new LinearLayout.LayoutParams(dp(40), dp(40)));
         TextView ttl = text(title, 18, true, TEXT);
         ttl.setPadding(dp(12), 0, 0, 0);

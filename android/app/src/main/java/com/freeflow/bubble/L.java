@@ -12,6 +12,17 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Dictation", "Dictée", "Dictado");
+        add("Translation", "Traduction", "Traducción");
+        add("Text improvement", "Amélioration du texte", "Mejorar texto");
+        add("Languages", "Langues", "Idiomas");
+        add("The languages you speak — VoxFlow follows you between them, and translates between them",
+                "Les langues que vous parlez — VoxFlow vous suit de l'une à l'autre et traduit entre elles",
+                "Los idiomas que hablas — VoxFlow te sigue entre ellos y traduce entre ellos");
+        add("Translate into", "Traduire en", "Traducir a");
+        add("The translate button offers these languages first. Every other language stays one tap away under “More languages”.",
+                "Le bouton de traduction propose d'abord ces langues. Toutes les autres restent à un geste, sous « Plus de langues ».",
+                "El botón de traducir ofrece primero estos idiomas. Los demás siguen a un toque en “Más idiomas”.");
         add("Features", "Fonctions", "Funciones");
         add("Switch off what you don't use — its button and settings disappear", "Désactivez ce que vous n'utilisez pas — le bouton et ses réglages disparaissent", "Apaga lo que no usas — su botón y sus ajustes desaparecen");
         add("🎙️  Dictation", "🎙️  Dictée", "🎙️  Dictado");

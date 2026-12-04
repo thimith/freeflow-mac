@@ -137,13 +137,36 @@ public final class Groq {
             double w = Math.max(0.1, sg.optDouble("end", 1) - sg.optDouble("start", 0));
             sum += sg.optDouble("avg_logprob", -5) * w; weight += w;
         }
-        String text = cleanTranscript(o.optString("text", ""));
+        String text = cleanTranscript(dropTailHallucination(o.optString("text", ""), segs));
         // silence: Whisper sometimes "hears" its own hint (your vocabulary list) — throw that away
         if (echoesPrompt(text, prompt) || (segs != null && segs.length() > 0 && minNoSpeech > 0.6 && weight > 0 && sum / weight < -0.6)) {
             Diag.log("transcript dropped as silence/hint echo: \"" + (text.length() > 40 ? text.substring(0, 40) + "…" : text) + "\"");
             text = "";
         }
         return new Heard(text, codeOf(o.optString("language", null)), weight > 0 ? sum / weight : -99);
+    }
+
+    private static final java.util.regex.Pattern SIGN_OFF = java.util.regex.Pattern.compile(
+            "(?i)^\\s*(thank you( so much| very much)?( for watching)?|thanks( for watching)?|gracias( por ver)?|merci( beaucoup)?|bye( bye)?|you)[.!¡ ]*$");
+
+    /**
+     * Whisper's favourite invention: a "Thank you." / "Gracias." tacked on at the end, heard in the silence after you stop.
+     * If the last segment is just a sign-off and Whisper itself thinks it was probably silence, cut it.
+     */
+    static String dropTailHallucination(String full, org.json.JSONArray segs) {
+        if (segs == null || segs.length() < 1 || full == null) return full;
+        JSONObject last = segs.optJSONObject(segs.length() - 1);
+        if (last == null) return full;
+        String lt = last.optString("text", "").trim();
+        if (!SIGN_OFF.matcher(lt).matches()) return full;
+        boolean suspicious = last.optDouble("no_speech_prob", 0) > 0.2 || last.optDouble("avg_logprob", 0) < -0.55
+                || segs.length() == 1;   // the whole thing is "thank you" — almost always silence
+        if (!suspicious) return full;
+        String f = full.trim();
+        int at = f.toLowerCase(java.util.Locale.ROOT).lastIndexOf(lt.toLowerCase(java.util.Locale.ROOT));
+        if (at < 0) return full;
+        Diag.log("dropped made-up ending: \"" + lt + "\"");
+        return f.substring(0, at).trim();
     }
 
     /** True when the "transcript" is just the vocabulary hint coming back (happens on silence). */

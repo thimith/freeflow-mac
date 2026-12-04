@@ -12,6 +12,13 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Features", "Fonctions", "Funciones");
+        add("Switch off what you don't use — its button and settings disappear", "Désactivez ce que vous n'utilisez pas — le bouton et ses réglages disparaissent", "Apaga lo que no usas — su botón y sus ajustes desaparecen");
+        add("🎙️  Dictation", "🎙️  Dictée", "🎙️  Dictado");
+        add("🌐  Translation", "🌐  Traduction", "🌐  Traducción");
+        add("✨  Text improvement", "✨  Amélioration du texte", "✨  Mejorar texto");
+        add("😊  Smart bubble", "😊  Bulle intelligente", "😊  Burbuja inteligente");
+        add("Smart bubble", "Bulle intelligente", "Burbuja inteligente");
         add("What the bubble does", "Ce que fait la bulle", "Qué hace la burbuja");
         add("🌐 Translate only", "🌐 Traduire seulement", "🌐 Solo traducir");
         add("😊 Mostly translate", "😊 Surtout traduire", "😊 Sobre todo traducir");

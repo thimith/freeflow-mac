@@ -188,7 +188,7 @@ final class AskBubble {
         holdScreen(true);
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
         st.setElevation(dp(10));
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(200), size,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(140), size,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,

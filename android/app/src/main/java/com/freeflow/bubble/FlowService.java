@@ -167,7 +167,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         AccessibilityNodeInfo f = focusedEditable();
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean kbd = keyboardVisible();
-        boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || kbd);
+        boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || kbd)
+                && bubble != null && bubble.getChildCount() > 0;   // every feature switched off → no bubble
         if (f == null && kbd) {
             Diag.log("MISS? keyboard is up but no text box found — " + lastFocusInfo);
             // usually a screen still sliding in (e.g. a new app opening): look again shortly, a few times
@@ -313,19 +314,18 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         bubble.setElevation(dp(12));
 
         edit = new BubbleButton(this, BubbleButton.Kind.EDIT, theme);
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(btn, btn);
-        elp.bottomMargin = dp(5);
-        bubble.addView(edit, elp);
-
         tr = new BubbleButton(this, BubbleButton.Kind.TRANSLATE, theme);
-        if (prefs.translateEnabled()) {   // people who only dictate get a two-button bubble
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(btn, btn);
-            tlp.bottomMargin = dp(5);
-            bubble.addView(tr, tlp);
-        }
-
         mic = new BubbleButton(this, BubbleButton.Kind.MIC, theme);
-        bubble.addView(mic, new LinearLayout.LayoutParams(btn, btn));
+        // only the features you switched on get a button
+        java.util.List<View> on = new java.util.ArrayList<>();
+        if (prefs.featImprove()) on.add(edit);
+        if (prefs.translateEnabled()) on.add(tr);
+        if (prefs.featDictate()) on.add(mic);
+        for (int i = 0; i < on.size(); i++) {
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(btn, btn);
+            if (i < on.size() - 1) blp.bottomMargin = dp(5);
+            bubble.addView(on.get(i), blp);
+        }
 
         // tap = action · drag = move · long-press anywhere = settings
         mic.setOnTouchListener(new Toucher(this::micTap));
@@ -975,7 +975,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         st.setElevation(dp(10));
         // same height as a bubble button → the ✕ is exactly the size of the stop circle
         int hgt = dp(prefs.largeBubble() ? 46 : 40);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(prefs.largeBubble() ? 220 : 200), hgt,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(prefs.largeBubble() ? 160 : 140), hgt,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
@@ -1044,14 +1044,14 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             @Override protected void onDraw(Canvas cv) {
                 float w = getWidth(), hh = getHeight(), d = getResources().getDisplayMetrics().density;
                 pt.setStyle(android.graphics.Paint.Style.FILL);
-                pt.setColor(0x66000000);
+                pt.setColor(0x55000000);
                 cv.drawCircle(w / 2, hh / 2, Math.min(w, hh) / 2, pt);
                 pt.setStyle(android.graphics.Paint.Style.STROKE);
                 pt.setStrokeWidth(1.6f * d);
-                pt.setColor(0xDDFFFFFF);
+                pt.setColor(0xFF4ADE80);   // green
                 float s = 7f * d, cx = w / 2, cy = hh / 2;
                 cv.drawRoundRect(new RectF(cx - s * 0.55f, cy - s * 0.35f, cx + s * 0.75f, cy + s * 0.95f), 2 * d, 2 * d, pt);
-                pt.setColor(0x99FFFFFF);
+                pt.setColor(0xAA4ADE80);
                 cv.drawRoundRect(new RectF(cx - s * 0.95f, cy - s * 0.95f, cx + s * 0.35f, cy + s * 0.35f), 2 * d, 2 * d, pt);
             }
         };

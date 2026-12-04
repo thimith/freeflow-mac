@@ -101,7 +101,7 @@ public class RecordingStrip extends View {
         float left = 12 * dp, right = x.left - 8 * dp;
 
         if (status != null) {
-            txt.setTextSize(13 * dp);
+            txt.setTextSize(12 * dp);
             txt.setTextAlign(Paint.Align.LEFT);
             txt.setColor(theme.stripFg);
             // little spinner
@@ -118,14 +118,6 @@ public class RecordingStrip extends View {
             return;
         }
 
-        // timer on the right of the voice area
-        long secs = (SystemClock.elapsedRealtime() - start) / 1000;
-        String t = (secs / 60) + ":" + String.format("%02d", secs % 60);
-        txt.setTextAlign(Paint.Align.RIGHT);
-        txt.setTextSize(12 * dp);
-        txt.setColor(theme.stripDim);
-        c.drawText(t, right, cy + 4 * dp, txt);
-        right -= txt.measureText("00:00") + 8 * dp;
 
         if (theme.matrix) {
             // the secret language: newest glyph brightest, older ones fade to the left

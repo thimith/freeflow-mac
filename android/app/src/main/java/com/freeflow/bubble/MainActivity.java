@@ -145,8 +145,16 @@ public class MainActivity extends Activity {
             setup.addView(checklist);
         }
 
+        // ── features: what VoxFlow does for you (everything below follows these)
+        LinearLayout feat = card(root, "🎛️", "Features", "Switch off what you don't use — its button and settings disappear");
+        feat.addView(toggle("🎙️  Dictation", null, prefs.featDictate(), PURPLE, v -> { prefs.featDictate(v); FlowService.reload(); showMain(); }));
+        feat.addView(toggle("🌐  Translation", null, prefs.translateEnabled(), PURPLE, v -> { prefs.translateEnabled(v); FlowService.reload(); showMain(); }));
+        feat.addView(toggle("✨  Text improvement", null, prefs.featImprove(), PURPLE, v -> { prefs.featImprove(v); FlowService.reload(); showMain(); }));
+        feat.addView(toggle("😊  Smart bubble", null, prefs.askBubble(), PURPLE, v -> { prefs.askBubble(v); FlowService.reload(); showMain(); }));
+
         // ── languages
-        LinearLayout voice = card(root, "🌍", "Languages I speak", "VoxFlow follows you between them");
+        LinearLayout voice = card(prefs.featDictate() || prefs.askBubble() ? root : new LinearLayout(this),
+                "🌍", "Languages I speak", "VoxFlow follows you between them");
         myLangChips = hrow();
         voice.addView(scroll(myLangChips));
         buildMyLangs();
@@ -155,28 +163,22 @@ public class MainActivity extends Activity {
                 prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
 
         // ── translation
-        LinearLayout tr = card(root, "🌐", "Translation", "The 文A button translates what you typed");
+        LinearLayout tr = card(prefs.translateEnabled() ? root : new LinearLayout(this),
+                "🌐", "Translation", "The 文A button translates what you typed");
         LinearLayout slotsBox = new LinearLayout(this);
         slotsBox.setOrientation(LinearLayout.VERTICAL);
-        tr.addView(toggle("Show the translate button", "Turn off if you only dictate — the bubble gets smaller",
-                prefs.translateEnabled(), PURPLE, v -> {
-                    prefs.translateEnabled(v); FlowService.reload(); buildLegend(); buildThemes();
-                    slotsBox.setVisibility(v ? View.VISIBLE : View.GONE);
-                }));
         slotsBox.addView(label("Quick languages (up to 4)"));
         langSlots = new LinearLayout(this);
         langSlots.setOrientation(LinearLayout.VERTICAL);
         slotsBox.addView(langSlots);
         buildSlots();
-        slotsBox.addView(note("Every other language stays one tap away under “More languages”."));
-        slotsBox.setVisibility(prefs.translateEnabled() ? View.VISIBLE : View.GONE);
+        info(tr, "Every other language stays one tap away under “More languages”.");
         tr.addView(slotsBox);
 
         // ── ask bubble (instant translator + quick questions)
-        LinearLayout ak = card(root, "⚡", "Instant translator", "A small bubble that's always there: tap, ask, get the answer");
-        ak.addView(toggle("Always-on ask bubble",
-                "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.",
-                prefs.askBubble(), PURPLE, v -> { prefs.askBubble(v); FlowService.reload(); }));
+        LinearLayout ak = card(prefs.askBubble() ? root : new LinearLayout(this),
+                "😊", "Smart bubble", "A small bubble that's always there: tap, ask, get the answer");
+        info(ak, "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.");
         ak.addView(label("What the bubble does"));
         LinearLayout modes = hrow();
         modes.setPadding(0, dp(6), 0, 0);
@@ -186,12 +188,12 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(0, -2, 1));
         }
         ak.addView(modes);
-        ak.addView(note(prefs.askMode().equals("translate") ? "Only translates — whatever you say gets translated, no questions answered."
+        info(ak, prefs.askMode().equals("translate") ? "Only translates — whatever you say gets translated, no questions answered."
                 : prefs.askMode().equals("general") ? "A quick assistant for anything, and still a great translator."
-                : "Translation first, and quick answers when you ask something else."));
+                : "Translation first, and quick answers when you ask something else.");
 
         ak.addView(label("Language I'm learning"));
-        ak.addView(note("Answers come the way locals say it, with the neutral version underneath."));
+        info(ak, "Answers come the way locals say it, with the neutral version underneath.");
         LinearLayout dl = hrow();
         dl.setPadding(0, dp(6), 0, 0);
         TextView dialectPill = pill(Dialects.byId(prefs.learnDialect()).chip(), true, null);
@@ -267,11 +269,12 @@ public class MainActivity extends Activity {
         root.addView(advRow);
         root.addView(adv);
 
-        LinearLayout ai = card(adv, "✨", "AI cleanup", null);
+        LinearLayout dictOnly = prefs.featDictate() ? adv : new LinearLayout(this);
+        LinearLayout ai = card(dictOnly, "✨", "AI cleanup", null);
         ai.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
-        LinearLayout words = card(adv, "📖", "My words", "Names and places, spelled your way");
+        LinearLayout words = card(dictOnly, "📖", "My words", "Names and places, spelled your way");
         dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
         dict.setSingleLine(false);
         dict.setMinLines(3);
@@ -279,9 +282,9 @@ public class MainActivity extends Activity {
         dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         dict.addTextChangedListener(new Watcher(prefs::dictionary));
         words.addView(dict);
-        words.addView(note("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to VoxFlow words” from the menu."));
+        info(words, ("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to VoxFlow words” from the menu."));
 
-        LinearLayout codes = card(adv, "⚡", "Code words", "Say a phrase, get your text");
+        LinearLayout codes = card(dictOnly, "⚡", "Code words", "Say a phrase, get your text");
         EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
         snip.setSingleLine(false);
         snip.setMinLines(3);
@@ -289,7 +292,7 @@ public class MainActivity extends Activity {
         snip.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         snip.addTextChangedListener(new Watcher(prefs::snippets));
         codes.addView(snip);
-        codes.addView(note("Works on its own or mid-sentence (“send it to my email”). One per line: phrase => text. Several ways to say it: separate with |. "
+        info(codes, ("Works on its own or mid-sentence (“send it to my email”). One per line: phrase => text. Several ways to say it: separate with |. "
                 + "Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values."));
 
         LinearLayout more = card(adv, "⚙️", "More bubble options", null);
@@ -611,25 +614,25 @@ public class MainActivity extends Activity {
         h.addView(top);
 
         if (withSupport) {
-            TextView share = text("🎁  " + L.t("Share with a friend"), 14, true, TEXT);
+            TextView share = text("🎁  " + L.t("Share with a friend"), 12, true, TEXT);
             share.setGravity(Gravity.CENTER);
-            share.setPadding(dp(12), dp(7), dp(12), dp(7));
+            share.setPadding(dp(14), dp(4), dp(14), dp(4));
             GradientDrawable shb = new GradientDrawable();
             shb.setCornerRadius(dp(20));
             shb.setColor(0x33FFFFFF);
             shb.setStroke(dp(1), 0x66FFFFFF);
             share.setBackground(shb);
             share.setOnClickListener(v -> shareApp());
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, -2);
-            slp.topMargin = dp(10);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
+            slp.topMargin = dp(8);
+            slp.gravity = Gravity.CENTER_HORIZONTAL;
             h.addView(share, slp);
         }
 
         legend = new LinearLayout(this);
         legend.setOrientation(LinearLayout.HORIZONTAL);
         legend.setPadding(0, dp(10), 0, 0);
-        buildLegend();
-        h.addView(legend);
+        buildLegend();   // kept for the setup wizard; not shown in the header any more
         return h;
     }
 
@@ -710,29 +713,37 @@ public class MainActivity extends Activity {
     private void buildThemes() {
         themeList.removeAllViews();
         String cur = prefs.theme();
-        for (Theme t : Theme.ALL) {
+        int perRow = 4;
+        LinearLayout row = null;
+        for (int i = 0; i < Theme.ALL.length; i++) {
+            Theme t = Theme.ALL[i];
+            if (i % perRow == 0) {
+                row = hrow();
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+                rl.bottomMargin = dp(8);
+                themeList.addView(row, rl);
+            }
             boolean on = t.id.equals(cur);
-            LinearLayout row = hrow();
-            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+            android.widget.FrameLayout cell = new android.widget.FrameLayout(this);
+            cell.setPadding(dp(4), dp(8), dp(4), dp(8));
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(16));
+            g.setCornerRadius(dp(14));
             g.setColor(on ? 0x337C4DFF : CARD2);
             g.setStroke(dp(on ? 2 : 1), on ? PURPLE : LINE);
-            row.setBackground(g);
-            row.addView(miniBubble(t), new LinearLayout.LayoutParams(-2, -2));
-            LinearLayout names = new LinearLayout(this);
-            names.setOrientation(LinearLayout.VERTICAL);
-            names.setPadding(dp(16), 0, dp(8), 0);
-            TextView nm = text(t.name, 17, true, TEXT);
-            if (t.matrix) nm.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            names.addView(nm);
-            names.addView(text(t.blurb, 13, false, MUTED));
-            row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
-            if (on) row.addView(text("✓", 20, true, PURPLE));
-            row.setOnClickListener(v -> { prefs.theme(t.id); FlowService.reload(); buildThemes(); buildLegend(); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.bottomMargin = dp(8);
-            themeList.addView(row, lp);
+            cell.setBackground(g);
+            cell.addView(miniBubble(t), new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            cell.setContentDescription(t.name);
+            cell.setOnClickListener(v -> { prefs.theme(t.id); FlowService.reload(); buildThemes(); buildLegend(); });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i % perRow != perRow - 1) cl.setMarginEnd(dp(8));
+            row.addView(cell, cl);
+        }
+        // keep the last row's cells the same width
+        if (row != null) for (int k = row.getChildCount(); k < perRow; k++) {
+            View sp = new View(this);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, 1, 1);
+            if (k < perRow - 1) cl.setMarginEnd(dp(8));
+            row.addView(sp, cl);
         }
     }
 
@@ -1304,24 +1315,60 @@ public class MainActivity extends Activity {
 
         LinearLayout head = hrow();
         head.setPadding(0, 0, 0, dp(12));
+        head.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge = text(emoji, 18, false, TEXT);
         badge.setGravity(Gravity.CENTER);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x557C4DFF, 0x55286EFF});
         bg.setCornerRadius(dp(12));
         badge.setBackground(bg);
         head.addView(badge, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(12), 0, 0, 0);
-        titles.addView(text(title, 18, true, TEXT));
-        if (subtitle != null) titles.addView(text(subtitle, 13, false, MUTED));
-        head.addView(titles);
+        TextView ttl = text(title, 18, true, TEXT);
+        ttl.setPadding(dp(12), 0, 0, 0);
+        head.addView(ttl, new LinearLayout.LayoutParams(0, -2, 1));
+        // explanations stay folded away behind a small ⓘ — tap to read
+        LinearLayout infoBox = new LinearLayout(this);
+        infoBox.setOrientation(LinearLayout.VERTICAL);
+        infoBox.setVisibility(View.GONE);
+        infoBox.setPadding(0, 0, 0, dp(10));
+        TextView ib = infoButton(infoBox);
+        head.addView(ib);
         c.addView(head);
+        c.addView(infoBox);
+        if (subtitle != null) infoBox.addView(text(subtitle, 13, false, MUTED));
+        else ib.setVisibility(View.GONE);
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
+        body.setTag(infoBox);
         c.addView(body);
         return body;
+    }
+
+    private TextView infoButton(View target) {
+        TextView i = text("ⓘ", 17, false, MUTED);
+        i.setPadding(dp(10), dp(4), dp(4), dp(4));
+        i.setOnClickListener(v -> {
+            boolean open = target.getVisibility() != View.VISIBLE;
+            target.setVisibility(open ? View.VISIBLE : View.GONE);
+            i.setTextColor(open ? PURPLE : MUTED);
+        });
+        return i;
+    }
+
+    /** Adds an explanation to a card's folded ⓘ area. */
+    private void info(LinearLayout cardBody, String s) {
+        Object tag = cardBody.getTag();
+        if (!(tag instanceof LinearLayout)) { cardBody.addView(note(s)); return; }
+        LinearLayout box = (LinearLayout) tag;
+        TextView t = text(s, 13, false, MUTED);
+        t.setPadding(0, dp(4), 0, 0);
+        box.addView(t);
+        // the card's ⓘ is the last view in its header row
+        View head = ((android.view.ViewGroup) box.getParent()).getChildAt(0);
+        if (head instanceof LinearLayout) {
+            LinearLayout hd = (LinearLayout) head;
+            hd.getChildAt(hd.getChildCount() - 1).setVisibility(View.VISIBLE);
+        }
     }
 
     private TextView pill(String label, boolean primary, View.OnClickListener l) {
@@ -1382,12 +1429,18 @@ public class MainActivity extends Activity {
         r.setPadding(0, dp(10), 0, dp(10));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
-        t.addView(text(title, 16, true, TEXT));
+        TextView s = null;
         if (sub != null) {
-            TextView s = text(sub, 13, false, MUTED);
+            s = text(sub, 13, false, MUTED);
             s.setPadding(0, dp(2), dp(10), 0);
-            t.addView(s);
+            s.setVisibility(View.GONE);
         }
+        LinearLayout titleRow = hrow();
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(text(title, 16, true, TEXT));
+        if (s != null) titleRow.addView(infoButton(s));
+        t.addView(titleRow);
+        if (s != null) t.addView(s);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         Switch sw = new Switch(this);
         sw.setChecked(value);

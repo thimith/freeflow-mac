@@ -614,7 +614,6 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         mode = m;
         editSource = m == Mode.EDIT ? target.selectedOrAll() : null;
         recording = true;
-        recStartedAt = android.os.SystemClock.elapsedRealtime();
         grabAudio();
         hideCopyChip(false);
         recStartedAt = android.os.SystemClock.elapsedRealtime();
@@ -1027,7 +1026,6 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     /** Every waveform strip (dictation and smart bubble) has exactly this width. */
     static final int STRIP_W = 72;
-    private long recStartedAt;
 
     private void hideCancel() {
         strip = null;

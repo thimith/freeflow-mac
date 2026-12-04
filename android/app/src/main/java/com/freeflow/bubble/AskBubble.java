@@ -170,6 +170,7 @@ final class AskBubble {
     }
 
     void remove() {
+        closeModeMenu();
         dismissCard();
         hideStrip();
         if (added) { try { wm.removeViewImmediate(root); } catch (Exception ignored) { } }
@@ -406,20 +407,90 @@ final class AskBubble {
         } catch (Exception ignored) { }
     }
 
+    // ───────── press and hold: pick the mode ─────────
+
+    private View modeMenu;
+
+    private void showModeMenu() {
+        closeModeMenu();
+        dismissCard();
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(6), dp(6), dp(6), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(28, 28, 34));
+        bg.setCornerRadius(dp(16));
+        box.setBackground(bg);
+        box.setElevation(dp(10));
+        String cur = prefs.askMode();
+        String[][] M = {{"translate", "🌐  " + L.t("Translate only")}, {"lean", "😊  " + L.t("Mostly translate")}, {"general", "✨  " + L.t("Ask anything")}};
+        for (String[] m : M) {
+            TextView t = new TextView(c);
+            t.setText(m[1]);
+            t.setTextColor(Color.WHITE);
+            t.setTextSize(14);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setPadding(dp(12), 0, dp(14), 0);
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(11));
+            g.setColor(m[0].equals(cur) ? 0xFF7C4DFF : Color.rgb(48, 48, 58));
+            t.setBackground(g);
+            t.setOnClickListener(v -> {
+                prefs.askMode(m[0]);
+                face.setText(faceFor(m[0]));
+                g.setColor(0xFF7C4DFF);
+                root.postDelayed(this::closeModeMenu, 110);
+            });
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(dp(190), dp(38));
+            tl.setMargins(0, dp(2), 0, dp(2));
+            box.addView(t, tl);
+        }
+        box.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { closeModeMenu(); return true; }
+            return false;
+        });
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
+        p.x = lp.x + size + dp(8);
+        p.y = Math.max(dp(24), lp.y - dp(40));
+        p.windowAnimations = 0;
+        if (!awake) { root.setTranslationX(0); root.setAlpha(1f); }
+        try { wm.addView(box, p); modeMenu = box; } catch (Exception ex) { Diag.error("mode menu", ex); }
+    }
+
+    private void closeModeMenu() {
+        if (modeMenu == null) return;
+        try { wm.removeView(modeMenu); } catch (Exception ignored) { }
+        modeMenu = null;
+        if (!awake) sleep(true);
+    }
+
     // ───────── tap / drag ─────────
 
     private class Drag implements View.OnTouchListener {
-        float downX, downY; int startY; boolean dragging;
+        float downX, downY; int startY; boolean dragging, held;
         final int slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        final Runnable hold = () -> {
+            if (dragging) return;
+            held = true;
+            root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            showModeMenu();
+        };
 
         @Override public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    downX = e.getRawX(); downY = e.getRawY(); startY = lp.y; dragging = false;
+                    downX = e.getRawX(); downY = e.getRawY(); startY = lp.y; dragging = false; held = false;
+                    root.removeCallbacks(hold);
+                    root.postDelayed(hold, ViewConfiguration.getLongPressTimeout());
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (!dragging && (Math.abs(e.getRawY() - downY) > slop || Math.abs(e.getRawX() - downX) > slop)) {
                         dragging = true;
+                        root.removeCallbacks(hold);
                         root.animate().cancel();
                         root.setTranslationX(0); root.setAlpha(1f);
                     }
@@ -429,6 +500,8 @@ final class AskBubble {
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
+                    root.removeCallbacks(hold);
+                    if (held) return true;   // the long-press opened the mode menu
                     if (dragging) {
                         boolean left = e.getRawX() < screen().widthPixels / 2f;
                         docked = false;
@@ -442,6 +515,7 @@ final class AskBubble {
                     } else host.askTap();
                     return true;
                 case MotionEvent.ACTION_CANCEL:
+                    root.removeCallbacks(hold);
                     if (dragging && !awake) sleep(true);
                     return true;
             }

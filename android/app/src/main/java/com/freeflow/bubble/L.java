@@ -12,6 +12,9 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Translate only", "Traduire seulement", "Solo traducir");
+        add("Mostly translate", "Surtout traduire", "Sobre todo traducir");
+        add("Ask anything", "Tout demander", "Preguntar lo que sea");
         add("Export", "Exporter", "Exportar");
         add("What I said", "Ce que j'ai dit", "Lo que dije");
         add("Neutral version", "Version neutre", "Versión neutra");

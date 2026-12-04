@@ -107,6 +107,7 @@ public final class Groq {
     private static Heard transcribeWith(Prefs prefs, File wav, String model, String lang) throws Exception {
         String key = requireKey(prefs);
         String boundary = "VoxFlow" + UUID.randomUUID();
+        final String prompt = Vocabulary.whisperPrompt(prefs);
         HttpURLConnection c = open(BASE + "/audio/transcriptions", key, 60_000);
         c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
         try (OutputStream out = c.getOutputStream()) {
@@ -114,7 +115,6 @@ public final class Groq {
             field(out, boundary, "response_format", "verbose_json");
             field(out, boundary, "temperature", "0");
             if (!"auto".equals(lang)) field(out, boundary, "language", lang);
-            String prompt = Vocabulary.whisperPrompt(prefs);
             if (!prompt.isEmpty()) field(out, boundary, "prompt", prompt);
             out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n"
                     + "Content-Type: audio/wav\r\n\r\n").getBytes(StandardCharsets.UTF_8));
@@ -127,16 +127,37 @@ public final class Groq {
         }
         JSONObject o = new JSONObject(read(c));
         // how confident Whisper was: average log-probability of its segments, weighted by length
-        double sum = 0, weight = 0;
+        double sum = 0, weight = 0, minNoSpeech = 1;
         org.json.JSONArray segs = o.optJSONArray("segments");
         if (segs != null) for (int i = 0; i < segs.length(); i++) {
             JSONObject sg = segs.optJSONObject(i);
-            if (sg == null || !sg.has("avg_logprob")) continue;
+            if (sg == null) continue;
+            minNoSpeech = Math.min(minNoSpeech, sg.optDouble("no_speech_prob", 0));
+            if (!sg.has("avg_logprob")) continue;
             double w = Math.max(0.1, sg.optDouble("end", 1) - sg.optDouble("start", 0));
             sum += sg.optDouble("avg_logprob", -5) * w; weight += w;
         }
-        return new Heard(cleanTranscript(o.optString("text", "")), codeOf(o.optString("language", null)),
-                weight > 0 ? sum / weight : -99);
+        String text = cleanTranscript(o.optString("text", ""));
+        // silence: Whisper sometimes "hears" its own hint (your vocabulary list) — throw that away
+        if (echoesPrompt(text, prompt) || (segs != null && segs.length() > 0 && minNoSpeech > 0.6 && weight > 0 && sum / weight < -0.6)) {
+            Diag.log("transcript dropped as silence/hint echo: \"" + (text.length() > 40 ? text.substring(0, 40) + "…" : text) + "\"");
+            text = "";
+        }
+        return new Heard(text, codeOf(o.optString("language", null)), weight > 0 ? sum / weight : -99);
+    }
+
+    /** True when the "transcript" is just the vocabulary hint coming back (happens on silence). */
+    static boolean echoesPrompt(String text, String prompt) {
+        if (text == null || text.isEmpty()) return false;
+        String t = text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ").trim();
+        if (t.startsWith("vocabulary") || t.startsWith("vocabulario") || t.startsWith("vocabulaire")) return true;
+        if (prompt == null || prompt.isEmpty() || t.isEmpty()) return false;
+        String p = prompt.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ");
+        java.util.Set<String> pw = new java.util.HashSet<>(java.util.Arrays.asList(p.trim().split("\\s+")));
+        String[] tw = t.split("\\s+");
+        int in = 0;
+        for (String w : tw) if (pw.contains(w)) in++;
+        return tw.length > 0 && in >= tw.length * 0.8;   // nearly every word comes straight from the hint
     }
 
     private static void field(OutputStream out, String b, String name, String value) throws Exception {

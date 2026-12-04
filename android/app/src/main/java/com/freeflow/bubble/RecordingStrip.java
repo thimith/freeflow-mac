@@ -156,8 +156,8 @@ public class RecordingStrip extends View {
             android.graphics.Path hp = new android.graphics.Path();
             for (int i = 0; i < count; i++) {
                 float v = levels[levels.length - 1 - i];
-                float s = (5 + v * 12) * dp;
-                float hx = right - (i + 0.5f) * step, hy = cy - v * 3 * dp;
+                float s = (4 + v * 6) * dp;
+                float hx = right - (i + 0.5f) * step, hy = cy - v * 1.5f * dp;
                 hp.reset();
                 hp.moveTo(hx, hy + 0.35f * s);
                 hp.cubicTo(hx - 0.55f * s, hy - 0.05f * s, hx - 0.45f * s, hy - 0.55f * s, hx, hy - 0.25f * s);
@@ -168,12 +168,12 @@ public class RecordingStrip extends View {
             bar.setAlpha(255);
         } else {
             // live waveform: newest on the right
-            float bw = 3 * dp, gap = 2.4f * dp;
+            float bw = 2.2f * dp, gap = 2.6f * dp;   // slim and quiet
             int fit = (int) ((right - left) / (bw + gap));
             int count = Math.min(fit, levels.length);
             for (int i = 0; i < count; i++) {
                 float v = levels[levels.length - 1 - i];
-                float bh = Math.max(3 * dp, Math.min(h - 18 * dp, v * (h - 12 * dp)));
+                float bh = Math.max(2 * dp, Math.min(h * 0.38f, v * h * 0.38f));
                 float bx = right - (i + 1) * (bw + gap) + gap;
                 bar.setAlpha(i == 0 ? 255 : Math.max(110, 255 - i * 5));
                 c.drawRoundRect(new RectF(bx, cy - bh / 2, bx + bw, cy + bh / 2), bw / 2, bw / 2, bar);

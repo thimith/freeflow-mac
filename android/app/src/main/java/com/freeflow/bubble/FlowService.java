@@ -4,7 +4,9 @@ import android.Manifest;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.RectF;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -367,6 +369,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             } else if (!show && shown) {
                 shown = false;
                 closePopup();
+                hideCopyChip(false);
                 slide(false);
                 if (ask != null) ask.undock();
             }
@@ -612,6 +615,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         editSource = m == Mode.EDIT ? target.selectedOrAll() : null;
         recording = true;
         grabAudio();
+        hideCopyChip(false);
         recStartedAt = android.os.SystemClock.elapsedRealtime();
         if (m != Mode.ASK) startFx();
         triedTrampoline = false;
@@ -751,6 +755,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     if (ok && fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
                     else removeFxSoon();
                     if (ok) flash(b, BubbleButton.State.DONE, 700);
+                    if (m == Mode.DICTATE) h.postDelayed(() -> showCopyChip(out), 260);   // after the strip has tucked away
                     else error("This app didn't accept the text — it's on your clipboard");
                     refresh();
                     if (ok && askSupportAfter) { askSupportAfter = false; h.postDelayed(this::showSupport, 900); }
@@ -981,6 +986,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         p.y = lp.y + anchorCenterInBubble(anchor) - hgt / 2;
         final WindowManager.LayoutParams fp = p;
         try { wm.addView(st, p); strip = st; cancelChip = st; } catch (Exception ignored) { }
+        // grow out of the button, from the bubble's side
+        boolean bubbleRight = (lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT;
+        st.setPivotX(bubbleRight ? p.width : 0);
+        st.setPivotY(hgt / 2f);
+        st.setScaleX(0.15f); st.setAlpha(0f);
+        st.animate().scaleX(1f).alpha(1f).setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         // once drawn, measure where both really are on screen and nudge the strip so the centres match
         st.post(() -> {
             if (cancelChip != st || !st.isAttachedToWindow() || !anchor.isAttachedToWindow()) return;
@@ -1010,8 +1021,68 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private void hideCancel() {
         strip = null;
         if (cancelChip == null) return;
-        try { wm.removeView(cancelChip); } catch (Exception ignored) { }
+        final View v = cancelChip;
         cancelChip = null;
+        // tuck back into the button, then go
+        v.animate().cancel();
+        v.animate().scaleX(0.15f).alpha(0f).setDuration(150)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> { try { wm.removeView(v); } catch (Exception ignored) { } })
+                .start();
+    }
+
+    // ───────── copy chip: the last thing you said, for 5 seconds ─────────
+
+    private View copyChip;
+    private final Runnable copyFade = () -> hideCopyChip(true);
+
+    private void showCopyChip(String said) {
+        hideCopyChip(false);
+        if (said == null || said.trim().isEmpty() || bubble == null || !shown) return;
+        View chip = new View(this) {
+            final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas cv) {
+                float w = getWidth(), hh = getHeight(), d = getResources().getDisplayMetrics().density;
+                pt.setStyle(android.graphics.Paint.Style.FILL);
+                pt.setColor(0x66000000);
+                cv.drawCircle(w / 2, hh / 2, Math.min(w, hh) / 2, pt);
+                pt.setStyle(android.graphics.Paint.Style.STROKE);
+                pt.setStrokeWidth(1.6f * d);
+                pt.setColor(0xDDFFFFFF);
+                float s = 7f * d, cx = w / 2, cy = hh / 2;
+                cv.drawRoundRect(new RectF(cx - s * 0.55f, cy - s * 0.35f, cx + s * 0.75f, cy + s * 0.95f), 2 * d, 2 * d, pt);
+                pt.setColor(0x99FFFFFF);
+                cv.drawRoundRect(new RectF(cx - s * 0.95f, cy - s * 0.95f, cx + s * 0.35f, cy + s * 0.35f), 2 * d, 2 * d, pt);
+            }
+        };
+        chip.setOnClickListener(v -> {
+            copyToClipboard(said);
+            haptic(v);
+            android.widget.Toast.makeText(this, L.t("Copied"), android.widget.Toast.LENGTH_SHORT).show();
+            hideCopyChip(true);
+        });
+        int sz = dp(32);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(sz, sz,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = lp.gravity;
+        p.x = lp.x + (bubble.getWidth() > 0 ? bubble.getWidth() : dp(52)) + dp(6);   // beside the mic, on the inner side
+        p.y = lp.y + anchorCenterInBubble(mic) - sz / 2;
+        chip.setAlpha(0f);
+        try { wm.addView(chip, p); copyChip = chip; } catch (Exception ignored) { return; }
+        chip.animate().alpha(0.85f).setDuration(160).start();
+        h.postDelayed(copyFade, 5000);
+    }
+
+    private void hideCopyChip(boolean fade) {
+        h.removeCallbacks(copyFade);
+        if (copyChip == null) return;
+        final View v = copyChip;
+        copyChip = null;
+        if (!fade) { try { wm.removeView(v); } catch (Exception ignored) { } return; }
+        v.animate().alpha(0f).setDuration(450)
+                .withEndAction(() -> { try { wm.removeView(v); } catch (Exception ignored) { } }).start();
     }
 
     // ───────── translate menu ─────────

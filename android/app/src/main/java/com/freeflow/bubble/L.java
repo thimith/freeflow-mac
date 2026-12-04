@@ -12,6 +12,12 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Export", "Exporter", "Exportar");
+        add("What I said", "Ce que j'ai dit", "Lo que dije");
+        add("Neutral version", "Version neutre", "Versión neutra");
+        add("Saved to Downloads", "Enregistré dans Téléchargements", "Guardado en Descargas");
+        add("Tap one to see examples · long-press to copy", "Touchez pour voir les exemples · appui long pour copier", "Toca para ver ejemplos · mantén pulsado para copiar");
+        add("Couldn't export", "Export impossible", "No se pudo exportar");
         add("Other", "Autre", "Otro");
         add("Languages I speak", "Langues que je parle", "Idiomas que hablo");
         add("Translate to", "Traduire vers", "Traducir a");

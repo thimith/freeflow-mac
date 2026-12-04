@@ -193,9 +193,9 @@ public class MainActivity extends Activity {
         LinearLayout voice = card(root,
                 iconOf(BubbleButton.Kind.TRANSLATE), "Languages", "The languages you speak — VoxFlow follows you between them, and translates between them");
         voice.addView(label("Languages I speak"));
-        myLangChips = new LinearLayout(this);
-        myLangChips.setOrientation(LinearLayout.VERTICAL);
-        voice.addView(myLangChips);
+        myLangChips = hrow();
+        myLangChips.setTag("settings");   // compact: only your languages + a "+" button
+        voice.addView(scroll(myLangChips));
         stickRow = toggle("Stick to these languages when I speak",
                 "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
                 prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages);
@@ -575,6 +575,52 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void copyText(String t) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", t));
+        toast("Copied");
+    }
+
+    /** Saves a CSV (opens in Google Sheets / Excel / Numbers) to Downloads and offers to share it. */
+    private void exportTranslations(java.util.List<AskHistory.Item> items) {
+        StringBuilder b = new StringBuilder("\uFEFF");   // BOM so Excel reads accents and ñ correctly
+        b.append(csv(L.t("What I said"))).append(',').append(csv(L.t("Translation"))).append(',').append(csv(L.t("Neutral version"))).append("\r\n");
+        for (AskHistory.Item it : items) {
+            String neutral = "";
+            if (it.context.startsWith("= ")) {
+                int nl = it.context.indexOf('\n');
+                neutral = (nl > 0 ? it.context.substring(2, nl) : it.context.substring(2)).trim();
+            }
+            b.append(csv(it.question)).append(',').append(csv(it.answer)).append(',').append(csv(neutral)).append("\r\n");
+        }
+        try {
+            android.content.ContentValues cv = new android.content.ContentValues();
+            String name = "VoxFlow translations " + new java.text.SimpleDateFormat("yyyy-MM-dd HHmm", java.util.Locale.US).format(new java.util.Date()) + ".csv";
+            cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+            cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/csv");
+            cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+            android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            if (uri == null) throw new java.io.IOException("no file");
+            try (java.io.OutputStream o = getContentResolver().openOutputStream(uri)) {
+                o.write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            toast(L.t("Saved to Downloads"));
+            Intent share = new Intent(Intent.ACTION_SEND).setType("text/csv")
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .putExtra(Intent.EXTRA_SUBJECT, "VoxFlow translations")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(share, L.t("Export")));
+        } catch (Exception e) {
+            Diag.error("export", e);
+            toast("Couldn't export");
+        }
+    }
+
+    private static String csv(String v) {
+        if (v == null) v = "";
+        return "\"" + v.replace("\"", "\"\"") + "\"";
+    }
+
     /** Every word and question asked to the ask bubble, newest first. */
     private void showAskHistory() {
         java.util.List<AskHistory.Item> items = AskHistory.all(this);
@@ -586,27 +632,36 @@ public class MainActivity extends Activity {
         final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
         if (items.isEmpty()) list.addView(note("Nothing yet. Turn on the ask bubble, tap it and ask “how do you say… in Spanish?”"));
         java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
+        if (!items.isEmpty()) {
+            LinearLayout top = hrow();
+            top.setPadding(0, 0, 0, dp(6));
+            top.addView(pill("⬇  " + L.t("Export"), true, v -> exportTranslations(items)));
+            list.addView(top);
+        }
         for (AskHistory.Item it : items) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout row = hrow();
+            row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(10), 0, dp(10));
-            TextView q = text(it.question, 13, false, MUTED);
-            TextView a = text((it.translation ? "" : "💬 ") + it.answer, 18, true, TEXT);
-            row.addView(q);
-            row.addView(a);
+            LinearLayout txt = new LinearLayout(this);
+            txt.setOrientation(LinearLayout.VERTICAL);
+            txt.addView(text(it.question, 13, false, MUTED));
+            txt.addView(text((it.translation ? "" : "💬 ") + it.answer, 18, true, TEXT));
             if (!it.context.isEmpty()) {
                 TextView cx = text(it.context, 13, false, TEXT);
                 cx.setVisibility(View.GONE);
-                row.addView(cx);
-                row.setOnClickListener(v -> cx.setVisibility(cx.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+                txt.addView(cx);
+                txt.setOnClickListener(v -> cx.setVisibility(cx.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
             }
-            row.addView(text(df.format(new java.util.Date(it.at)), 11, false, MUTED));
-            row.setOnLongClickListener(v -> {
-                AskHistory.delete(this, it.at);
-                list.removeView(row);
-                toast("Deleted");
-                return true;
-            });
+            txt.setOnLongClickListener(v -> { copyText(it.answer); return true; });
+            row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView cp = text("📋", 18, false, TEXT);
+            cp.setPadding(dp(10), dp(6), dp(8), dp(6));
+            cp.setOnClickListener(v -> copyText(it.answer));
+            row.addView(cp);
+            TextView del = text("✕", 18, false, MUTED);
+            del.setPadding(dp(8), dp(6), dp(4), dp(6));
+            del.setOnClickListener(v -> { AskHistory.delete(this, it.at); list.removeView(row); });
+            row.addView(del);
             list.addView(row);
         }
         dlg[0] = new android.app.AlertDialog.Builder(this)
@@ -619,7 +674,7 @@ public class MainActivity extends Activity {
                         .setNegativeButton(L.t("Cancel"), null).show())
                 .create();
         dlg[0].show();
-        if (!items.isEmpty()) toast("Tap one to see examples · long-press to delete");
+        if (!items.isEmpty()) toast("Tap one to see examples · long-press to copy");
     }
 
     static final String SHARE_PAGE = "https://thimith.github.io/voxflow/";
@@ -836,6 +891,15 @@ public class MainActivity extends Activity {
     private void buildMyLangs() {
         myLangChips.removeAllViews();
         java.util.List<String> mine = prefs.myLanguages();
+        if ("settings".equals(myLangChips.getTag())) {
+            for (String code : mine) myLangChips.addView(chip(Langs.spokenName(code), true));
+            TextView plus = chip("  +  ", false);
+            plus.setContentDescription(L.t("Other"));
+            plus.setOnClickListener(v -> pickMoreLanguages());
+            myLangChips.addView(plus);
+            buildSlots();
+            return;
+        }
         java.util.List<String> show = new java.util.ArrayList<>(java.util.Arrays.asList(Langs.COMMON));
         for (String c : mine) if (!show.contains(c)) show.add(c);   // anything picked under "More languages"
         for (String code : show) {

@@ -193,8 +193,9 @@ public class MainActivity extends Activity {
         LinearLayout voice = card(root,
                 iconOf(BubbleButton.Kind.TRANSLATE), "Languages", "The languages you speak — VoxFlow follows you between them, and translates between them");
         voice.addView(label("Languages I speak"));
-        myLangChips = hrow();
-        voice.addView(scroll(myLangChips));
+        myLangChips = new LinearLayout(this);
+        myLangChips.setOrientation(LinearLayout.VERTICAL);
+        voice.addView(myLangChips);
         stickRow = toggle("Stick to these languages when I speak",
                 "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
                 prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages);
@@ -225,7 +226,7 @@ public class MainActivity extends Activity {
                 FlowService.reload();
                 for (TextView o : modePills) stylePill(o, m[0].equals(o.getTag()));
                 if (modeInfo != null) modeInfo.setText(L.t(modeText()));
-                for (TextView f : faces) f.setText("translate".equals(m[0]) ? "🌐" : "😊");
+                for (TextView f : faces) f.setText(AskBubble.faceFor(m[0]));
             });
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, -2);
             ml.bottomMargin = dp(8);
@@ -825,6 +826,13 @@ public class MainActivity extends Activity {
 
     // ───────── spoken language chips ─────────
 
+    private void stackIfVertical(View chip) {
+        if (myLangChips.getOrientation() != LinearLayout.VERTICAL) return;
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+        l.bottomMargin = dp(6);
+        chip.setLayoutParams(l);
+    }
+
     private void buildMyLangs() {
         myLangChips.removeAllViews();
         java.util.List<String> mine = prefs.myLanguages();
@@ -840,10 +848,12 @@ public class MainActivity extends Activity {
                 buildMyLangs();
                 FlowService.reload();
             });
+            stackIfVertical(chip);
             myLangChips.addView(chip);
         }
         TextView more = chip("+  " + L.t("Other"), false);
         more.setOnClickListener(v -> pickMoreLanguages());
+        stackIfVertical(more);
         myLangChips.addView(more);
         buildSlots();
     }
@@ -1370,7 +1380,7 @@ public class MainActivity extends Activity {
     /** The smart bubble's face (globe in translate-only mode). */
     private View smileIcon() {
         Theme t = Theme.byId(prefs.theme());
-        TextView f = text("translate".equals(prefs.askMode()) ? "🌐" : "😊", 20, false, TEXT);
+        TextView f = text(AskBubble.faceFor(prefs.askMode()), 20, false, TEXT);
         f.setGravity(Gravity.CENTER);
         f.setIncludeFontPadding(false);
         faces.add(f);
@@ -1397,7 +1407,7 @@ public class MainActivity extends Activity {
 
         // smart bubble sits on top of the capsule, like on screen
         featIcons.clear();
-        View smile = new SparkleFace(this, t, "translate".equals(prefs.askMode()) ? "🌐" : "😊");
+        View smile = new SparkleFace(this, t, AskBubble.faceFor(prefs.askMode()));
         faces.add(((SparkleFace) smile).face);
         smile.setAlpha(prefs.askBubble() ? 1f : 0.3f);
         featIcons.put("ask", smile);
@@ -1487,9 +1497,9 @@ public class MainActivity extends Activity {
         LinearLayout head = hrow();
         head.setPadding(0, 0, 0, dp(12));
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(badge, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        // titles stand on their own — no emoji / icon in front
         TextView ttl = text(title, 18, true, TEXT);
-        ttl.setPadding(dp(12), 0, 0, 0);
+        ttl.setPadding(0, 0, 0, 0);
         head.addView(ttl, new LinearLayout.LayoutParams(0, -2, 1));
         // explanations stay folded away behind a small ⓘ — tap to read
         LinearLayout infoBox = new LinearLayout(this);

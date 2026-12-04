@@ -66,7 +66,7 @@ final class AskBubble {
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
         face = new TextView(c);
-        face.setText("translate".equals(prefs.askMode()) ? "🌐" : "😊");   // translation-only mode wears the globe
+        face.setText(faceFor(prefs.askMode()));
         face.setTextSize(24);
         face.setGravity(Gravity.CENTER);
         face.setIncludeFontPadding(false);
@@ -87,6 +87,11 @@ final class AskBubble {
 
     private int dp(float v) { return Math.round(v * dp); }
     private DisplayMetrics screen() { return c.getResources().getDisplayMetrics(); }
+
+    /** 🌐 translate only · 😊 mostly translate · ✨ ask anything. */
+    static String faceFor(String mode) {
+        return "translate".equals(mode) ? "🌐" : "general".equals(mode) ? "✨" : "😊";
+    }
 
     /** Smiley while idle; the live button (waveform / spinner) while it's working. */
     private void syncFace() {

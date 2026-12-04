@@ -120,6 +120,18 @@ public final class TextTarget {
         return setText(next, cursor);
     }
 
+    /** Select what to replace (the selection, or everything) and paste over it. */
+    public boolean pasteOverSelectionOrAll(Context ctx, String with) {
+        try { node.refresh(); } catch (Exception ignored) { }
+        String cur = text();
+        int[] sel = selection(cur);
+        Bundle b = new Bundle();
+        b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, sel[0] != sel[1] ? sel[0] : 0);
+        b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, sel[0] != sel[1] ? sel[1] : cur.length());
+        node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, b);
+        return paste(ctx, with);
+    }
+
     public boolean setText(String all, int cursor) {
         Bundle a = new Bundle();
         a.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, all);

@@ -755,7 +755,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     }
                     if (m == Mode.EDIT) {
                         rememberUndo(t);
-                        ok = t.replaceSelectedOrAll(this, out);
+                        ok = replaceWithRetry(t, out);
                         if (ok) showUndo();
                     } else ok = t.insert(this, out);
                     if (ok && fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
@@ -772,6 +772,24 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 wav.delete();
             }
         });
+    }
+
+    /**
+     * Put rewritten / translated text back. Apps like WhatsApp refresh their box while the AI works, so the
+     * box we remembered can go stale: if it's refused, find the box again and retry, then paste over it.
+     */
+    private boolean replaceWithRetry(TextTarget t, String out) {
+        if (t.replaceSelectedOrAll(this, out)) return true;
+        Diag.log("replace refused — looking for the text box again");
+        AccessibilityNodeInfo f = focusedEditable();
+        if (f != null) {
+            TextTarget fresh = new TextTarget(f);
+            if (fresh.replaceSelectedOrAll(this, out)) { target = fresh; return true; }
+            if (fresh.pasteOverSelectionOrAll(this, out)) { target = fresh; Diag.log("replace: pasted"); return true; }
+        }
+        boolean ok = t.pasteOverSelectionOrAll(this, out);
+        Diag.log("replace: last-chance paste " + (ok ? "worked" : "failed"));
+        return ok;
     }
 
     // ───────── pause music / videos while you talk ─────────
@@ -1392,7 +1410,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     busy = false;
                     if (!stillFocused(t)) { tr.setState(BubbleButton.State.IDLE); copyToClipboard(out); error("Field changed — translation is on your clipboard"); return; }
                     rememberUndo(t);
-                    if (t.replaceSelectedOrAll(this, out)) { flash(tr, BubbleButton.State.WHITE, 1000); showUndo(); }
+                    if (replaceWithRetry(t, out)) { flash(tr, BubbleButton.State.DONE, 900); showUndo(); }
                     else { tr.setState(BubbleButton.State.IDLE); error("This app didn't accept the translation"); }
                 });
             } catch (Exception e) {

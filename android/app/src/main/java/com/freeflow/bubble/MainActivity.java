@@ -117,8 +117,43 @@ public class MainActivity extends Activity {
     }
 
     private ScrollView mainScroll;
+    private View voiceCard, akCard, stickRow;
+    private TextView modeInfo;
+    private final java.util.List<TextView> modePills = new java.util.ArrayList<>();
+    private final java.util.List<View> dictCards = new java.util.ArrayList<>();
+    private final java.util.List<TextView> faces = new java.util.ArrayList<>();
+    private final java.util.Map<String, View> featIcons = new java.util.HashMap<>();
+
+    private String modeText() {
+        return prefs.askMode().equals("translate") ? "Only translates — whatever you say gets translated, no questions answered."
+                : prefs.askMode().equals("general") ? "A quick assistant for anything, and still a great translator."
+                : "Translation first, and quick answers when you ask something else.";
+    }
+
+    private void stylePill(TextView p, boolean primary) {
+        GradientDrawable g = primary
+                ? new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{PURPLE, BLUE})
+                : new GradientDrawable();
+        if (!primary) { g.setColor(CARD2); g.setStroke(dp(1), 0x33FFFFFF); }
+        g.setCornerRadius(dp(20));
+        p.setBackground(g);
+    }
+
+    /** Show / hide whole sections to match the feature switches — in place, nothing redraws. */
+    private void applySections() {
+        boolean dict = prefs.featDictate(), trn = prefs.translateEnabled(), ask = prefs.askBubble();
+        if (voiceCard != null) voiceCard.setVisibility(dict || trn || ask ? View.VISIBLE : View.GONE);
+        if (stickRow != null) stickRow.setVisibility(dict || ask ? View.VISIBLE : View.GONE);
+        if (akCard != null) akCard.setVisibility(ask ? View.VISIBLE : View.GONE);
+        for (View v : dictCards) v.setVisibility(dict ? View.VISIBLE : View.GONE);
+        buildSlots();
+        fade("ask", ask); fade("improve", prefs.featImprove()); fade("translate", trn); fade("dictate", dict);
+    }
+
+    private void fade(String key, boolean on) { View v = featIcons.get(key); if (v != null) v.animate().alpha(on ? 1f : 0.3f).setDuration(150).start(); }
 
     private void showMain() {
+        faces.clear();
         final int keepY = (wizardStep == -1 && mainScroll != null) ? mainScroll.getScrollY() : 0;
         wizardStep = -1;
         ScrollView sv = new ScrollView(this);
@@ -155,48 +190,54 @@ public class MainActivity extends Activity {
         feat.addView(featurePanel());
 
         // ── languages: the ones you speak are also the ones you translate between
-        boolean anyLang = prefs.featDictate() || prefs.translateEnabled() || prefs.askBubble();
-        LinearLayout voice = card(anyLang ? root : new LinearLayout(this),
+        LinearLayout voice = card(root,
                 iconOf(BubbleButton.Kind.TRANSLATE), "Languages", "The languages you speak — VoxFlow follows you between them, and translates between them");
         voice.addView(label("Languages I speak"));
         myLangChips = hrow();
         voice.addView(scroll(myLangChips));
-        if (prefs.featDictate() || prefs.askBubble())
-            voice.addView(toggle("Stick to these languages when I speak",
-                    "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
-                    prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages));
+        stickRow = toggle("Stick to these languages when I speak",
+                "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
+                prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages);
+        voice.addView(stickRow);
         langSlots = new LinearLayout(this);
         langSlots.setOrientation(LinearLayout.VERTICAL);
-        if (prefs.translateEnabled()) {
-            voice.addView(langSlots);
-            info(voice, "The translate button offers these languages first. Every other language stays one tap away under “Other”.");
-        }
+        voice.addView(langSlots);
+        info(voice, "The translate button offers these languages first. Every other language stays one tap away under “Other”.");
         buildMyLangs();
+        voiceCard = (View) voice.getParent();
 
         // ── ask bubble (instant translator + quick questions)
-        LinearLayout ak = card(prefs.askBubble() ? root : new LinearLayout(this),
+        LinearLayout ak = card(root,
                 smileIcon(), "Smart bubble", "A small bubble that's always there: tap, ask, get the answer");
         info(ak, "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.");
         ak.addView(label("What the bubble does"));
-        LinearLayout modes = hrow();
+        LinearLayout modes = new LinearLayout(this);
+        modes.setOrientation(LinearLayout.VERTICAL);
         modes.setPadding(0, dp(6), 0, 0);
         String[][] M = {{"translate", "🌐 Translate only"}, {"lean", "😊 Mostly translate"}, {"general", "✨ Ask anything"}};
-        for (int i = 0; i < M.length; i++) {
-            String[] m = M[i];
-            TextView mp = pill(m[1], m[0].equals(prefs.askMode()), v -> { prefs.askMode(m[0]); FlowService.reload(); showMain(); });
-            mp.setTextSize(12);
-            mp.setPadding(dp(4), dp(8), dp(4), dp(8));
-            mp.setSingleLine(true);
-            mp.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i < M.length - 1) ml.setMarginEnd(dp(8));
+        modePills.clear();
+        for (String[] m : M) {
+            TextView mp = pill(m[1], m[0].equals(prefs.askMode()), null);
+            mp.setTextSize(14);
+            mp.setTag(m[0]);
+            mp.setOnClickListener(v -> {
+                prefs.askMode(m[0]);
+                FlowService.reload();
+                for (TextView o : modePills) stylePill(o, m[0].equals(o.getTag()));
+                if (modeInfo != null) modeInfo.setText(L.t(modeText()));
+                for (TextView f : faces) f.setText("translate".equals(m[0]) ? "🌐" : "😊");
+            });
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, -2);
+            ml.bottomMargin = dp(8);
             modes.addView(mp, ml);
+            modePills.add(mp);
         }
         ak.addView(modes);
-        info(ak, prefs.askMode().equals("translate") ? "Only translates — whatever you say gets translated, no questions answered."
-                : prefs.askMode().equals("general") ? "A quick assistant for anything, and still a great translator."
-                : "Translation first, and quick answers when you ask something else.");
+        info(ak, modeText());
+        LinearLayout akInfo = (LinearLayout) ak.getTag();
+        modeInfo = (TextView) akInfo.getChildAt(akInfo.getChildCount() - 1);
 
+        akCard = (View) ak.getParent();
         ak.addView(label("Language I'm learning"));
         info(ak, "Answers come the way locals say it, with the neutral version underneath.");
         LinearLayout dl = hrow();
@@ -274,12 +315,15 @@ public class MainActivity extends Activity {
         root.addView(advRow);
         root.addView(adv);
 
-        LinearLayout dictOnly = prefs.featDictate() ? adv : new LinearLayout(this);
+        LinearLayout dictOnly = adv;
         LinearLayout ai = card(dictOnly, iconOf(BubbleButton.Kind.EDIT), "AI cleanup", null);
         ai.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
         LinearLayout words = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "My words", "Names and places, spelled your way");
+        dictCards.clear();
+        dictCards.add((View) ai.getParent());
+        dictCards.add((View) words.getParent());
         dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
         dict.setSingleLine(false);
         dict.setMinLines(3);
@@ -290,6 +334,7 @@ public class MainActivity extends Activity {
         info(words, ("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to VoxFlow words” from the menu."));
 
         LinearLayout codes = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "Code words", "Say a phrase, get your text");
+        dictCards.add((View) codes.getParent());
         EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
         snip.setSingleLine(false);
         snip.setMinLines(3);
@@ -351,6 +396,7 @@ public class MainActivity extends Activity {
         }
         root.addView(again);
 
+        applySections();
         TextView ver = note("VoxFlow v" + versionName() + (prefs.betaUpdates() ? "  ·  beta updates on" : ""));
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(20), 0, dp(8));
@@ -835,7 +881,8 @@ public class MainActivity extends Activity {
         langSlots.removeAllViews();
         if (!prefs.translateEnabled()) return;
         langSlots.addView(label("Translate to"));
-        LinearLayout row = hrow();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, dp(4), 0, 0);
         for (String code : prefs.myLanguages()) {
             java.util.List<Langs.Lang> vars = new java.util.ArrayList<>();
@@ -854,9 +901,11 @@ public class MainActivity extends Activity {
                         .setSingleChoiceItems(names, sel, (d, w) -> { prefs.variantFor(code, vars.get(w).id); d.dismiss(); buildSlots(); FlowService.reload(); })
                         .setNegativeButton(L.t("Cancel"), null).show();
             });
-            row.addView(c);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            cl.bottomMargin = dp(6);
+            row.addView(c, cl);
         }
-        langSlots.addView(scroll(row));
+        langSlots.addView(row);
     }
 
     /** Keep filled slots at the top after a change. */
@@ -1323,6 +1372,8 @@ public class MainActivity extends Activity {
         Theme t = Theme.byId(prefs.theme());
         TextView f = text("translate".equals(prefs.askMode()) ? "🌐" : "😊", 20, false, TEXT);
         f.setGravity(Gravity.CENTER);
+        f.setIncludeFontPadding(false);
+        faces.add(f);
         GradientDrawable g = new GradientDrawable();
         g.setColor(t.capsule);
         g.setCornerRadius(dp(12));
@@ -1345,17 +1396,16 @@ public class MainActivity extends Activity {
         rows.setOrientation(LinearLayout.VERTICAL);
 
         // smart bubble sits on top of the capsule, like on screen
-        View smile = smileIcon();
-        GradientDrawable sg = new GradientDrawable();
-        sg.setShape(GradientDrawable.OVAL);
-        sg.setColor(t.capsule);
-        sg.setStroke(Math.max(1, dp(1)), t.stroke);
-        smile.setBackground(sg);
-        smile.setAlpha(prefs.askBubble() ? 1f : 0.35f);
+        featIcons.clear();
+        View smile = new SparkleFace(this, t, "translate".equals(prefs.askMode()) ? "🌐" : "😊");
+        faces.add(((SparkleFace) smile).face);
+        smile.setAlpha(prefs.askBubble() ? 1f : 0.3f);
+        featIcons.put("ask", smile);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(b + dp(8), b + dp(8));
         sl.bottomMargin = gap;
+        sl.gravity = Gravity.CENTER_HORIZONTAL;
         icons.addView(smile, sl);
-        rows.addView(featRow("Smart bubble", prefs.askBubble(), v -> { prefs.askBubble(v); FlowService.reload(); showMain(); }), rowLp(b + dp(8), gap));
+        rows.addView(featRow("Smart bubble", prefs.askBubble(), v -> { prefs.askBubble(v); FlowService.reload(); applySections(); }), rowLp(b + dp(8), gap));
 
         LinearLayout capsule = new LinearLayout(this);
         capsule.setOrientation(LinearLayout.VERTICAL);
@@ -1373,6 +1423,7 @@ public class MainActivity extends Activity {
             BubbleButton bb = new BubbleButton(this, (BubbleButton.Kind) F[i][0], t);
             bb.setClickable(false);
             bb.setAlpha((Boolean) F[i][2] ? 1f : 0.3f);
+            featIcons.put(i == 0 ? "improve" : i == 1 ? "translate" : "dictate", bb);
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(b, b);
             if (i < F.length - 1) bl.bottomMargin = gap;
             capsule.addView(bb, bl);
@@ -1382,10 +1433,12 @@ public class MainActivity extends Activity {
             if (i == 0) rl.topMargin = dp(4);
             rows.addView(featRow((String) F[i][1], (Boolean) F[i][2], v -> {
                 if (k == 0) prefs.featImprove(v); else if (k == 1) prefs.translateEnabled(v); else prefs.featDictate(v);
-                FlowService.reload(); showMain();
+                FlowService.reload(); applySections();
             }), rl);
         }
-        icons.addView(capsule);
+        LinearLayout.LayoutParams cpl = new LinearLayout.LayoutParams(-2, -2);
+        cpl.gravity = Gravity.CENTER_HORIZONTAL;
+        icons.addView(capsule, cpl);
 
         panel.addView(icons);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -2, 1);

@@ -1025,7 +1025,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     }
 
     /** Every waveform strip (dictation and smart bubble) has exactly this width. */
-    static final int STRIP_W = 72;
+    static final int STRIP_W = 140;
 
     private void hideCancel() {
         strip = null;
@@ -1111,18 +1111,18 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         closePopup();
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(12));
+        card.setPadding(dp(8), dp(7), dp(8), dp(8));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.rgb(28, 28, 34));
-        bg.setCornerRadius(dp(18));
+        bg.setCornerRadius(dp(16));
         card.setBackground(bg);
         card.setElevation(dp(10));
 
         TextView title = new TextView(this);
         title.setText(all ? "All languages" : "Translate to");
         title.setTextColor(Color.argb(170, 255, 255, 255));
-        title.setTextSize(12);
-        title.setPadding(dp(4), 0, 0, dp(6));
+        title.setTextSize(11);
+        title.setPadding(dp(4), 0, 0, dp(4));
         card.addView(title);
 
         if (all) {
@@ -1131,7 +1131,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             list.setOrientation(LinearLayout.VERTICAL);
             for (Langs.Lang l : Langs.ALL) list.addView(tile(l.chip(), () -> translate(l)), full());
             sv.addView(list);
-            card.addView(sv, new LinearLayout.LayoutParams(dp(230), Math.min(dp(380), (int) (screen().heightPixels * 0.5f))));
+            card.addView(sv, new LinearLayout.LayoutParams(dp(192), Math.min(dp(340), (int) (screen().heightPixels * 0.45f))));
         } else {
             LinearLayout row = null;
             int n = 0;
@@ -1142,7 +1142,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 row.addView(tile(l.flag + "  " + shortName(l), () -> translate(l)), half());
                 n++;
             }
-            card.addView(tile("🌐  " + L.t("Other"), () -> showMenu(true)), full());
+            // "Other" is just one more tile in the grid
+            if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
+            row.addView(tile("🌐  " + L.t("Other"), () -> showMenu(true)), half());
         }
 
         FrameLayout root = new FrameLayout(this);
@@ -1171,14 +1173,14 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     }
 
     private LinearLayout.LayoutParams half() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(112), dp(46));
-        p.setMargins(dp(3), dp(3), dp(3), dp(3));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(92), dp(36));
+        p.setMargins(dp(2), dp(2), dp(2), dp(2));
         return p;
     }
 
     private LinearLayout.LayoutParams full() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(230), dp(46));
-        p.setMargins(dp(3), dp(3), dp(3), dp(3));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(188), dp(38));
+        p.setMargins(dp(2), dp(2), dp(2), dp(2));
         return p;
     }
 
@@ -1186,9 +1188,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         TextView t = new TextView(this);
         t.setText(label);
         t.setTextColor(Color.WHITE);
-        t.setTextSize(15);
+        t.setTextSize(13);
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(dp(12), 0, dp(8), 0);
+        t.setPadding(dp(9), 0, dp(6), 0);
         t.setSingleLine(true);
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.rgb(48, 48, 58));
@@ -1390,7 +1392,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     busy = false;
                     if (!stillFocused(t)) { tr.setState(BubbleButton.State.IDLE); copyToClipboard(out); error("Field changed — translation is on your clipboard"); return; }
                     rememberUndo(t);
-                    if (t.replaceSelectedOrAll(this, out)) { flash(tr, BubbleButton.State.DONE, 700); showUndo(); }
+                    if (t.replaceSelectedOrAll(this, out)) { flash(tr, BubbleButton.State.WHITE, 1000); showUndo(); }
                     else { tr.setState(BubbleButton.State.IDLE); error("This app didn't accept the translation"); }
                 });
             } catch (Exception e) {

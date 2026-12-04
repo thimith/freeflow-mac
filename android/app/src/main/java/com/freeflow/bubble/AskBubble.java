@@ -69,6 +69,7 @@ final class AskBubble {
         face.setText("translate".equals(prefs.askMode()) ? "🌐" : "😊");   // translation-only mode wears the globe
         face.setTextSize(24);
         face.setGravity(Gravity.CENTER);
+        face.setIncludeFontPadding(false);
         root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
         btn.onStateChange = this::syncFace;
         syncFace();

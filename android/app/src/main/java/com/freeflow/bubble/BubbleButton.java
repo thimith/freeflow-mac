@@ -14,7 +14,7 @@ import android.view.View;
 /** A self-drawn bubble button (mic, translate, ✨ edit), styled by the current Theme. */
 public class BubbleButton extends View {
     public enum Kind { MIC, TRANSLATE, EDIT }
-    public enum State { IDLE, RECORDING, EDIT_RECORDING, BUSY, DONE, ERROR }
+    public enum State { IDLE, RECORDING, EDIT_RECORDING, BUSY, DONE, ERROR, WHITE }
 
     private final Kind kind;
     private Theme theme;
@@ -78,6 +78,7 @@ public class BubbleButton extends View {
             case EDIT_RECORDING: fill.setColor(theme.editRec); iconColor = theme.matrix ? theme.iconAccent : 0xFFFFFFFF; break;
             case DONE: fill.setColor(theme.done); iconColor = theme.matrix ? 0xFF000000 : 0xFFFFFFFF; break;
             case ERROR: fill.setColor(theme.err); iconColor = 0xFF000000; break;
+            case WHITE: fill.setColor(0xFFFFFFFF); iconColor = 0xFF1A1A22; break;   // "done" flash for translations
             default:
                 if (kind == Kind.MIC) {
                     fill.setShader(new LinearGradient(0, 0, w, h, theme.micA, theme.micB, Shader.TileMode.CLAMP));

@@ -14,8 +14,7 @@ public final class Support {
     static final long AFTER_LATER_MS = 30L * 60_000;        // "Maybe later" → another 30 min
     static final long AFTER_DONATE_MS = 5L * 60 * 60_000;   // tapped an amount → 5 h
 
-    static final String MESSAGE = "Hi, I'm Thierry 👋 I built VoxFlow for fun, to help people talk instead of type. "
-            + "It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏";
+    static final String MESSAGE = "Hi, I'm Thierry 👋 I built VoxFlow to help people talk instead of type. If it makes your day easier and you feel like supporting it, any amount helps 🙏";
 
     /** The support note in the phone's language (can be changed remotely: "support_message"). */
     static String message(Context c) { return Remote.text(c, "support_message", L.t(MESSAGE)); }

@@ -1,16 +1,13 @@
 {
-  "_help": "Settings for FreeFlow Bubble (Android) that apply to every phone without a new version. Phones re-read this every ~3 hours when FreeFlow is in use. Delete a line (or leave it empty) to use the app's built-in value. Keep it valid JSON: double quotes, commas between lines, no comma after the last one.",
-
+  "_help": "Settings for VoxFlow (Android) that apply to every phone without a new version. Phones re-read this every ~3 hours when VoxFlow is in use. Delete a line (or leave it empty) to use the app's built-in value. Keep it valid JSON: double quotes, commas between lines, no comma after the last one.",
   "llm_model": "openai/gpt-oss-120b",
   "whisper_model": "whisper-large-v3-turbo",
-
   "support_link": "https://buymeacoffee.com/tbonetools",
   "support_message": {
-    "en": "Hi, I'm Thierry 👋 I built FreeFlow for fun, to help people talk instead of type. It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
-    "fr": "Salut, moi c'est Thierry 👋 J'ai créé FreeFlow pour le plaisir, pour aider les gens à parler au lieu de taper. C'est gratuit. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",
-    "es": "Hola, soy Thierry 👋 Hice FreeFlow por diversión, para ayudar a la gente a hablar en vez de escribir. Es gratis. Si te hace la vida más fácil y quieres apoyarlo, cualquier monto ayuda 🙏"
+    "en": "Hi, I'm Thierry 👋 I built VoxFlow to help people talk instead of type. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
+    "fr": "Salut, moi c'est Thierry 👋 J'ai créé VoxFlow pour aider les gens à parler au lieu de taper. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",
+    "es": "Hola, soy Thierry 👋 Hice VoxFlow para ayudar a la gente a hablar en vez de escribir. Si te hace la vida más fácil y quieres apoyarlo, cualquier monto ayuda 🙏"
   },
-
   "announcement": {
     "id": 0,
     "text": {

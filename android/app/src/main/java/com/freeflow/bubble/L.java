@@ -12,6 +12,22 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("New: the smart bubble 😊 — tap it and ask “how do you say … in Spanish?” or any quick question. Turn it on under Features.",
+                "Nouveau : la bulle intelligente 😊 — touchez-la et demandez « comment dit-on … en espagnol ? » ou toute question rapide. Activez-la dans Fonctions.",
+                "Nuevo: la burbuja inteligente 😊 — tócala y pregunta “¿cómo se dice … en inglés?” o cualquier pregunta rápida. Actívala en Funciones.");
+        add("Features: switch dictation, translation, text improvement and the smart bubble on or off — settings only show what you use.",
+                "Fonctions : activez ou non la dictée, la traduction, l'amélioration du texte et la bulle intelligente — les réglages n'affichent que ce que vous utilisez.",
+                "Funciones: activa o desactiva dictado, traducción, mejorar texto y la burbuja inteligente — los ajustes solo muestran lo que usas.");
+        add("Separate lists for the languages you speak and the ones you translate to, with regional versions.",
+                "Des listes séparées pour les langues que vous parlez et celles vers lesquelles vous traduisez, avec les versions régionales.",
+                "Listas separadas para los idiomas que hablas y a los que traduces, con versiones regionales.");
+        add("A copy button after each dictation, music pauses while you talk, and no more made-up “thank you” at the end.",
+                "Un bouton copier après chaque dictée, la musique se met en pause quand vous parlez, et plus de « merci » inventé à la fin.",
+                "Un botón de copiar tras cada dictado, la música se pausa mientras hablas y ya no aparece un “gracias” inventado al final.");
+        add("Works in more places (like Instagram in Chrome), a new icon, and a cleaner settings screen.",
+                "Fonctionne à plus d'endroits (comme Instagram dans Chrome), une nouvelle icône et des réglages plus clairs.",
+                "Funciona en más sitios (como Instagram en Chrome), un ícono nuevo y unos ajustes más limpios.");
+        add("Add a language", "Ajouter une langue", "Añadir un idioma");
         add("Translate only", "Traduire seulement", "Solo traducir");
         add("Mostly translate", "Surtout traduire", "Sobre todo traducir");
         add("Ask anything", "Tout demander", "Preguntar lo que sea");
@@ -215,9 +231,9 @@ public final class L {
                 "Consejo: mantén pulsada la burbuja para abrir sus ajustes. Arrástrala para moverla.");
         add("Support VoxFlow", "Soutenir VoxFlow", "Apoyar VoxFlow");
         add("Maybe later", "Plus tard", "Quizás más tarde");
-        add("Hi, I'm Thierry 👋 I built VoxFlow for fun, to help people talk instead of type. It's free. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
-                "Salut, moi c'est Thierry 👋 J'ai créé VoxFlow pour le plaisir, pour aider les gens à parler au lieu de taper. C'est gratuit. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",
-                "Hola, soy Thierry 👋 Hice VoxFlow por diversión, para ayudar a la gente a hablar en vez de escribir. Es gratis. Si te hace la vida más fácil y quieres apoyarlo, cualquier monto ayuda 🙏");
+        add("Hi, I'm Thierry 👋 I built VoxFlow to help people talk instead of type. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
+                "Salut, moi c'est Thierry 👋 J'ai créé VoxFlow pour aider les gens à parler au lieu de taper. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",
+                "Hola, soy Thierry 👋 Hice VoxFlow para ayudar a la gente a hablar en vez de escribir. Si te hace la vida más fácil y quieres apoyarlo, cualquier monto ayuda 🙏");
         add("You can now support VoxFlow — see the 💜 card in settings.",
                 "Vous pouvez maintenant soutenir VoxFlow — voir la carte 💜 dans les réglages.",
                 "Ahora puedes apoyar VoxFlow — mira la tarjeta 💜 en los ajustes.");

@@ -897,7 +897,6 @@ public class MainActivity extends Activity {
             plus.setContentDescription(L.t("Other"));
             plus.setOnClickListener(v -> pickMoreLanguages());
             myLangChips.addView(plus);
-            buildSlots();
             return;
         }
         java.util.List<String> show = new java.util.ArrayList<>(java.util.Arrays.asList(Langs.COMMON));
@@ -949,37 +948,87 @@ public class MainActivity extends Activity {
 
     // ───────── translation slots ─────────
 
-    /** "Translate to": one small pill per language you speak; tap one with regional versions to pick which. */
+    /** "Translate to": its own list — tap one to change its regional version, ✕ to remove, + to add. */
     private void buildSlots() {
         if (langSlots == null) return;
         langSlots.removeAllViews();
         if (!prefs.translateEnabled()) return;
         langSlots.addView(label("Translate to"));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(0, dp(4), 0, 0);
-        for (String code : prefs.myLanguages()) {
-            java.util.List<Langs.Lang> vars = new java.util.ArrayList<>();
-            for (Langs.Lang l : Langs.ALL) if (l.id.startsWith(code + "-")) vars.add(l);
-            Langs.Lang cur = Langs.byId(prefs.variantFor(code));
-            if (cur == null) cur = Langs.byId(code);
-            if (cur == null && !vars.isEmpty()) cur = vars.get(0);
+        java.util.List<String> ids = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.quickLangs()));
+        for (String id : ids) {
+            Langs.Lang cur = Langs.byId(id);
             if (cur == null) continue;
+            String base = id.split("-")[0];
+            java.util.List<Langs.Lang> vars = variantsOf(base);
+            LinearLayout row = hrow();
+            row.setGravity(Gravity.CENTER_VERTICAL);
             TextView c = chip(cur.chip() + (vars.size() > 1 ? "  ▾" : ""), true);
-            if (vars.size() > 1) c.setOnClickListener(v -> {
-                String[] names = new String[vars.size()];
-                int sel = 0;
-                for (int i = 0; i < names.length; i++) { names[i] = vars.get(i).chip(); if (vars.get(i).id.equals(prefs.variantFor(code))) sel = i; }
-                new android.app.AlertDialog.Builder(this)
-                        .setTitle(Langs.spokenName(code))
-                        .setSingleChoiceItems(names, sel, (d, w) -> { prefs.variantFor(code, vars.get(w).id); d.dismiss(); buildSlots(); FlowService.reload(); })
-                        .setNegativeButton(L.t("Cancel"), null).show();
+            c.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+            if (vars.size() > 1) c.setOnClickListener(v -> pickVariant(base, vars, w -> {
+                java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.quickLangs()));
+                int at = l.indexOf(id);
+                if (at >= 0 && !l.contains(w)) l.set(at, w);
+                prefs.translateTo(l); buildSlots(); FlowService.reload();
+            }));
+            row.addView(c);
+            TextView x = text("✕", 15, false, MUTED);
+            x.setPadding(dp(12), dp(4), dp(12), dp(4));
+            x.setOnClickListener(v -> {
+                java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.quickLangs()));
+                l.remove(id);
+                prefs.translateTo(l); buildSlots(); FlowService.reload();
             });
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-            cl.bottomMargin = dp(6);
-            row.addView(c, cl);
+            row.addView(x);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+            rl.bottomMargin = dp(6);
+            langSlots.addView(row, rl);
         }
-        langSlots.addView(row);
+        TextView add = chip("  +  ", false);
+        add.setContentDescription(L.t("Add a language"));
+        add.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        add.setOnClickListener(v -> addTranslateLanguage());
+        langSlots.addView(add);
+    }
+
+    private java.util.List<Langs.Lang> variantsOf(String base) {
+        java.util.List<Langs.Lang> vars = new java.util.ArrayList<>();
+        for (Langs.Lang l : Langs.ALL) if (l.id.equals(base) || l.id.startsWith(base + "-")) vars.add(l);
+        return vars;
+    }
+
+    private interface Picked { void id(String id); }
+
+    private void pickVariant(String base, java.util.List<Langs.Lang> vars, Picked done) {
+        String[] names = new String[vars.size()];
+        for (int i = 0; i < names.length; i++) names[i] = vars.get(i).chip();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(Langs.spokenName(base))
+                .setItems(names, (d, w) -> done.id(vars.get(w).id))
+                .setNegativeButton(L.t("Cancel"), null).show();
+    }
+
+    /** + : pick a language, then its regional version if it has more than one. */
+    private void addTranslateLanguage() {
+        java.util.List<String> bases = new java.util.ArrayList<>();
+        for (Langs.Lang l : Langs.ALL) { String b = l.id.split("-")[0]; if (!bases.contains(b)) bases.add(b); }
+        String[] names = new String[bases.size()];
+        for (int i = 0; i < names.length; i++) {
+            java.util.List<Langs.Lang> v = variantsOf(bases.get(i));
+            names[i] = v.get(0).flag + "  " + Langs.spokenName(bases.get(i));
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(L.t("Add a language"))
+                .setItems(names, (d, w) -> {
+                    String base = bases.get(w);
+                    java.util.List<Langs.Lang> vars = variantsOf(base);
+                    Picked add = id -> {
+                        java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.quickLangs()));
+                        if (!l.contains(id)) l.add(id);
+                        prefs.translateTo(l); buildSlots(); FlowService.reload();
+                    };
+                    if (vars.size() > 1) pickVariant(base, vars, add); else add.id(vars.get(0).id);
+                })
+                .setNegativeButton(L.t("Cancel"), null).show();
     }
 
     /** Keep filled slots at the top after a change. */

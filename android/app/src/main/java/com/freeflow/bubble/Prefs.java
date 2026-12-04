@@ -115,8 +115,23 @@ public final class Prefs {
     public void pauseMedia(boolean v) { p.edit().putBoolean("pauseMedia", v).apply(); }
     public void haptics(boolean v) { p.edit().putBoolean("haptics", v).apply(); }
 
-    /** Translation targets = the languages you speak, each in the variety you picked (es → es-CO …). */
+    /** Your "Translate to" list (Langs ids, e.g. es-CO, fr-FR) — separate from the languages you speak. */
     public String[] quickLangs() {
+        String saved = p.getString("translateTo", null);
+        if (saved != null) {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            for (String id : saved.split(",")) if (Langs.byId(id.trim()) != null && !out.contains(id.trim())) out.add(id.trim());
+            return out.toArray(new String[0]);
+        }
+        // first run after the update: start from what the translate button showed before, and keep it from now on
+        String[] start = fromSpoken();
+        translateTo(java.util.Arrays.asList(start));
+        return start;
+    }
+
+    public void translateTo(java.util.List<String> ids) { p.edit().putString("translateTo", android.text.TextUtils.join(",", ids)).apply(); }
+
+    private String[] fromSpoken() {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String code : myLanguages()) {
             String id = variantFor(code);

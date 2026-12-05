@@ -171,6 +171,7 @@ final class AskBubble {
 
     void remove() {
         closeModeMenu();
+        if (review != null) review.close();
         dismissCard();
         hideStrip();
         if (added) { try { wm.removeViewImmediate(root); } catch (Exception ignored) { } }
@@ -410,6 +411,7 @@ final class AskBubble {
     // ───────── press and hold: pick the mode ─────────
 
     private View modeMenu;
+    private ReviewCard review;
 
     private void showModeMenu() {
         closeModeMenu();
@@ -445,6 +447,43 @@ final class AskBubble {
             tl.setMargins(0, dp(2), 0, dp(2));
             box.addView(t, tl);
         }
+        // review the words you've collected
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        TextView rv = new TextView(c);
+        rv.setText("📚  " + L.t("Review") + " " + L.t(d.baseName));
+        rv.setTextColor(Color.WHITE);
+        rv.setTextSize(14);
+        rv.setGravity(Gravity.CENTER_VERTICAL);
+        rv.setPadding(dp(12), 0, dp(14), 0);
+        GradientDrawable rg = new GradientDrawable();
+        rg.setCornerRadius(dp(11));
+        rg.setColor(Color.rgb(36, 70, 60));
+        rv.setBackground(rg);
+        rv.setOnClickListener(v -> {
+            closeModeMenu();
+            if (review == null) review = new ReviewCard(c, wm, prefs);
+            review.show(Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT), lp.x + size + dp(8), lp.y - dp(40));
+        });
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(dp(190), dp(38));
+        rl.setMargins(0, dp(8), 0, dp(2));
+        box.addView(rv, rl);
+        // settings
+        TextView cog = new TextView(c);
+        cog.setText("⚙");
+        cog.setTextSize(18);
+        cog.setTextColor(0xCCFFFFFF);
+        cog.setGravity(Gravity.CENTER);
+        cog.setContentDescription(L.t("Settings"));
+        cog.setOnClickListener(v -> {
+            closeModeMenu();
+            try {
+                c.startActivity(new android.content.Intent(c, MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ex) { Diag.error("open settings", ex); }
+        });
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(38), dp(32));
+        cl.gravity = Gravity.CENTER_HORIZONTAL;
+        cl.topMargin = dp(4);
+        box.addView(cog, cl);
         box.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { closeModeMenu(); return true; }
             return false;

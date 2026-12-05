@@ -12,6 +12,23 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Review", "Réviser", "Repasar");
+        add("Spanish", "espagnol", "español");
+        add("French", "français", "francés");
+        add("English", "anglais", "inglés");
+        add("Quiz", "Quiz", "Quiz");
+        add("List", "Liste", "Lista");
+        add("Say it in", "Dites-le en", "Dilo en");
+        add("What does it mean?", "Ça veut dire quoi ?", "¿Qué significa?");
+        add("Tap to reveal", "Touchez pour révéler", "Toca para ver");
+        add("Neutral", "Neutre", "Neutro");
+        add("Next", "Suivant", "Siguiente");
+        add("You said", "Vous avez dit", "Dijiste");
+        add("Shuffle", "Mélanger", "Mezclar");
+        add("Settings", "Réglages", "Ajustes");
+        add("No saved words yet. Tap the smart bubble and ask “how do you say … in Spanish?” — every answer is saved here.",
+                "Aucun mot enregistré. Touchez la bulle et demandez « comment dit-on … en espagnol ? » — chaque réponse est gardée ici.",
+                "Aún no hay palabras guardadas. Toca la burbuja y pregunta “¿cómo se dice … en inglés?” — cada respuesta se guarda aquí.");
         add("New: the smart bubble 😊 — tap it and ask “how do you say … in Spanish?” or any quick question. Turn it on under Features.",
                 "Nouveau : la bulle intelligente 😊 — touchez-la et demandez « comment dit-on … en espagnol ? » ou toute question rapide. Activez-la dans Fonctions.",
                 "Nuevo: la burbuja inteligente 😊 — tócala y pregunta “¿cómo se dice … en inglés?” o cualquier pregunta rápida. Actívala en Funciones.");

@@ -71,10 +71,10 @@ final class ReviewCard {
         head.addView(tabList);
         View sp = new View(c);
         head.addView(sp, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView x = text("✕", 18, false, 0xAAFFFFFF);
-        x.setPadding(dp(10), dp(2), dp(2), dp(2));
-        x.setOnClickListener(v -> close());
-        head.addView(x);
+        TextView closeX = text("✕", 18, false, 0xAAFFFFFF);
+        closeX.setPadding(dp(10), dp(2), dp(2), dp(2));
+        closeX.setOnClickListener(v -> close());
+        head.addView(closeX);
         box.addView(head);
 
         body = new LinearLayout(c);

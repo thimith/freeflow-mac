@@ -250,8 +250,10 @@ public final class Groq {
 
     /** Fast answer: kind (translation / answer), language code, the local-flavour text, and the neutral version. */
     public static final class Quick {
-        public final boolean translation; public final String lang, text, standard;
-        Quick(boolean t, String l, String x, String std) { translation = t; lang = l; text = x; standard = std == null ? "" : std; }
+        public final boolean translation; public final String lang, text, standard, source;
+        Quick(boolean t, String l, String x, String std, String src) {
+            translation = t; lang = l; text = x; standard = std == null ? "" : std; source = src == null ? "" : src;
+        }
     }
 
     private static String langList(Prefs prefs) {
@@ -272,7 +274,7 @@ public final class Groq {
                 : mode.equals("translate") ? "You are a strict pocket translator inside a phone app"
                 : "You are a pocket translator and quick assistant inside a phone app") + ". The user speaks: " + langList(prefs)
                 + ". They are learning " + d.baseName + (regional ? " as spoken in " + d.region : "") + ".\n"
-                + "Reply on ONE line in exactly this format: KIND|LANG|TEXT|STANDARD\n"
+                + "Reply on ONE line in exactly this format: KIND|LANG|TEXT|STANDARD|SOURCE\n"
                 + "- If the user asks how to say / what something means / to translate something, or just says a word or phrase, KIND is T. "
                 + "If they didn't name a target language, translate into " + d.baseName + " when they spoke another language, otherwise into their other language.\n"
                 + (regional
@@ -285,7 +287,9 @@ public final class Groq {
                     : mode.equals("general")
                     ? "- For anything that isn't a translation request, KIND is A and TEXT is a helpful, direct answer in at most 3 short sentences in the language the user spoke. STANDARD is empty.\n"
                     : "- Otherwise KIND is A, TEXT is a direct answer in at most 2 short sentences in the language the user spoke, STANDARD is empty. When in doubt, prefer translating.\n")
-                + "LANG is the 2-letter code of TEXT's language. Example: T|es|parcero|amigo";
+                + "SOURCE (for KIND T) is ONLY the word or phrase that was translated, in its original language, clean: "
+                + "no \"how do you say\", no target-language name, no quotes, lowercase unless it's a name. For KIND A, SOURCE is empty.\n"
+                + "LANG is the 2-letter code of TEXT's language. Examples: T|es|zanahorias||carrots   T|es|parcero|amigo|buddy   T|en|buddy||parcero";
         String raw;
         try { raw = chatWith(prefs, Remote.str(prefs.ctx(), "ask_fast_model", "llama-3.3-70b-versatile"), sys, question); }
         catch (GroqException ge) {   // bad key / rate limit: same answer from any model; other errors → try main model
@@ -296,14 +300,15 @@ public final class Groq {
         raw = raw.trim();
         int nl = raw.indexOf('\n');
         if (nl > 0 && raw.substring(0, nl).contains("|")) raw = raw.substring(0, nl);
-        String[] parts = raw.split("\\|", 4);
+        String[] parts = raw.split("\\|", 5);
         if (parts.length >= 3 && (parts[0].trim().equalsIgnoreCase("T") || parts[0].trim().equalsIgnoreCase("A"))) {
-            String text = parts[2].trim(), std = parts.length > 3 ? parts[3].trim() : "";
+            String text = parts[2].trim(), std = parts.length > 3 ? parts[3].trim() : "", src = parts.length > 4 ? parts[4].trim() : "";
             if (std.equalsIgnoreCase(text)) std = "";
-            return new Quick(parts[0].trim().equalsIgnoreCase("T"), parts[1].trim().toLowerCase(java.util.Locale.ROOT), text, std);
+            src = src.replaceAll("^[\"“'‘]+|[\"”'’?.!]+$", "").trim();
+            return new Quick(parts[0].trim().equalsIgnoreCase("T"), parts[1].trim().toLowerCase(java.util.Locale.ROOT), text, std, src);
         }
         if (raw.isEmpty()) throw new GroqException("The AI returned nothing");
-        return new Quick(false, "", raw, "");
+        return new Quick(false, "", raw, "", "");
     }
 
     /** The slower extras under a translation: other meanings and examples the way locals say them. */

@@ -33,8 +33,9 @@ final class ReviewCard {
     private int at;
 
     static final class Word {
+        final long at;
         final String source, target, neutral, examples;
-        Word(String s, String t, String n, String e) { source = s; target = t; neutral = n; examples = e; }
+        Word(long at, String s, String t, String n, String e) { this.at = at; source = s; target = t; neutral = n; examples = e; }
     }
 
     ReviewCard(Context c, WindowManager wm, Prefs prefs) {
@@ -145,8 +146,19 @@ final class ReviewCard {
         body.addView(extra);
 
         LinearLayout row = new LinearLayout(c);
-        row.setGravity(Gravity.END);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(12), 0, 0);
+        // never again: deletes it from your saved translations too
+        TextView drop = text(L.t("Don't show again"), 13, false, 0x99FFFFFF);
+        drop.setPadding(0, dp(6), dp(10), dp(6));
+        drop.setOnClickListener(v -> {
+            AskHistory.delete(c, wd.at);
+            words.remove(wd);
+            showQuiz();
+        });
+        row.addView(drop);
+        View gap = new View(c);
+        row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
         TextView next = pillBtn(L.t("Next") + " →", true, v -> { at++; showQuiz(); });
         row.addView(next);
         body.addView(row);
@@ -211,7 +223,7 @@ final class ReviewCard {
                 neutral = (nl > 0 ? ex.substring(2, nl) : ex.substring(2)).trim();
                 ex = nl > 0 ? ex.substring(nl + 1) : "";
             }
-            out.add(new Word(sourceOf(it.question), it.answer.trim(), neutral, ex.trim()));
+            out.add(new Word(it.at, sourceOf(it.question), it.answer.trim(), neutral, ex.trim()));
         }
         return out;
     }

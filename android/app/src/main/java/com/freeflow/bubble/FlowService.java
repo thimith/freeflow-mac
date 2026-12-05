@@ -867,13 +867,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     refresh();
                 });
                 final String stdLine = r.standard.isEmpty() ? "" : "= " + r.standard + "\n";
-                AskHistory.save(this, q, r.text, stdLine, r.translation);
+                // save a clean pair ("carrots" → "zanahorias"), not the whole spoken question
+                final String saveQ = r.translation && !r.source.isEmpty() ? r.source : q;
+                AskHistory.save(this, saveQ, r.text, stdLine, r.translation);
                 if (r.translation) {
                     String ctx = null;
                     try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
                     final String fc = ctx;
                     h.post(() -> { if (my == job) a.setContext(fc); });
-                    if (fc != null) AskHistory.save(this, q, r.text, stdLine + fc, true);
+                    if (fc != null) AskHistory.save(this, saveQ, r.text, stdLine + fc, true);
                 }
             } catch (Exception e) {
                 h.post(() -> {

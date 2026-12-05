@@ -654,10 +654,6 @@ public class MainActivity extends Activity {
             }
             txt.setOnLongClickListener(v -> { copyText(it.answer); return true; });
             row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView cp = text("📋", 18, false, TEXT);
-            cp.setPadding(dp(10), dp(6), dp(8), dp(6));
-            cp.setOnClickListener(v -> copyText(it.answer));
-            row.addView(cp);
             TextView del = text("✕", 18, false, MUTED);
             del.setPadding(dp(8), dp(6), dp(4), dp(6));
             del.setOnClickListener(v -> { AskHistory.delete(this, it.at); list.removeView(row); });

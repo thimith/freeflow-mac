@@ -26,7 +26,7 @@ import java.util.Locale;
  * while idle; tap it, ask out loud, and an answer card pops up (tap it to dismiss).
  */
 final class AskBubble {
-    interface Host { void askTap(); void askCancel(); }
+    interface Host { void askTap(); void askCancel(); void askDiscard(); }
 
     private final Context c;
     private final WindowManager wm;
@@ -171,7 +171,6 @@ final class AskBubble {
 
     void remove() {
         closeModeMenu();
-        if (review != null) review.close();
         dismissCard();
         hideStrip();
         if (added) { try { wm.removeViewImmediate(root); } catch (Exception ignored) { } }
@@ -299,6 +298,20 @@ final class AskBubble {
         hint.setTextSize(12);
         hint.setGravity(Gravity.END);
         row.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
+        // close without keeping this one in your saved translations
+        TextView nosave = new TextView(c);
+        nosave.setText(L.t("Do not save"));
+        nosave.setTextColor(Color.WHITE);
+        nosave.setTextSize(12);
+        nosave.setPadding(dp(10), dp(5), dp(10), dp(5));
+        GradientDrawable ng = new GradientDrawable();
+        ng.setCornerRadius(dp(12));
+        ng.setColor(Color.rgb(60, 54, 80));
+        nosave.setBackground(ng);
+        nosave.setOnClickListener(v -> { host.askDiscard(); dismissCard(); });
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
+        nl.setMarginStart(dp(10));
+        row.addView(nosave, nl);
         box.addView(row);
 
         box.setOnClickListener(v -> dismissCard());
@@ -411,7 +424,6 @@ final class AskBubble {
     // ───────── press and hold: pick the mode ─────────
 
     private View modeMenu;
-    private ReviewCard review;
 
     private void showModeMenu() {
         closeModeMenu();
@@ -461,8 +473,9 @@ final class AskBubble {
         rv.setBackground(rg);
         rv.setOnClickListener(v -> {
             closeModeMenu();
-            if (review == null) review = new ReviewCard(c, wm, prefs);
-            review.show(Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT), lp.x + size + dp(8), lp.y - dp(40));
+            try {
+                c.startActivity(new android.content.Intent(c, ReviewActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ex) { Diag.error("open review", ex); }
         });
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(dp(190), dp(38));
         rl.setMargins(0, dp(8), 0, dp(2));

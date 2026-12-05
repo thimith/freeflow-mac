@@ -63,5 +63,18 @@ final class AskHistory {
         } catch (Exception ignored) { }
     }
 
+    /** Remove the newest entry if it's this question/answer (used by "Do not save"). */
+    static synchronized void deleteNewest(Context c, String q, String a) {
+        try {
+            JSONArray old = new JSONArray(sp(c).getString("items", "[]"));
+            if (old.length() == 0) return;
+            JSONObject first = old.getJSONObject(0);
+            if (!first.optString("q").equals(q) || !first.optString("a").equals(a)) return;
+            JSONArray now = new JSONArray();
+            for (int i = 1; i < old.length(); i++) now.put(old.get(i));
+            sp(c).edit().putString("items", now.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
     static synchronized void clear(Context c) { sp(c).edit().remove("items").apply(); }
 }

@@ -819,6 +819,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     // ───────── ask bubble ─────────
 
+    /** "Do not save": forget the answer on the card (and don't let its examples re-save it). */
+    private int discardedJob = -1;
+    private String lastSavedQ, lastSavedA;
+
+    @Override public void askDiscard() {
+        discardedJob = job;
+        if (lastSavedQ != null) AskHistory.deleteNewest(this, lastSavedQ, lastSavedA);
+        lastSavedQ = lastSavedA = null;
+    }
+
     @Override public void askCancel() { if (mode == Mode.ASK && (recording || busy)) cancelDictation(); }
 
     @Override public void askTap() {
@@ -869,13 +879,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 final String stdLine = r.standard.isEmpty() ? "" : "= " + r.standard + "\n";
                 // save a clean pair ("carrots" → "zanahorias"), not the whole spoken question
                 final String saveQ = r.translation && !r.source.isEmpty() ? r.source : q;
-                AskHistory.save(this, saveQ, r.text, stdLine, r.translation);
+                if (discardedJob != my) {
+                    AskHistory.save(this, saveQ, r.text, stdLine, r.translation);
+                    lastSavedQ = saveQ; lastSavedA = r.text;
+                }
                 if (r.translation) {
                     String ctx = null;
                     try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
                     final String fc = ctx;
                     h.post(() -> { if (my == job) a.setContext(fc); });
-                    if (fc != null) AskHistory.save(this, saveQ, r.text, stdLine + fc, true);
+                    if (fc != null && discardedJob != my) AskHistory.save(this, saveQ, r.text, stdLine + fc, true);
                 }
             } catch (Exception e) {
                 h.post(() -> {

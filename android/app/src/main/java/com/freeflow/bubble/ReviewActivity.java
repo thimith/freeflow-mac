@@ -1,6 +1,8 @@
 package com.freeflow.bubble;
 
+import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
@@ -19,15 +21,14 @@ import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** "Review Spanish": quiz yourself on saved translations (both directions), or glance at 10 random ones. */
-final class ReviewCard {
-    private final Context c;
-    private final WindowManager wm;
-    private final Prefs prefs;
-    private final float dp;
+/** "Review Spanish": a full-screen page to quiz yourself on saved translations (both directions), or glance at 10 random ones. */
+public class ReviewActivity extends Activity {
+    private Context c;
+    private Prefs prefs;
+    private float dp;
     private final Random rnd = new Random();
 
-    private LinearLayout box, body;
+    private LinearLayout box, body, bottom;
     private TextView tabQuiz, tabList;
     private List<Word> words = new ArrayList<>();
     private int at;
@@ -38,73 +39,60 @@ final class ReviewCard {
         Word(long at, String s, String t, String n, String e) { this.at = at; source = s; target = t; neutral = n; examples = e; }
     }
 
-    ReviewCard(Context c, WindowManager wm, Prefs prefs) {
-        this.c = c; this.wm = wm; this.prefs = prefs;
-        dp = c.getResources().getDisplayMetrics().density;
-    }
-
-    private int dp(float v) { return Math.round(v * dp); }
-
-    boolean shown() { return box != null; }
-
-    void show(int gravity, int x, int y) {
-        close();
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        c = this;
+        prefs = new Prefs(this);
+        dp = getResources().getDisplayMetrics().density;
+        getWindow().setStatusBarColor(0xFF0E0E14);
+        getWindow().setNavigationBarColor(0xFF0E0E14);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         words = load();
         Collections.shuffle(words, rnd);
         at = 0;
 
-        box = new LinearLayout(c);
+        box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(12), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(26, 26, 34));
-        bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(1), Color.argb(70, 160, 140, 255));
-        box.setBackground(bg);
-        box.setElevation(dp(16));
+        box.setBackgroundColor(0xFF0E0E14);
+        box.setFitsSystemWindows(true);
 
-        // header: tabs + close
-        LinearLayout head = new LinearLayout(c);
+        // top: back arrow, title, tabs
+        LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(8), dp(10), dp(16), dp(6));
+        TextView back = text("←", 24, false, Color.WHITE);
+        back.setPadding(dp(10), dp(4), dp(14), dp(4));
+        back.setOnClickListener(v -> finish());
+        head.addView(back);
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        head.addView(text(L.t("Review") + " " + L.t(d.baseName), 20, true, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(head);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setPadding(dp(18), dp(4), dp(18), dp(4));
         tabQuiz = tab(L.t("Quiz"), v -> showQuiz());
         tabList = tab(L.t("List"), v -> showList());
-        head.addView(tabQuiz);
-        head.addView(tabList);
-        View sp = new View(c);
-        head.addView(sp, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView closeX = text("✕", 18, false, 0xAAFFFFFF);
-        closeX.setPadding(dp(10), dp(2), dp(2), dp(2));
-        closeX.setOnClickListener(v -> close());
-        head.addView(closeX);
-        box.addView(head);
+        tabs.addView(tabQuiz);
+        tabs.addView(tabList);
+        box.addView(tabs);
 
-        body = new LinearLayout(c);
+        // middle: scrolls if it's long
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, dp(10), 0, 0);
-        box.addView(body);
+        body.setPadding(dp(22), dp(24), dp(22), dp(24));
+        sv.addView(body);
+        box.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        box.setOnTouchListener((v, e) -> {
-            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { close(); return true; }
-            return false;
-        });
+        // bottom bar: always in the same place
+        bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(dp(18), dp(12), dp(18), dp(16));
+        bottom.setBackgroundColor(0xFF15151E);
+        box.addView(bottom, new LinearLayout.LayoutParams(-1, dp(76)));
 
-        int w = Math.min(c.getResources().getDisplayMetrics().widthPixels - dp(24), dp(360));
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
-                PixelFormat.TRANSLUCENT);
-        p.gravity = gravity;
-        p.x = x;
-        p.y = Math.max(dp(30), y);
-        try { wm.addView(box, p); } catch (Exception e) { Diag.error("review", e); box = null; return; }
+        setContentView(box);
         showQuiz();
-    }
-
-    void close() {
-        if (box == null) return;
-        try { wm.removeView(box); } catch (Exception ignored) { }
-        box = null;
     }
 
     // ───────── quiz: one word, answer hidden until you tap ─────────
@@ -112,21 +100,22 @@ final class ReviewCard {
     private void showQuiz() {
         selectTab(true);
         body.removeAllViews();
+        bottom.removeAllViews();
         if (words.isEmpty()) { empty(); return; }
         Word wd = words.get(at % words.size());
         boolean forward = rnd.nextBoolean();   // both directions, at random
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         String target = d.baseName;
 
-        TextView dir = text(forward ? L.t("Say it in") + " " + L.t(target) : L.t("What does it mean?"), 12, false, 0x99FFFFFF);
+        TextView dir = text(forward ? L.t("Say it in") + " " + L.t(target) : L.t("What does it mean?"), 14, false, 0x99FFFFFF);
         body.addView(dir);
-        TextView prompt = text(forward ? wd.source : wd.target, 26, true, Color.WHITE);
-        prompt.setPadding(0, dp(4), 0, dp(10));
+        TextView prompt = text(forward ? wd.source : wd.target, 34, true, Color.WHITE);
+        prompt.setPadding(0, dp(6), 0, dp(22));
         body.addView(prompt);
 
         TextView mask = text(L.t("Tap to reveal"), 15, true, 0xCCFFFFFF);
         mask.setGravity(Gravity.CENTER);
-        mask.setPadding(dp(12), dp(14), dp(12), dp(14));
+        mask.setPadding(dp(14), dp(22), dp(14), dp(22));
         GradientDrawable mg = new GradientDrawable();
         mg.setColor(Color.rgb(60, 54, 92));
         mg.setCornerRadius(dp(14));
@@ -139,15 +128,14 @@ final class ReviewCard {
         if (!wd.neutral.isEmpty() && forward) extra.addView(text(L.t("Neutral") + ": " + wd.neutral, 14, false, 0xFFC8BEFF));
         if (!wd.examples.isEmpty()) {
             TextView ex = text(wd.examples, 14, false, 0xD0FFFFFF);
-            ex.setPadding(0, dp(6), 0, 0);
+            ex.setPadding(0, dp(14), 0, 0);
+            ex.setTextSize(16);
             ex.setLineSpacing(dp(2), 1f);
             extra.addView(ex);
         }
         body.addView(extra);
 
-        LinearLayout row = new LinearLayout(c);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(12), 0, 0);
+        LinearLayout row = bottom;
         // never again: deletes it from your saved translations too
         TextView drop = text(L.t("Don't show again"), 13, false, 0x99FFFFFF);
         drop.setPadding(0, dp(6), dp(10), dp(6));
@@ -161,7 +149,6 @@ final class ReviewCard {
         row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
         TextView next = pillBtn(L.t("Next") + " →", true, v -> { at++; showQuiz(); });
         row.addView(next);
-        body.addView(row);
 
         mask.setOnClickListener(v -> {
             mask.setText(forward ? wd.target : wd.source);
@@ -178,6 +165,7 @@ final class ReviewCard {
     private void showList() {
         selectTab(false);
         body.removeAllViews();
+        bottom.removeAllViews();
         if (words.isEmpty()) { empty(); return; }
         List<Word> pick = new ArrayList<>(words);
         Collections.shuffle(pick, rnd);
@@ -185,19 +173,17 @@ final class ReviewCard {
         LinearLayout head = row2(L.t("You said"), L.t(d.baseName), true);
         body.addView(head);
         for (int i = 0; i < Math.min(10, pick.size()); i++) body.addView(row2(pick.get(i).source, pick.get(i).target, false));
-        LinearLayout r = new LinearLayout(c);
-        r.setGravity(Gravity.END);
-        r.setPadding(0, dp(10), 0, 0);
-        r.addView(pillBtn("🔀  " + L.t("Shuffle"), false, v -> showList()));
-        body.addView(r);
+        View gap = new View(c);
+        bottom.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
+        bottom.addView(pillBtn("🔀  " + L.t("Shuffle"), true, v -> showList()));
     }
 
     private LinearLayout row2(String a, String b, boolean head) {
         LinearLayout r = new LinearLayout(c);
         r.setPadding(0, dp(head ? 0 : 7), 0, dp(head ? 6 : 7));
         int col = head ? 0x99FFFFFF : Color.WHITE;
-        TextView ta = text(a, head ? 12 : 15, !head, col);
-        TextView tb = text(b, head ? 12 : 15, !head, head ? 0x99FFFFFF : 0xFFC8BEFF);
+        TextView ta = text(a, head ? 13 : 17, !head, col);
+        TextView tb = text(b, head ? 13 : 17, !head, head ? 0x99FFFFFF : 0xFFC8BEFF);
         ta.setPadding(0, 0, dp(10), 0);
         r.addView(ta, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(tb, new LinearLayout.LayoutParams(0, -2, 1));
@@ -205,6 +191,7 @@ final class ReviewCard {
     }
 
     private void empty() {
+        bottom.removeAllViews();
         TextView t = text(L.t("No saved words yet. Tap the smart bubble and ask “how do you say … in Spanish?” — every answer is saved here."),
                 14, false, 0xCCFFFFFF);
         t.setLineSpacing(dp(2), 1f);

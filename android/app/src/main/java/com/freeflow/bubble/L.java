@@ -12,6 +12,7 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Do not save", "Ne pas garder", "No guardar");
         add("Don't show again", "Ne plus montrer", "No mostrar más");
         add("Review", "Réviser", "Repasar");
         add("Spanish", "espagnol", "español");

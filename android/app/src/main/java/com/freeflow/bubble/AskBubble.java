@@ -480,7 +480,8 @@ final class AskBubble {
         rv.setOnClickListener(v -> {
             closeModeMenu();
             try {
-                c.startActivity(new android.content.Intent(c, ReviewActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                c.startActivity(new android.content.Intent(c, ReviewActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                        | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
             } catch (Exception ex) { Diag.error("open review", ex); }
         });
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(dp(190), dp(38));

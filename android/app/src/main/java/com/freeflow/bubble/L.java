@@ -12,6 +12,7 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Show less", "Moins souvent", "Mostrar menos");
         add("Delete", "Supprimer", "Borrar");
         add("Meaning", "Sens", "Significado");
         add("Examples", "Exemples", "Ejemplos");

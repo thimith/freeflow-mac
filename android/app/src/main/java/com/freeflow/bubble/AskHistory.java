@@ -20,7 +20,10 @@ final class AskHistory {
         final String question, answer, context;
         final boolean translation;
         final String lang;
-        Item(long at, String q, String a, String c, boolean t, String l) { this.at = at; question = q; answer = a; context = c; translation = t; lang = l; }
+        final double weight;   // how often it comes up in lessons (1 = normal, "Show less" halves it)
+        Item(long at, String q, String a, String c, boolean t, String l, double w) {
+            this.at = at; question = q; answer = a; context = c; translation = t; lang = l; weight = w;
+        }
     }
 
     private static SharedPreferences sp(Context c) { return c.getSharedPreferences("ask_history", Context.MODE_PRIVATE); }
@@ -31,7 +34,7 @@ final class AskHistory {
             JSONArray a = new JSONArray(sp(c).getString("items", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                out.add(new Item(o.optLong("at"), o.optString("q"), o.optString("a"), o.optString("c"), o.optBoolean("t"), o.optString("l")));
+                out.add(new Item(o.optLong("at"), o.optString("q"), o.optString("a"), o.optString("c"), o.optBoolean("t"), o.optString("l"), o.optDouble("w", 1.0)));
             }
         } catch (Exception ignored) { }
         return out;
@@ -63,6 +66,18 @@ final class AskHistory {
             JSONArray now = new JSONArray();
             for (int i = 0; i < old.length(); i++) if (old.getJSONObject(i).optLong("at") != at) now.put(old.get(i));
             sp(c).edit().putString("items", now.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** "Show less": store a word's new lesson weight. */
+    static synchronized void setWeight(Context c, long at, double w) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("items", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (o.optLong("at") == at) { o.put("w", w); break; }
+            }
+            sp(c).edit().putString("items", a.toString()).apply();
         } catch (Exception ignored) { }
     }
 

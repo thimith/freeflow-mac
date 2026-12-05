@@ -36,7 +36,26 @@ public class ReviewActivity extends Activity {
     static final class Word {
         final long at;
         final String source, target, neutral, examples;
-        Word(long at, String s, String t, String n, String e) { this.at = at; source = s; target = t; neutral = n; examples = e; }
+        double weight;
+        Word(long at, String s, String t, String n, String e, double w) { this.at = at; source = s; target = t; neutral = n; examples = e; weight = w; }
+    }
+
+    private Word current;
+
+    /** Weighted random pick: words you asked to see less come up less (never the same word twice in a row). */
+    private Word pickNext() {
+        if (words.isEmpty()) return null;
+        if (words.size() == 1) return words.get(0);
+        double total = 0;
+        for (Word w : words) if (w != current) total += w.weight;
+        double r = rnd.nextDouble() * total;
+        for (Word w : words) {
+            if (w == current) continue;
+            r -= w.weight;
+            if (r <= 0) return w;
+        }
+        for (Word w : words) if (w != current) return w;
+        return words.get(0);
     }
 
     private int dp(float v) { return Math.round(v * dp); }
@@ -69,6 +88,11 @@ public class ReviewActivity extends Activity {
         head.addView(back);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         head.addView(text(L.t("Review") + " " + L.t(d.baseName), 20, true, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = text("✕", 22, false, Color.WHITE);
+        close.setPadding(dp(14), dp(4), dp(6), dp(4));
+        close.setContentDescription(L.t("Close"));
+        close.setOnClickListener(v -> finish());
+        head.addView(close);
         box.addView(head);
         LinearLayout tabs = new LinearLayout(this);
         tabs.setPadding(dp(18), dp(4), dp(18), dp(4));
@@ -104,7 +128,8 @@ public class ReviewActivity extends Activity {
         body.removeAllViews();
         bottom.removeAllViews();
         if (words.isEmpty()) { empty(); return; }
-        Word wd = words.get(at % words.size());
+        if (current == null || !words.contains(current)) current = pickNext();
+        final Word wd = current;
         boolean forward = rnd.nextBoolean();   // both directions, at random
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         String target = d.baseName;
@@ -167,12 +192,23 @@ public class ReviewActivity extends Activity {
         drop.setOnClickListener(v -> {
             AskHistory.delete(c, wd.at);
             words.remove(wd);
+            current = pickNext();
             showQuiz();
         });
         row.addView(drop);
         View gap = new View(c);
         row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView next = pillBtn(L.t("Next") + " →", true, v -> { at++; showQuiz(); });
+        // show less: halves how often it comes up, every tap
+        TextView less = pillBtn(L.t("Show less"), false, v -> {
+            wd.weight = Math.max(0.02, wd.weight * 0.5);
+            AskHistory.setWeight(c, wd.at, wd.weight);
+            current = pickNext();
+            showQuiz();
+        });
+        row.addView(less);
+        View gap2 = new View(c);
+        row.addView(gap2, new LinearLayout.LayoutParams(dp(10), 1));
+        TextView next = pillBtn(L.t("Next") + " →", true, v -> { current = pickNext(); showQuiz(); });
         row.addView(next);
 
         mask.setOnClickListener(v -> {
@@ -238,7 +274,7 @@ public class ReviewActivity extends Activity {
                 neutral = (nl > 0 ? ex.substring(2, nl) : ex.substring(2)).trim();
                 ex = nl > 0 ? ex.substring(nl + 1) : "";
             }
-            out.add(new Word(it.at, sourceOf(it.question), it.answer.trim(), neutral, ex.trim()));
+            out.add(new Word(it.at, sourceOf(it.question), it.answer.trim(), neutral, ex.trim(), it.weight));
         }
         return out;
     }

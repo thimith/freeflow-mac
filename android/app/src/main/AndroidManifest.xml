@@ -33,6 +33,8 @@
         <activity
             android:name=".ReviewActivity"
             android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.freeflow.bubble.review"
             android:label="Review" />
 
         <activity

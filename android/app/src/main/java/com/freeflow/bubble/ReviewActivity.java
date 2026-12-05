@@ -39,6 +39,8 @@ public class ReviewActivity extends Activity {
         Word(long at, String s, String t, String n, String e) { this.at = at; source = s; target = t; neutral = n; examples = e; }
     }
 
+    private int dp(float v) { return Math.round(v * dp); }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);

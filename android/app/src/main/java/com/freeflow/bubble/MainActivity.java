@@ -888,7 +888,13 @@ public class MainActivity extends Activity {
         myLangChips.removeAllViews();
         java.util.List<String> mine = prefs.myLanguages();
         if ("settings".equals(myLangChips.getTag())) {
-            for (String code : mine) myLangChips.addView(chip(Langs.spokenName(code), true));
+            String primary = prefs.primaryLanguage();
+            for (String code : mine) {
+                // ★ marks your main language — tap another to move the star
+                TextView ch = chip((code.equals(primary) ? "★ " : "") + Langs.spokenName(code), true);
+                ch.setOnClickListener(v -> { prefs.primaryLanguage(code); buildMyLangs(); });
+                myLangChips.addView(ch);
+            }
             TextView plus = chip("  +  ", false);
             plus.setContentDescription(L.t("Other"));
             plus.setOnClickListener(v -> pickMoreLanguages());

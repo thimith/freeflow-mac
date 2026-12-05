@@ -320,7 +320,8 @@ public final class Groq {
                 + "Then 2 short example sentences in the translated language" + (regional ? ", phrased the way people in " + d.region + " talk" : "")
                 + ", each followed by its translation in brackets.\n"
                 + (regional ? "If useful, one last line starting with " + d.flag + " with a quick local tip (slang, when to use it). Keep it clean.\n" : "")
-                + "Write glosses and tips in the language the user asked in.";
+                + "Write the glosses, the bracketed translations and the tip in " + Langs.spokenName(prefs.primaryLanguage())
+                + " (the user's main language), whatever language they asked in.";
         String user = "User asked: " + question + "\nTranslation given: " + q.text + (q.standard.isEmpty() ? "" : "\nNeutral version: " + q.standard);
         return sanitize(chat(prefs, sys, user), user);
     }

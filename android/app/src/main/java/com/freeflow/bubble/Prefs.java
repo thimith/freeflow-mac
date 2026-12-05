@@ -115,6 +115,15 @@ public final class Prefs {
     public void pauseMedia(boolean v) { p.edit().putBoolean("pauseMedia", v).apply(); }
     public void haptics(boolean v) { p.edit().putBoolean("haptics", v).apply(); }
 
+    /** Your main language (explanations are written in it). Defaults to the first language you speak. */
+    public String primaryLanguage() {
+        java.util.List<String> mine = myLanguages();
+        String p0 = p.getString("primaryLang", null);
+        if (p0 != null && mine.contains(p0)) return p0;
+        return mine.isEmpty() ? "en" : mine.get(0);
+    }
+    public void primaryLanguage(String code) { p.edit().putString("primaryLang", code).apply(); }
+
     /** Your "Translate to" list (Langs ids, e.g. es-CO, fr-FR) — separate from the languages you speak. */
     public String[] quickLangs() {
         String saved = p.getString("translateTo", null);

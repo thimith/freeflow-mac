@@ -292,12 +292,7 @@ final class AskBubble {
         row.setPadding(0, dp(10), 0, 0);
         row.addView(action("🔊", v -> speak()));
         row.addView(action("📋", v -> copy()));
-        TextView hint = new TextView(c);
-        hint.setText(L.t("Tap to close"));
-        hint.setTextColor(Color.argb(110, 255, 255, 255));
-        hint.setTextSize(12);
-        hint.setGravity(Gravity.END);
-        row.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         // close without keeping this one in your saved translations
         TextView nosave = new TextView(c);
         nosave.setText(L.t("Do not save"));
@@ -309,9 +304,20 @@ final class AskBubble {
         ng.setColor(Color.rgb(60, 54, 80));
         nosave.setBackground(ng);
         nosave.setOnClickListener(v -> { host.askDiscard(); dismissCard(); });
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
-        nl.setMarginStart(dp(10));
-        row.addView(nosave, nl);
+        row.addView(nosave);
+        TextView close = new TextView(c);
+        close.setText(L.t("Close"));
+        close.setTextColor(Color.WHITE);
+        close.setTextSize(12);
+        close.setPadding(dp(12), dp(5), dp(12), dp(5));
+        GradientDrawable cgd = new GradientDrawable();
+        cgd.setCornerRadius(dp(12));
+        cgd.setColor(0xFF7C4DFF);
+        close.setBackground(cgd);
+        close.setOnClickListener(v -> dismissCard());
+        LinearLayout.LayoutParams cl2 = new LinearLayout.LayoutParams(-2, -2);
+        cl2.setMarginStart(dp(8));
+        row.addView(close, cl2);
         box.addView(row);
 
         box.setOnClickListener(v -> dismissCard());

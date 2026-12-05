@@ -111,7 +111,10 @@ public class ReviewActivity extends Activity {
 
         TextView dir = text(forward ? L.t("Say it in") + " " + L.t(target) : L.t("What does it mean?"), 14, false, 0x99FFFFFF);
         body.addView(dir);
-        TextView prompt = text(forward ? wd.source : wd.target, 34, true, Color.WHITE);
+        boolean regional = !d.region.isEmpty();
+        String local = (regional ? d.flag + "  " : "") + wd.target;
+        String both = wd.neutral.isEmpty() ? local : local + "  ·  " + wd.neutral;
+        TextView prompt = text(forward ? wd.source : both, 34, true, Color.WHITE);
         prompt.setPadding(0, dp(6), 0, dp(22));
         body.addView(prompt);
 
@@ -127,7 +130,11 @@ public class ReviewActivity extends Activity {
         LinearLayout extra = new LinearLayout(c);
         extra.setOrientation(LinearLayout.VERTICAL);
         extra.setVisibility(View.GONE);
-        if (!wd.neutral.isEmpty() && forward) extra.addView(text(L.t("Neutral") + ": " + wd.neutral, 14, false, 0xFFC8BEFF));
+        if (!wd.neutral.isEmpty() && forward) {
+            TextView nt = text(L.t("Neutral") + ":  " + wd.neutral, 18, true, 0xFFC8BEFF);
+            nt.setPadding(0, dp(12), 0, 0);
+            extra.addView(nt);
+        }
         if (!wd.examples.isEmpty()) {
             TextView ex = text(wd.examples, 14, false, 0xD0FFFFFF);
             ex.setPadding(0, dp(14), 0, 0);
@@ -153,7 +160,7 @@ public class ReviewActivity extends Activity {
         row.addView(next);
 
         mask.setOnClickListener(v -> {
-            mask.setText(forward ? wd.target : wd.source);
+            mask.setText(forward ? local : wd.source);
             mask.setTextColor(Color.WHITE);
             mask.setTextSize(22);
             mg.setColor(0x334ADE80);

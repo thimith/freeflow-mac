@@ -36,8 +36,11 @@ public class ReviewActivity extends Activity {
     static final class Word {
         final long at;
         final String source, target, neutral, examples;
+        final boolean targetLearning;   // true: you asked in your language → guess the Spanish
         double weight;
-        Word(long at, String s, String t, String n, String e, double w) { this.at = at; source = s; target = t; neutral = n; examples = e; weight = w; }
+        Word(long at, String s, String t, String n, String e, double w, boolean tl) {
+            this.at = at; source = s; target = t; neutral = n; examples = e; weight = w; targetLearning = tl;
+        }
     }
 
     private Word current;
@@ -130,16 +133,17 @@ public class ReviewActivity extends Activity {
         if (words.isEmpty()) { empty(); return; }
         if (current == null || !words.contains(current)) current = pickNext();
         final Word wd = current;
-        boolean forward = rnd.nextBoolean();   // both directions, at random
         Dialects.D d = Dialects.byId(prefs.learnDialect());
-        String target = d.baseName;
-
-        TextView dir = text(forward ? L.t("Say it in") + " " + L.t(target) : L.t("What does it mean?"), 14, false, 0x99FFFFFF);
-        body.addView(dir);
+        // same direction you asked in: you see what you said, you guess what it became
+        boolean targetIsLearning = wd.targetLearning;
         boolean regional = !d.region.isEmpty();
-        String local = (regional ? d.flag + "  " : "") + wd.target;
-        String both = wd.neutral.isEmpty() ? local : local + "  ·  " + wd.neutral;
-        TextView prompt = text(forward ? wd.source : both, 24, true, Color.WHITE);
+        String flag = regional ? d.flag + "  " : "";
+        String shown = targetIsLearning ? wd.source : flag + wd.source;
+        String hidden = targetIsLearning ? flag + wd.target : wd.target;
+
+        TextView dir = text(targetIsLearning ? L.t("Say it in") + " " + L.t(d.baseName) : L.t("What does it mean?"), 14, false, 0x99FFFFFF);
+        body.addView(dir);
+        TextView prompt = text(shown, 24, true, Color.WHITE);
         prompt.setPadding(0, dp(4), 0, dp(14));
         body.addView(prompt);
 
@@ -155,7 +159,7 @@ public class ReviewActivity extends Activity {
         LinearLayout extra = new LinearLayout(c);
         extra.setOrientation(LinearLayout.VERTICAL);
         extra.setVisibility(View.GONE);
-        if (!wd.neutral.isEmpty() && forward) {
+        if (!wd.neutral.isEmpty() && targetIsLearning) {
             TextView nt = text(L.t("Neutral") + ":  " + wd.neutral, 15, true, 0xFFC8BEFF);
             nt.setPadding(0, dp(10), 0, 0);
             extra.addView(nt);
@@ -212,7 +216,7 @@ public class ReviewActivity extends Activity {
         row.addView(next);
 
         mask.setOnClickListener(v -> {
-            mask.setText(forward ? local : wd.source);
+            mask.setText(hidden);
             mask.setTextColor(Color.WHITE);
             mask.setTextSize(18);
             mg.setColor(0x334ADE80);
@@ -274,7 +278,9 @@ public class ReviewActivity extends Activity {
                 neutral = (nl > 0 ? ex.substring(2, nl) : ex.substring(2)).trim();
                 ex = nl > 0 ? ex.substring(nl + 1) : "";
             }
-            out.add(new Word(it.at, sourceOf(it.question), it.answer.trim(), neutral, ex.trim(), it.weight));
+            String src = sourceOf(it.question), tgt = it.answer.trim();
+            boolean tl = !it.lang.isEmpty() ? it.lang.equals(learn) : looksLearning(tgt, learn) >= looksLearning(src, learn);
+            out.add(new Word(it.at, src, tgt, neutral, ex.trim(), it.weight, tl));
         }
         return out;
     }
@@ -298,6 +304,23 @@ public class ReviewActivity extends Activity {
         }
         s = s.replaceAll("^[\"“'‘]+|[\"”'’?.!]+$", "").trim();
         return s.isEmpty() ? q : s;
+    }
+
+    /** Older words have no language tag: guess which side is Spanish (accents, ñ, ¿¡, common words). */
+    private static int looksLearning(String t, String base) {
+        if (t == null) return 0;
+        String s = " " + t.toLowerCase(java.util.Locale.ROOT) + " ";
+        int score = 0;
+        if (base.equals("es")) {
+            for (char ch : s.toCharArray()) if ("áéíóúñ¿¡".indexOf(ch) >= 0) score += 2;
+            for (String w : new String[]{" el ", " la ", " los ", " las ", " de ", " que ", " no ", " te ", " es ", " un ", " una ", " y ", " con ", " por ", " para ", " se ", " me "})
+                if (s.contains(w)) score++;
+            for (String w : new String[]{" the ", " you ", " is ", " and ", " to ", " of ", " it ", " i ", " a "}) if (s.contains(w)) score--;
+        } else if (base.equals("fr")) {
+            for (char ch : s.toCharArray()) if ("éèêàçùâîô".indexOf(ch) >= 0) score += 2;
+            for (String w : new String[]{" le ", " la ", " les ", " de ", " que ", " ne ", " pas ", " est ", " un ", " une ", " et "}) if (s.contains(w)) score++;
+        }
+        return score;
     }
 
     // ───────── little views ─────────

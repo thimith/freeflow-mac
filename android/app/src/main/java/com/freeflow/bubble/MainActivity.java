@@ -73,8 +73,8 @@ public class MainActivity extends Activity {
         if (i.getBooleanExtra("install_update", false)) {
             i.removeExtra("install_update");
             Updates.Available a = Updates.pending(this);
-            if (a != null) h.postDelayed(() -> startInstall(a, null), 300);
-            else Updates.check(this, x -> h.post(() -> { if (x != null) { Updates.remember(this, x); startInstall(x, null); } else toast("You're up to date"); }));
+            if (a != null) h.postDelayed(() -> installHere(a), 300);
+            else Updates.check(this, x -> h.post(() -> { if (x != null) { Updates.remember(this, x); installHere(x); } else toast("You're up to date"); }));
         }
         if (i.getBooleanExtra("report_bug", false)) {
             i.removeExtra("report_bug");
@@ -437,6 +437,20 @@ public class MainActivity extends Activity {
 
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 
+    private TextView updStatus;
+    private android.widget.ProgressBar updBar;
+
+    /** Glide up to the update card so you can watch it install. */
+    private void scrollToUpdate() {
+        if (mainScroll == null || updHolder == null) return;
+        mainScroll.post(() -> {
+            int y = 0;
+            View v = updHolder;
+            while (v != null && v != mainScroll) { y += v.getTop(); v = v.getParent() instanceof View ? (View) v.getParent() : null; }
+            mainScroll.smoothScrollTo(0, Math.max(0, y - dp(12)));
+        });
+    }
+
     private void showUpdate(LinearLayout holder, Updates.Available a) {
         holder.removeAllViews();
         LinearLayout c = card(holder, "🆕", L.t("Update available") + " · v" + a.version
@@ -450,6 +464,7 @@ public class MainActivity extends Activity {
         LinearLayout r = hrow();
         r.setPadding(0, dp(8), 0, 0);
         r.addView(pill("Install", true, v -> startInstall(a, status, bar)));
+        updStatus = status; updBar = bar;
         c.addView(r);
         c.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)));
         c.addView(status);
@@ -501,11 +516,19 @@ public class MainActivity extends Activity {
     private LinearLayout updHolder;
     private long lastUpdateCheck;
 
+    /** From the update pop-up: show the card, slide to it, and install there with its progress bar. */
+    private void installHere(Updates.Available a) {
+        if (updHolder == null || wizardStep >= 0) { startInstall(a, null); return; }
+        showUpdate(updHolder, a);
+        scrollToUpdate();
+        startInstall(a, updStatus, updBar);
+    }
+
     private void checkUpdatesNow(boolean tellIfNone) {
         lastUpdateCheck = System.currentTimeMillis();
         Updates.check(this, a -> h.post(() -> {
             if (isFinishing() || updHolder == null) return;
-            if (a != null) { Updates.remember(this, a); showUpdate(updHolder, a); }
+            if (a != null) { Updates.remember(this, a); showUpdate(updHolder, a); if (tellIfNone) scrollToUpdate(); }
             else { updHolder.removeAllViews(); if (tellIfNone) toast("You're up to date"); }
         }));
     }

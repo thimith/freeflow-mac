@@ -288,7 +288,9 @@ public final class Groq {
                     ? "- For anything that isn't a translation request, KIND is A and TEXT is a helpful, direct answer in at most 3 short sentences in the language the user spoke. STANDARD is empty.\n"
                     : "- Otherwise KIND is A, TEXT is a direct answer in at most 2 short sentences in the language the user spoke, STANDARD is empty. When in doubt, prefer translating.\n")
                 + "SOURCE (for KIND T) is ONLY the word or phrase that was translated, in its original language, clean: "
-                + "no \"how do you say\", no target-language name, no quotes, lowercase unless it's a name. For KIND A, SOURCE is empty.\n"
+                + "no \"how do you say\", no target-language name, no quotes, lowercase unless it's a name. "
+                + "Fix any spelling, accents or grammar so SOURCE is correct, natural " + "language (e.g. \"no te as caido\" → \"no te has caído\") — "
+                + "the user learns from it, so it must never contain mistakes. For KIND A, SOURCE is empty.\n"
                 + "LANG is the 2-letter code of TEXT's language. Examples: T|es|zanahorias||carrots   T|es|parcero|amigo|buddy   T|en|buddy||parcero";
         String raw;
         try { raw = chatWith(prefs, Remote.str(prefs.ctx(), "ask_fast_model", "llama-3.3-70b-versatile"), sys, question); }

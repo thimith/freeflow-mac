@@ -880,7 +880,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 // save a clean pair ("carrots" → "zanahorias"), not the whole spoken question
                 final String saveQ = r.translation && !r.source.isEmpty() ? r.source : q;
                 if (discardedJob != my) {
-                    AskHistory.save(this, saveQ, r.text, stdLine, r.translation);
+                    AskHistory.save(this, saveQ, r.text, stdLine, r.translation, r.lang);
                     lastSavedQ = saveQ; lastSavedA = r.text;
                 }
                 if (r.translation) {
@@ -888,7 +888,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
                     final String fc = ctx;
                     h.post(() -> { if (my == job) a.setContext(fc); });
-                    if (fc != null && discardedJob != my) AskHistory.save(this, saveQ, r.text, stdLine + fc, true);
+                    if (fc != null && discardedJob != my) AskHistory.save(this, saveQ, r.text, stdLine + fc, true, r.lang);
                 }
             } catch (Exception e) {
                 h.post(() -> {

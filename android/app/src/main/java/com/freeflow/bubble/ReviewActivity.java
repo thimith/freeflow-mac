@@ -114,13 +114,13 @@ public class ReviewActivity extends Activity {
         boolean regional = !d.region.isEmpty();
         String local = (regional ? d.flag + "  " : "") + wd.target;
         String both = wd.neutral.isEmpty() ? local : local + "  ·  " + wd.neutral;
-        TextView prompt = text(forward ? wd.source : both, 34, true, Color.WHITE);
-        prompt.setPadding(0, dp(6), 0, dp(22));
+        TextView prompt = text(forward ? wd.source : both, 24, true, Color.WHITE);
+        prompt.setPadding(0, dp(4), 0, dp(14));
         body.addView(prompt);
 
         TextView mask = text(L.t("Tap to reveal"), 15, true, 0xCCFFFFFF);
         mask.setGravity(Gravity.CENTER);
-        mask.setPadding(dp(14), dp(22), dp(14), dp(22));
+        mask.setPadding(dp(12), dp(12), dp(12), dp(12));
         GradientDrawable mg = new GradientDrawable();
         mg.setColor(Color.rgb(60, 54, 92));
         mg.setCornerRadius(dp(14));
@@ -131,22 +131,38 @@ public class ReviewActivity extends Activity {
         extra.setOrientation(LinearLayout.VERTICAL);
         extra.setVisibility(View.GONE);
         if (!wd.neutral.isEmpty() && forward) {
-            TextView nt = text(L.t("Neutral") + ":  " + wd.neutral, 18, true, 0xFFC8BEFF);
-            nt.setPadding(0, dp(12), 0, 0);
+            TextView nt = text(L.t("Neutral") + ":  " + wd.neutral, 15, true, 0xFFC8BEFF);
+            nt.setPadding(0, dp(10), 0, 0);
             extra.addView(nt);
         }
-        if (!wd.examples.isEmpty()) {
-            TextView ex = text(wd.examples, 14, false, 0xD0FFFFFF);
-            ex.setPadding(0, dp(14), 0, 0);
-            ex.setTextSize(16);
-            ex.setLineSpacing(dp(2), 1f);
-            extra.addView(ex);
+        Extras x = Extras.parse(wd.examples);
+        if (!x.meaning.isEmpty()) {
+            extra.addView(section(L.t("Meaning")));
+            TextView m = text(x.meaning, 15, false, 0xE6FFFFFF);
+            m.setLineSpacing(dp(2), 1f);
+            extra.addView(m);
+        }
+        if (!x.examples.isEmpty()) {
+            extra.addView(section(L.t("Examples")));
+            for (String[] e : x.examples) extra.addView(exampleCard(e[0], e[1]));
+        }
+        if (!x.tip.isEmpty()) {
+            TextView tp = text(x.tip, 14, false, 0xFFFFF3C4);
+            tp.setPadding(dp(12), dp(10), dp(12), dp(10));
+            tp.setLineSpacing(dp(2), 1f);
+            GradientDrawable tg = new GradientDrawable();
+            tg.setCornerRadius(dp(12));
+            tg.setColor(0x26FFD54F);
+            tp.setBackground(tg);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+            tl.topMargin = dp(14);
+            extra.addView(tp, tl);
         }
         body.addView(extra);
 
         LinearLayout row = bottom;
         // never again: deletes it from your saved translations too
-        TextView drop = text(L.t("Don't show again"), 13, false, 0x99FFFFFF);
+        TextView drop = text("🗑  " + L.t("Delete"), 14, false, 0xB3FFFFFF);
         drop.setPadding(0, dp(6), dp(10), dp(6));
         drop.setOnClickListener(v -> {
             AskHistory.delete(c, wd.at);
@@ -162,7 +178,7 @@ public class ReviewActivity extends Activity {
         mask.setOnClickListener(v -> {
             mask.setText(forward ? local : wd.source);
             mask.setTextColor(Color.WHITE);
-            mask.setTextSize(22);
+            mask.setTextSize(18);
             mg.setColor(0x334ADE80);
             mg.setStroke(dp(1), 0xFF4ADE80);
             extra.setVisibility(View.VISIBLE);   // examples only once you've answered
@@ -211,8 +227,11 @@ public class ReviewActivity extends Activity {
 
     private List<Word> load() {
         List<Word> out = new ArrayList<>();
+        // one pair only: your language ↔ the one you're learning (older words have no language tag and stay in)
+        String learn = Dialects.byId(prefs.learnDialect()).base, mine = prefs.primaryLanguage();
         for (AskHistory.Item it : AskHistory.all(c)) {
             if (!it.translation || it.answer.trim().isEmpty()) continue;
+            if (!it.lang.isEmpty() && !it.lang.equals(learn) && !it.lang.equals(mine)) continue;
             String neutral = "", ex = it.context;
             if (ex.startsWith("= ")) {
                 int nl = ex.indexOf('\n');
@@ -246,6 +265,33 @@ public class ReviewActivity extends Activity {
     }
 
     // ───────── little views ─────────
+
+    private TextView section(String s) {
+        TextView t = text(s.toUpperCase(java.util.Locale.ROOT), 11, true, 0x80FFFFFF);
+        t.setLetterSpacing(0.08f);
+        t.setPadding(0, dp(18), 0, dp(6));
+        return t;
+    }
+
+    private View exampleCard(String sentence, String translation) {
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(Color.rgb(32, 32, 44));
+        card.setBackground(g);
+        card.addView(text(sentence, 16, true, Color.WHITE));
+        if (!translation.isEmpty()) {
+            TextView tr = text(translation, 14, false, 0x99FFFFFF);
+            tr.setPadding(0, dp(3), 0, 0);
+            card.addView(tr);
+        }
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+        l.bottomMargin = dp(8);
+        card.setLayoutParams(l);
+        return card;
+    }
 
     private TextView text(String s, float size, boolean bold, int color) {
         TextView t = new TextView(c);

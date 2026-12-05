@@ -315,13 +315,14 @@ public final class Groq {
     public static String askContext(Prefs prefs, String question, Quick q) throws Exception {
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         boolean regional = !d.region.isEmpty() && q.lang.equals(d.base);
-        String sys = "You add context under a translation in a phone pop-up. Plain text only, no markdown, no bullet symbols, max 5 short lines.\n"
-                + "Line 1: \"Also: …\" other common ways to say it or other meanings, each with a few-word gloss (skip the line if none).\n"
-                + "Then 2 short example sentences in the translated language" + (regional ? ", phrased the way people in " + d.region + " talk" : "")
-                + ", each followed by its translation in brackets.\n"
-                + (regional ? "If useful, one last line starting with " + d.flag + " with a quick local tip (slang, when to use it). Keep it clean.\n" : "")
-                + "Write the glosses, the bracketed translations and the tip in " + Langs.spokenName(prefs.primaryLanguage())
-                + " (the user's main language), whatever language they asked in.";
+        String main = Langs.spokenName(prefs.primaryLanguage());
+        String sys = "You add context under a translation in a phone app. Plain text, no markdown. Use EXACTLY these labelled lines:\n"
+                + "MEANING: one short line — what it means / other common ways to say it, each with a few-word gloss.\n"
+                + "EX: <example sentence in the translated language" + (regional ? ", phrased the way people in " + d.region + " talk" : "")
+                + "> || <its translation in " + main + ">\n"
+                + "EX: <a second example> || <its translation>\n"
+                + (regional ? "TIP: " + d.flag + " a quick local tip (slang, when to use it), only if useful. Keep it clean.\n" : "")
+                + "Write MEANING, the translations after || and the TIP in " + main + " (the user's main language), whatever language they asked in.";
         String user = "User asked: " + question + "\nTranslation given: " + q.text + (q.standard.isEmpty() ? "" : "\nNeutral version: " + q.standard);
         return sanitize(chat(prefs, sys, user), user);
     }

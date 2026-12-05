@@ -19,7 +19,8 @@ final class AskHistory {
         final long at;
         final String question, answer, context;
         final boolean translation;
-        Item(long at, String q, String a, String c, boolean t) { this.at = at; question = q; answer = a; context = c; translation = t; }
+        final String lang;
+        Item(long at, String q, String a, String c, boolean t, String l) { this.at = at; question = q; answer = a; context = c; translation = t; lang = l; }
     }
 
     private static SharedPreferences sp(Context c) { return c.getSharedPreferences("ask_history", Context.MODE_PRIVATE); }
@@ -30,14 +31,16 @@ final class AskHistory {
             JSONArray a = new JSONArray(sp(c).getString("items", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                out.add(new Item(o.optLong("at"), o.optString("q"), o.optString("a"), o.optString("c"), o.optBoolean("t")));
+                out.add(new Item(o.optLong("at"), o.optString("q"), o.optString("a"), o.optString("c"), o.optBoolean("t"), o.optString("l")));
             }
         } catch (Exception ignored) { }
         return out;
     }
 
     /** Adds a new entry (or fills in the context of the newest one if it's the same question). */
-    static synchronized void save(Context c, String q, String a, String ctx, boolean translation) {
+    static synchronized void save(Context c, String q, String a, String ctx, boolean translation) { save(c, q, a, ctx, translation, ""); }
+
+    static synchronized void save(Context c, String q, String a, String ctx, boolean translation, String lang) {
         try {
             JSONArray old = new JSONArray(sp(c).getString("items", "[]"));
             JSONArray now = new JSONArray();
@@ -48,7 +51,7 @@ final class AskHistory {
                         && System.currentTimeMillis() - first.optLong("at") < 60_000) start = 1;   // update, don't duplicate
             }
             now.put(new JSONObject().put("at", System.currentTimeMillis()).put("q", q).put("a", a)
-                    .put("c", ctx == null ? "" : ctx).put("t", translation));
+                    .put("c", ctx == null ? "" : ctx).put("t", translation).put("l", lang == null ? "" : lang));
             for (int i = start; i < old.length() && now.length() < MAX; i++) now.put(old.get(i));
             sp(c).edit().putString("items", now.toString()).apply();
         } catch (Exception ignored) { }

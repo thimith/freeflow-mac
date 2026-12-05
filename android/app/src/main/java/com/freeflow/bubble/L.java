@@ -12,6 +12,15 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Delete", "Supprimer", "Borrar");
+        add("Meaning", "Sens", "Significado");
+        add("Examples", "Exemples", "Ejemplos");
+        add("Lessons", "Leçons", "Lecciones");
+        add("My language", "Ma langue", "Mi idioma");
+        add("I'm learning", "J'apprends", "Estoy aprendiendo");
+        add("Lessons use one pair: your language and the one you're learning. Answers come the way locals say it, with the neutral version underneath.",
+                "Les leçons utilisent une paire : votre langue et celle que vous apprenez. Les réponses arrivent comme les gens du coin le disent, avec la version neutre en dessous.",
+                "Las lecciones usan un par: tu idioma y el que estás aprendiendo. Las respuestas llegan como lo dicen los locales, con la versión neutra debajo.");
         add("Close", "Fermer", "Cerrar");
         add("Do not save", "Ne pas garder", "No guardar");
         add("Don't show again", "Ne plus montrer", "No mostrar más");

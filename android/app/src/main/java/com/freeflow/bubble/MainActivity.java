@@ -239,11 +239,21 @@ public class MainActivity extends Activity {
         modeInfo = (TextView) akInfo.getChildAt(akInfo.getChildCount() - 1);
 
         akCard = (View) ak.getParent();
-        ak.addView(label("Language I'm learning"));
-        info(ak, "Answers come the way locals say it, with the neutral version underneath.");
+        ak.addView(label("Lessons"));
+        info(ak, "Lessons use one pair: your language and the one you're learning. Answers come the way locals say it, with the neutral version underneath.");
+        LinearLayout ml = hrow();
+        ml.setGravity(Gravity.CENTER_VERTICAL);
+        ml.setPadding(0, dp(6), 0, 0);
+        ml.addView(text(L.t("My language"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
+        TextView mainPill = pill(Langs.spokenName(prefs.primaryLanguage()) + "  ▾", false, null);
+        mainPill.setOnClickListener(v -> pickMainLanguage(mainPill));
+        ml.addView(mainPill);
+        ak.addView(ml);
         LinearLayout dl = hrow();
+        dl.setGravity(Gravity.CENTER_VERTICAL);
         dl.setPadding(0, dp(6), 0, 0);
-        TextView dialectPill = pill(Dialects.byId(prefs.learnDialect()).chip(), true, null);
+        dl.addView(text(L.t("I'm learning"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
+        TextView dialectPill = pill(Dialects.byId(prefs.learnDialect()).chip() + "  ▾", true, null);
         dialectPill.setOnClickListener(v -> pickDialect(dialectPill));
         dl.addView(dialectPill);
         ak.addView(dl);
@@ -568,11 +578,30 @@ public class MainActivity extends Activity {
                 .setTitle(L.t("Language I'm learning"))
                 .setSingleChoiceItems(names, cur, (d, w) -> {
                     prefs.learnDialect(Dialects.ALL[w].id);
-                    pillView.setText(Dialects.ALL[w].chip());
+                    pillView.setText(Dialects.ALL[w].chip() + "  ▾");
                     d.dismiss();
                 })
                 .setNegativeButton(L.t("Cancel"), null)
                 .show();
+    }
+
+    private void pickMainLanguage(TextView pillView) {
+        String[] codes = new String[Langs.WHISPER.length];
+        String[] names = new String[codes.length];
+        int cur = 0;
+        for (int i = 0; i < codes.length; i++) {
+            codes[i] = Langs.WHISPER[i][0];
+            names[i] = Langs.WHISPER[i][1];
+            if (codes[i].equals(prefs.primaryLanguage())) cur = i;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(L.t("My language"))
+                .setSingleChoiceItems(names, cur, (d, w) -> {
+                    prefs.primaryLanguage(codes[w]);
+                    pillView.setText(names[w] + "  ▾");
+                    d.dismiss();
+                })
+                .setNegativeButton(L.t("Cancel"), null).show();
     }
 
     private void copyText(String t) {
@@ -647,7 +676,7 @@ public class MainActivity extends Activity {
             txt.addView(text(it.question, 13, false, MUTED));
             txt.addView(text((it.translation ? "" : "💬 ") + it.answer, 18, true, TEXT));
             if (!it.context.isEmpty()) {
-                TextView cx = text(it.context, 13, false, TEXT);
+                TextView cx = text(Extras.parse(it.context).plain(), 13, false, TEXT);
                 cx.setVisibility(View.GONE);
                 txt.addView(cx);
                 txt.setOnClickListener(v -> cx.setVisibility(cx.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
@@ -888,13 +917,7 @@ public class MainActivity extends Activity {
         myLangChips.removeAllViews();
         java.util.List<String> mine = prefs.myLanguages();
         if ("settings".equals(myLangChips.getTag())) {
-            String primary = prefs.primaryLanguage();
-            for (String code : mine) {
-                // ★ marks your main language — tap another to move the star
-                TextView ch = chip((code.equals(primary) ? "★ " : "") + Langs.spokenName(code), true);
-                ch.setOnClickListener(v -> { prefs.primaryLanguage(code); buildMyLangs(); });
-                myLangChips.addView(ch);
-            }
+            for (String code : mine) myLangChips.addView(chip(Langs.spokenName(code), true));
             TextView plus = chip("  +  ", false);
             plus.setContentDescription(L.t("Other"));
             plus.setOnClickListener(v -> pickMoreLanguages());

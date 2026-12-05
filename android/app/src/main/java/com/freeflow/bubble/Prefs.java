@@ -117,9 +117,9 @@ public final class Prefs {
 
     /** Your main language (explanations are written in it). Defaults to the first language you speak. */
     public String primaryLanguage() {
-        java.util.List<String> mine = myLanguages();
         String p0 = p.getString("primaryLang", null);
-        if (p0 != null && mine.contains(p0)) return p0;
+        if (p0 != null) return p0;
+        java.util.List<String> mine = myLanguages();
         return mine.isEmpty() ? "en" : mine.get(0);
     }
     public void primaryLanguage(String code) { p.edit().putString("primaryLang", code).apply(); }

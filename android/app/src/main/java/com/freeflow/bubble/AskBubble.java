@@ -387,7 +387,7 @@ final class AskBubble {
         if (ctxTv == null) return;
         if (text == null || text.trim().isEmpty()) { ctxTv.setVisibility(View.GONE); return; }
         ctxTv.setVisibility(View.VISIBLE);
-        ctxTv.setText(text.trim());
+        ctxTv.setText(Extras.parse(text).plain());
     }
 
     void setError(String msg) {

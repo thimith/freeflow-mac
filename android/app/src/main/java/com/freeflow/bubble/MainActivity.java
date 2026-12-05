@@ -627,6 +627,33 @@ public class MainActivity extends Activity {
                 .setNegativeButton(L.t("Cancel"), null).show();
     }
 
+    private static final int PICK_BACKUP = 7101;
+
+    private void pickBackup() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream"});
+        try { startActivityForResult(i, PICK_BACKUP); } catch (Exception e) { toast("Couldn't open files"); }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK_BACKUP || res != RESULT_OK || data == null || data.getData() == null) return;
+        final android.net.Uri u = data.getData();
+        new Thread(() -> {
+            String msg;
+            try {
+                int n = Backup.restore(this, u);
+                msg = n == 0 ? L.t("Nothing new in that file") : n + " " + L.t("words restored");
+            } catch (Exception e) {
+                Diag.error("restore", e);
+                msg = L.t("Couldn't read that file");
+            }
+            final String m = msg;
+            h.post(() -> android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show());
+        }).start();
+    }
+
     private void copyText(String t) {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", t));
@@ -683,13 +710,20 @@ public class MainActivity extends Activity {
         sv.addView(list);
         final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
         if (items.isEmpty()) list.addView(note("Nothing yet. Turn on the ask bubble, tap it and ask “how do you say… in Spanish?”"));
-        java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
+        LinearLayout tools = hrow();
+        tools.setPadding(0, 0, 0, dp(6));
         if (!items.isEmpty()) {
-            LinearLayout top = hrow();
-            top.setPadding(0, 0, 0, dp(6));
-            top.addView(pill("⬇  " + L.t("Export"), true, v -> exportTranslations(items)));
-            list.addView(top);
+            tools.addView(pill("⬇  " + L.t("Export"), true, v -> exportTranslations(items)));
+            View g = new View(this);
+            tools.addView(g, new LinearLayout.LayoutParams(dp(8), 1));
         }
+        tools.addView(pill("⤒  " + L.t("Restore from backup"), false, v -> {
+            if (dlg[0] != null) dlg[0].dismiss();
+            pickBackup();
+        }));
+        list.addView(scroll(tools));
+        list.addView(note(L.t("Your words are also saved to Downloads/VoxFlow, so they survive uninstalling.")));
+        java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
         for (AskHistory.Item it : items) {
             LinearLayout row = hrow();
             row.setGravity(Gravity.CENTER_VERTICAL);

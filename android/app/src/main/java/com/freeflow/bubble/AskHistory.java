@@ -57,6 +57,7 @@ final class AskHistory {
                     .put("c", ctx == null ? "" : ctx).put("t", translation).put("l", lang == null ? "" : lang));
             for (int i = start; i < old.length() && now.length() < MAX; i++) now.put(old.get(i));
             sp(c).edit().putString("items", now.toString()).apply();
+            Backup.soon(c);
         } catch (Exception ignored) { }
     }
 
@@ -66,6 +67,7 @@ final class AskHistory {
             JSONArray now = new JSONArray();
             for (int i = 0; i < old.length(); i++) if (old.getJSONObject(i).optLong("at") != at) now.put(old.get(i));
             sp(c).edit().putString("items", now.toString()).apply();
+            Backup.soon(c);
         } catch (Exception ignored) { }
     }
 
@@ -78,6 +80,7 @@ final class AskHistory {
                 if (o.optLong("at") == at) { o.put("w", w); break; }
             }
             sp(c).edit().putString("items", a.toString()).apply();
+            Backup.soon(c);
         } catch (Exception ignored) { }
     }
 
@@ -91,8 +94,35 @@ final class AskHistory {
             JSONArray now = new JSONArray();
             for (int i = 1; i < old.length(); i++) now.put(old.get(i));
             sp(c).edit().putString("items", now.toString()).apply();
+            Backup.soon(c);
         } catch (Exception ignored) { }
     }
 
-    static synchronized void clear(Context c) { sp(c).edit().remove("items").apply(); }
+    static synchronized void clear(Context c) { sp(c).edit().remove("items").apply(); Backup.soon(c); }
+
+    /** Add restored words (skips ones already here), newest first. Returns how many were added. */
+    static synchronized int merge(Context c, JSONArray incoming) {
+        try {
+            JSONArray cur = new JSONArray(sp(c).getString("items", "[]"));
+            java.util.Set<String> have = new java.util.HashSet<>();
+            java.util.List<JSONObject> all = new java.util.ArrayList<>();
+            for (int i = 0; i < cur.length(); i++) {
+                JSONObject o = cur.getJSONObject(i);
+                have.add(o.optString("q").toLowerCase(java.util.Locale.ROOT) + "|" + o.optString("a").toLowerCase(java.util.Locale.ROOT));
+                all.add(o);
+            }
+            int added = 0;
+            for (int i = 0; i < incoming.length(); i++) {
+                JSONObject o = incoming.getJSONObject(i);
+                String k = o.optString("q").toLowerCase(java.util.Locale.ROOT) + "|" + o.optString("a").toLowerCase(java.util.Locale.ROOT);
+                if (have.add(k)) { all.add(o); added++; }
+            }
+            all.sort((x, y) -> Long.compare(y.optLong("at"), x.optLong("at")));
+            JSONArray now = new JSONArray();
+            for (int i = 0; i < all.size() && i < MAX; i++) now.put(all.get(i));
+            sp(c).edit().putString("items", now.toString()).apply();
+            Backup.soon(c);
+            return added;
+        } catch (Exception e) { return 0; }
+    }
 }

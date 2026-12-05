@@ -89,6 +89,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         buildBubble();
         refresh();
         updateAsk();
+        // first run with backups: write the words you already have
+        if (!getSharedPreferences("backup", MODE_PRIVATE).contains("uri") && !AskHistory.all(this).isEmpty()) Backup.soon(this);
     }
 
     /** Keep the ask bubble right above the 3-button bubble. */

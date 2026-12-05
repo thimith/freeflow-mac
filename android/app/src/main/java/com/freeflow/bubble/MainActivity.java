@@ -199,6 +199,7 @@ public class MainActivity extends Activity {
         stickRow = toggle("Stick to these languages when I speak",
                 "Never writes in another language — stops it “hearing” Mandarin when you mumble. Turn off to dictate in any language.",
                 prefs.limitToMyLanguages(), PURPLE, prefs::limitToMyLanguages);
+        quietTitle(stickRow);
         voice.addView(stickRow);
         langSlots = new LinearLayout(this);
         langSlots.setOrientation(LinearLayout.VERTICAL);
@@ -654,6 +655,23 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Regular weight, a little smaller — for a switch that shouldn't shout. */
+    private void quietTitle(View row) {
+        TextView t = firstText(row);
+        if (t == null) return;
+        t.setTypeface(android.graphics.Typeface.DEFAULT);
+        t.setTextSize(14);
+    }
+
+    private TextView firstText(View v) {
+        if (v instanceof TextView) return (TextView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) { TextView t = firstText(g.getChildAt(i)); if (t != null) return t; }
+        }
+        return null;
+    }
+
     private void copyText(String t) {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", t));
@@ -716,6 +734,16 @@ public class MainActivity extends Activity {
             tools.addView(pill("⬇  " + L.t("Export"), true, v -> exportTranslations(items)));
             View g = new View(this);
             tools.addView(g, new LinearLayout.LayoutParams(dp(8), 1));
+        }
+        if (!items.isEmpty()) {
+            tools.addView(pill("🧹  " + L.t("Check my words"), false, v -> {
+                toast(L.t("Checking your words…"));
+                Cleanup.run(this, n -> h.post(() -> android.widget.Toast.makeText(this,
+                        n < 0 ? L.t("Couldn't check right now") : n == 0 ? L.t("No mistakes found") : n + " " + L.t("words fixed"),
+                        android.widget.Toast.LENGTH_LONG).show()));
+            }));
+            View g2 = new View(this);
+            tools.addView(g2, new LinearLayout.LayoutParams(dp(8), 1));
         }
         tools.addView(pill("⤒  " + L.t("Restore from backup"), false, v -> {
             if (dlg[0] != null) dlg[0].dismiss();

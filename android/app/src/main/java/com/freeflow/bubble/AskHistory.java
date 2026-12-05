@@ -71,6 +71,19 @@ final class AskHistory {
         } catch (Exception ignored) { }
     }
 
+    /** Replace a word's two sides (clean-up). */
+    static synchronized void update(Context c, long at, String q, String a) {
+        try {
+            JSONArray arr = new JSONArray(sp(c).getString("items", "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                if (o.optLong("at") == at) { o.put("q", q); o.put("a", a); break; }
+            }
+            sp(c).edit().putString("items", arr.toString()).apply();
+            Backup.soon(c);
+        } catch (Exception ignored) { }
+    }
+
     /** "Show less": store a word's new lesson weight. */
     static synchronized void setWeight(Context c, long at, double w) {
         try {

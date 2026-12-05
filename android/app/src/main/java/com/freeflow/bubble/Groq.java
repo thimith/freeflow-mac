@@ -324,9 +324,31 @@ public final class Groq {
                 + "> || <its translation in " + main + ">\n"
                 + "EX: <a second example> || <its translation>\n"
                 + (regional ? "TIP: " + d.flag + " a quick local tip (slang, when to use it), only if useful. Keep it clean.\n" : "")
-                + "Write MEANING, the translations after || and the TIP in " + main + " (the user's main language), whatever language they asked in.";
+                + "Write MEANING, the translations after || and the TIP in " + main + " (the user's main language), whatever language they asked in.\n"
+                + "Finally, check the translation given: if it has ANY spelling, accent or grammar mistake, add a last line FIX: <the corrected translation>. Otherwise no FIX line.";
         String user = "User asked: " + question + "\nTranslation given: " + q.text + (q.standard.isEmpty() ? "" : "\nNeutral version: " + q.standard);
         return sanitize(chat(prefs, sys, user), user);
+    }
+
+    /**
+     * Clean-up: check saved pairs for mistakes. Input lines "id|said|translation"; returns only the ones that
+     * needed fixing, as {id, correctedSaid, correctedTranslation}.
+     */
+    public static java.util.List<String[]> fixPairs(Prefs prefs, java.util.List<String[]> pairs) throws Exception {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        if (pairs.isEmpty()) return out;
+        StringBuilder in = new StringBuilder();
+        for (String[] p : pairs) in.append(p[0]).append('|').append(p[1].replace('|', '/').replace('\n', ' ')).append('|').append(p[2].replace('|', '/').replace('\n', ' ')).append('\n');
+        String sys = "You proofread a language learner's word list. Each line is id|phrase|translation. "
+                + "Find lines where either side has a spelling, accent, punctuation-in-word or grammar mistake, or the translation is wrong. "
+                + "Reply ONLY with corrected lines in the same format id|phrase|translation, one per line, for the lines that needed fixing. "
+                + "Keep the meaning and the regional flavour; only fix real mistakes. If nothing needs fixing, reply OK.";
+        String raw = chat(prefs, sys, in.toString());
+        for (String line : raw.split("\n")) {
+            String[] f = line.trim().split("\\|", 3);
+            if (f.length == 3 && f[0].trim().matches("\\d+")) out.add(new String[]{f[0].trim(), f[1].trim(), f[2].trim()});
+        }
+        return out;
     }
 
     private static String chat(Prefs prefs, String system, String user) throws Exception {

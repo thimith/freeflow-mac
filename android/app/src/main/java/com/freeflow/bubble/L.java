@@ -12,6 +12,11 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Check my words", "Vérifier mes mots", "Revisar mis palabras");
+        add("Checking your words…", "Vérification de vos mots…", "Revisando tus palabras…");
+        add("No mistakes found", "Aucune erreur trouvée", "No se encontraron errores");
+        add("words fixed", "mots corrigés", "palabras corregidas");
+        add("Couldn't check right now", "Vérification impossible pour l'instant", "No se pudo revisar ahora");
         add("Restore from backup", "Restaurer la sauvegarde", "Restaurar copia");
         add("Your words are also saved to Downloads/VoxFlow, so they survive uninstalling.", "Vos mots sont aussi enregistrés dans Téléchargements/VoxFlow, ils survivent à une désinstallation.", "Tus palabras también se guardan en Descargas/VoxFlow, así sobreviven si desinstalas.");
         add("Nothing new in that file", "Rien de nouveau dans ce fichier", "Nada nuevo en ese archivo");

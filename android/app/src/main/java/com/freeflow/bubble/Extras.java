@@ -22,6 +22,7 @@ final class Extras {
             String up = l.toUpperCase(java.util.Locale.ROOT);
             if (up.startsWith("MEANING:")) { add(meaning, l.substring(8).trim()); continue; }
             if (up.startsWith("TIP:")) { e.tip = l.substring(4).trim(); continue; }
+            if (up.startsWith("FIX:")) continue;   // used to correct the answer before saving
             if (up.startsWith("EX:")) { e.examples.add(split(l.substring(3).trim())); continue; }
             if (up.startsWith("ALSO:")) { add(meaning, l); continue; }
             // older free text: a line with a bracketed translation is an example; a line starting with a flag is the tip

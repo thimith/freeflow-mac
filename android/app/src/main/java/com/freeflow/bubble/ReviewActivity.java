@@ -115,10 +115,10 @@ public class ReviewActivity extends Activity {
 
         // bottom bar: always in the same place
         bottom = new LinearLayout(this);
-        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setPadding(dp(18), dp(12), dp(18), dp(16));
         bottom.setBackgroundColor(0xFF15151E);
-        box.addView(bottom, new LinearLayout.LayoutParams(-1, dp(76)));
+        box.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
 
         setContentView(box);
         showQuiz();
@@ -189,7 +189,16 @@ public class ReviewActivity extends Activity {
         }
         body.addView(extra);
 
-        LinearLayout row = bottom;
+        // big Reveal button right above the actions — easy with one thumb
+        TextView reveal = pillBtn(L.t("Tap to reveal"), true, null);
+        reveal.setGravity(Gravity.CENTER);
+        reveal.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout.LayoutParams rvl = new LinearLayout.LayoutParams(-1, -2);
+        rvl.bottomMargin = dp(10);
+        bottom.addView(reveal, rvl);
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(48)));
         // never again: deletes it from your saved translations too
         TextView drop = text("🗑  " + L.t("Delete"), 14, false, 0xB3FFFFFF);
         drop.setPadding(0, dp(6), dp(10), dp(6));
@@ -222,7 +231,9 @@ public class ReviewActivity extends Activity {
             mg.setColor(0x334ADE80);
             mg.setStroke(dp(1), 0xFF4ADE80);
             extra.setVisibility(View.VISIBLE);   // examples only once you've answered
+            reveal.setVisibility(View.GONE);     // thumb goes straight to Next
         });
+        reveal.setOnClickListener(v -> mask.performClick());
     }
 
     // ───────── list: 10 random words side by side ─────────
@@ -238,9 +249,10 @@ public class ReviewActivity extends Activity {
         LinearLayout head = row2(L.t("You said"), L.t(d.baseName), true);
         body.addView(head);
         for (int i = 0; i < Math.min(10, pick.size()); i++) body.addView(row2(pick.get(i).source, pick.get(i).target, false));
-        View gap = new View(c);
-        bottom.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
-        bottom.addView(pillBtn("🔀  " + L.t("Shuffle"), true, v -> showList()));
+        LinearLayout lrow = new LinearLayout(c);
+        lrow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        lrow.addView(pillBtn("🔀  " + L.t("Shuffle"), true, v -> showList()));
+        bottom.addView(lrow, new LinearLayout.LayoutParams(-1, dp(48)));
     }
 
     private LinearLayout row2(String a, String b, boolean head) {

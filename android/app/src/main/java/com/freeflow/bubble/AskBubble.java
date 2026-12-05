@@ -500,10 +500,21 @@ final class AskBubble {
                 c.startActivity(new android.content.Intent(c, MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (Exception ex) { Diag.error("open settings", ex); }
         });
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(38), dp(32));
-        cl.gravity = Gravity.CENTER_HORIZONTAL;
-        cl.topMargin = dp(4);
-        box.addView(cog, cl);
+        LinearLayout bar = new LinearLayout(c);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.addView(cog, new LinearLayout.LayoutParams(dp(38), dp(34)));
+        bar.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
+        TextView shut = new TextView(c);
+        shut.setText("✕");
+        shut.setTextSize(17);
+        shut.setTextColor(0xCCFFFFFF);
+        shut.setGravity(Gravity.CENTER);
+        shut.setContentDescription(L.t("Close"));
+        shut.setOnClickListener(v -> closeModeMenu());
+        bar.addView(shut, new LinearLayout.LayoutParams(dp(38), dp(34)));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(190), -2);
+        bl.topMargin = dp(4);
+        box.addView(bar, bl);
         box.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { closeModeMenu(); return true; }
             return false;

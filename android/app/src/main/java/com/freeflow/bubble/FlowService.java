@@ -89,6 +89,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         buildBubble();
         refresh();
         updateAsk();
+        // one-time: proofread the words saved before mistakes were caught
+        if (!prefs.ctx().getSharedPreferences("ask_history", MODE_PRIVATE).getBoolean("cleaned_v1", false)) Cleanup.run(this, null);
         // first run with backups: write the words you already have
         if (!getSharedPreferences("backup", MODE_PRIVATE).contains("uri") && !AskHistory.all(this).isEmpty()) Backup.soon(this);
     }
@@ -888,9 +890,14 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 if (r.translation) {
                     String ctx = null;
                     try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
-                    final String fc = ctx;
-                    h.post(() -> { if (my == job) a.setContext(fc); });
-                    if (fc != null && discardedJob != my) AskHistory.save(this, saveQ, r.text, stdLine + fc, true, r.lang);
+                    // the second look found a mistake in the answer? save (and show) the corrected one
+                    String fixedA = r.text;
+                    if (ctx != null) for (String ln : ctx.split("\n"))
+                        if (ln.trim().toUpperCase(java.util.Locale.ROOT).startsWith("FIX:")) { String f2 = ln.trim().substring(4).trim(); if (!f2.isEmpty()) fixedA = f2; }
+                    final String fc = ctx, fa = fixedA;
+                    h.post(() -> { if (my == job) { a.setContext(fc); if (!fa.equals(r.text)) a.setAnswer(fa, r.lang, true, r.standard); } });
+                    if (!fa.equals(r.text)) { Diag.log("ask: answer corrected before saving"); AskHistory.deleteNewest(this, saveQ, r.text); }
+                    if (fc != null && discardedJob != my) AskHistory.save(this, saveQ, fa, stdLine + fc, true, r.lang);
                 }
             } catch (Exception e) {
                 h.post(() -> {

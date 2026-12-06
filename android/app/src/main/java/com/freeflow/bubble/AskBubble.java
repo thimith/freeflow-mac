@@ -65,8 +65,9 @@ final class AskBubble {
         root.setBackground(g);
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
-        face = Icons.view(c, Icons.face(prefs.askMode()), 24, Color.WHITE);
-        face.setPadding(dp(8), dp(8), dp(8), dp(8));
+        face = Icons.view(c, Icons.face(prefs.askMode()), 32, Color.WHITE);
+        face.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        face.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6), Gravity.CENTER));
         btn.onStateChange = this::syncFace;
         syncFace();
@@ -277,7 +278,7 @@ final class AskBubble {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.rgb(26, 26, 34));
         bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(1), Color.argb(70, 160, 140, 255));
+        bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
         box.setBackground(bg);
         box.setElevation(dp(16));
 
@@ -462,6 +463,7 @@ final class AskBubble {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.rgb(28, 28, 34));
         bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
         box.setBackground(bg);
         box.setElevation(dp(10));
         String cur = prefs.askMode();

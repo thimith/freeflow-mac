@@ -12,6 +12,10 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Add to my list", "Ajouter à ma liste", "Añadir a mi lista");
+        add("Today's words", "Les mots du jour", "Las palabras de hoy");
+        add("Quiz yourself on them, or get 10 more.", "Testez-vous dessus, ou prenez-en 10 de plus.", "Ponte a prueba con ellas, o toma 10 más.");
+        add("Quiz these words", "Quiz sur ces mots", "Quiz con estas palabras");
         add("Discover", "Découvrir", "Descubrir");
         add("Grammar", "Grammaire", "Gramática");
         add("New", "Nouveau", "Nuevo");

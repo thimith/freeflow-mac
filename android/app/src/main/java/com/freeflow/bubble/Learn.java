@@ -93,6 +93,44 @@ final class Learn {
         savePool(c, l);
     }
 
+    static synchronized boolean isKnown(Context c, String local) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("known", "[]"));
+            String k = local.toLowerCase(Locale.ROOT);
+            for (int i = 0; i < a.length(); i++) if (k.equals(a.getString(i))) return true;
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    /** Skip: move it to the end of today's pack — it comes back later in Discover, it isn't added anywhere. */
+    static synchronized void skipLater(Context c, int pos) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("pack", "[]"));
+            if (pos < 0 || pos >= a.length()) return;
+            JSONObject w = a.getJSONObject(pos);
+            JSONObject o = new JSONObject(w.toString()).put("skips", w.optInt("skips") + 1);
+            JSONArray now = new JSONArray();
+            for (int i = 0; i < a.length(); i++) if (i != pos) now.put(a.get(i));
+            now.put(o);
+            sp(c).edit().putString("pack", now.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** True if every word left from here on has already been skipped (so we don't loop forever). */
+    static synchronized boolean onlySkippedLeft(Context c, int pos) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("pack", "[]"));
+            for (int i = pos; i < a.length(); i++) if (a.getJSONObject(i).optInt("skips") == 0) return false;
+            return pos < a.length();
+        } catch (Exception e) { return false; }
+    }
+
+    /** One-time: skipped words used to be put into the quiz — take them back out. */
+    static synchronized void clearOldPool(Context c) {
+        if (sp(c).getBoolean("poolCleared", false)) return;
+        sp(c).edit().putString("pool", "[]").putBoolean("poolCleared", true).apply();
+    }
+
     /** "I know this" — never offered again. */
     static synchronized void markKnown(Context c, NewWord w) {
         try {

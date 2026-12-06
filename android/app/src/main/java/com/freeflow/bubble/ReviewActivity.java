@@ -82,6 +82,7 @@ public class ReviewActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF0E0E14);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         words = load();
+        Learn.clearOldPool(this);
         fresh = Learn.pool(this);
         Collections.shuffle(words, rnd);
         at = 0;
@@ -115,7 +116,7 @@ public class ReviewActivity extends Activity {
         tabs.setPadding(dp(18), dp(4), dp(18), dp(4));
         tabQuiz = tab(L.t("Quiz"), v -> showQuiz());
         tabList = tab(L.t("List"), v -> showList());
-        tabDiscover = tab(L.t("Discover"), v -> showDiscover());
+        tabDiscover = tab(L.t("Discover"), v -> { packQuiz = null; showDiscover(); });
         tabGrammar = tab(L.t("Grammar"), v -> showGrammar());
         tabs.addView(tabQuiz);
         tabs.addView(tabList);
@@ -167,7 +168,7 @@ public class ReviewActivity extends Activity {
         String shown = targetIsLearning ? wd.source : flag + wd.source;
         String hidden = targetIsLearning ? flag + wd.target : wd.target;
 
-        body.addView(sourceTag(false));
+        if (!fresh.isEmpty()) body.addView(sourceTag(false));
         TextView dir = text(targetIsLearning ? L.t("Say it in") + " " + L.t(d.baseName) : L.t("What does it mean?"), 14, false, 0x99FFFFFF);
         body.addView(dir);
         TextView prompt = text(shown, 24, true, Color.WHITE);
@@ -342,6 +343,12 @@ public class ReviewActivity extends Activity {
         return fresh.get(0);
     }
 
+    private void nextInPack() {
+        packAt++;
+        if (packQuiz == null || packAt >= packQuiz.size()) { packQuiz = null; showDiscover(); return; }
+        showNewQuiz(packQuiz.get(packAt));
+    }
+
     private void advance() {
         currentNew = null;
         current = null;
@@ -365,13 +372,14 @@ public class ReviewActivity extends Activity {
 
     /** A word from Discover in the quiz: you see the meaning, you guess it in Spanish. */
     private void showNewQuiz(Learn.NewWord w) {
-        selectTab(0);
+        boolean inPack = packQuiz != null && packQuiz.contains(w);
+        selectTab(inPack ? 2 : 0);
         updateCount();
         body.removeAllViews();
         bottom.removeAllViews();
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         String flag = d.region.isEmpty() ? "" : d.flag + "  ";
-        body.addView(sourceTag(true));
+        if (!inPack) body.addView(sourceTag(true));
         body.addView(text(L.t("Say it in") + " " + L.t(d.baseName), 14, false, 0x99FFFFFF));
         TextView prompt = text(w.meaning, 24, true, Color.WHITE);
         prompt.setPadding(0, dp(4), 0, dp(14));
@@ -407,17 +415,26 @@ public class ReviewActivity extends Activity {
         TextView drop = text(L.t("Delete"), 14, false, 0xB3FFFFFF);
         Icons.lead(drop, R.drawable.ic_delete, 18);
         drop.setPadding(0, dp(6), dp(10), dp(6));
-        drop.setOnClickListener(v -> { Learn.markKnown(c, w); fresh.remove(w); advance(); });
+        drop.setOnClickListener(v -> {
+            Learn.markKnown(c, w); fresh.remove(w);
+            if (inPack) { packQuiz.remove(w); nextInPack(); } else advance();
+        });
         row.addView(drop);
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        TextView less = pillBtn(L.t("Show less"), false, v -> {
-            w.weight = Math.max(0.02, w.weight * 0.5);
-            Learn.setPoolWeight(c, w.id, w.weight);
-            advance();
-        });
-        row.addView(less);
-        row.addView(new View(c), new LinearLayout.LayoutParams(dp(10), 1));
-        TextView next = pillBtn(L.t("Next"), true, v -> advance());
+        if (!inPack) {
+            TextView less = pillBtn(L.t("Show less"), false, v -> {
+                w.weight = Math.max(0.02, w.weight * 0.5);
+                Learn.setPoolWeight(c, w.id, w.weight);
+                advance();
+            });
+            row.addView(less);
+            row.addView(new View(c), new LinearLayout.LayoutParams(dp(10), 1));
+        } else {
+            TextView cnt = text((packAt + 1) + " / " + packQuiz.size(), 13, false, 0x99FFFFFF);
+            cnt.setPadding(0, 0, dp(10), 0);
+            row.addView(cnt);
+        }
+        TextView next = pillBtn(L.t("Next"), true, v -> { if (inPack) nextInPack(); else advance(); });
         Icons.trail(next, R.drawable.ic_forward, 18);
         row.addView(next);
         mask.setOnClickListener(v -> {
@@ -441,17 +458,7 @@ public class ReviewActivity extends Activity {
         List<Learn.NewWord> pack = Learn.pack(c);
         if (pack.isEmpty()) { generate(false); return; }
         int pos = Learn.packPos(c);
-        if (pos >= pack.size()) {
-            body.addView(text(L.t("That's today's 10 words."), 20, true, Color.WHITE));
-            TextView sub = text(L.t("Come back tomorrow for a new pack, or get 10 more now."), 15, false, 0xCCFFFFFF);
-            sub.setPadding(0, dp(8), 0, 0);
-            body.addView(sub);
-            LinearLayout r = new LinearLayout(c);
-            r.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-            r.addView(pillBtn(L.t("10 more words"), true, v -> generate(true)));
-            bottom.addView(r, new LinearLayout.LayoutParams(-1, dp(48)));
-            return;
-        }
+        if (pos >= pack.size()) { showPackDone(pack); return; }
         Learn.NewWord w = pack.get(pos);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         TextView cnt = text((pos + 1) + " / " + pack.size() + "  ·  " + prefs.learnLevel(), 13, false, 0x99FFFFFF);
@@ -474,14 +481,14 @@ public class ReviewActivity extends Activity {
         row.addView(know);
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         TextView skip = pillBtn(L.t("Skip"), false, v -> {
-            Learn.toPool(c, w);                       // it'll come back in the quiz as "New"
-            if (!fresh.contains(w)) fresh.add(w);
-            Learn.packPos(c, pos + 1);
+            // comes back later in this pack — not added to your list
+            if (Learn.onlySkippedLeft(c, pos)) Learn.packPos(c, pos + 1);
+            else Learn.skipLater(c, pos);
             showDiscover();
         });
         row.addView(skip);
         row.addView(new View(c), new LinearLayout.LayoutParams(dp(10), 1));
-        TextView keep = pillBtn(L.t("Keep"), true, v -> {
+        TextView keep = pillBtn(L.t("Add to my list"), true, v -> {
             Learn.keep(c, prefs, w);
             words = load();
             Learn.packPos(c, pos + 1);
@@ -490,6 +497,46 @@ public class ReviewActivity extends Activity {
         Icons.lead(keep, R.drawable.ic_check, 18);
         row.addView(keep);
     }
+
+    /** End of the pack: every word on one screen, then quiz them (minus the ones you know). */
+    private void showPackDone(List<Learn.NewWord> pack) {
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        body.addView(text(L.t("Today's words"), 20, true, Color.WHITE));
+        TextView sub = text(L.t("Quiz yourself on them, or get 10 more."), 14, false, 0x99FFFFFF);
+        sub.setPadding(0, dp(4), 0, dp(10));
+        body.addView(sub);
+        body.addView(row2(L.t(d.baseName), L.t("Meaning"), true));
+        int left = 0;
+        for (Learn.NewWord w : pack) {
+            boolean known = Learn.isKnown(c, w.local);
+            LinearLayout r = row2(w.local, w.meaning, false);
+            if (known) r.setAlpha(0.35f); else left++;
+            body.addView(r);
+        }
+        final int quizable = left;
+        LinearLayout r = new LinearLayout(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(r, new LinearLayout.LayoutParams(-1, dp(48)));
+        TextView more = text(L.t("10 more words"), 14, false, 0xB3FFFFFF);
+        more.setPadding(0, dp(6), dp(10), dp(6));
+        more.setOnClickListener(v -> generate(true));
+        r.addView(more);
+        r.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
+        TextView quiz = pillBtn(L.t("Quiz these words"), true, v -> {
+            packQuiz = new ArrayList<>();
+            for (Learn.NewWord w : pack) if (!Learn.isKnown(c, w.local)) packQuiz.add(w);
+            Collections.shuffle(packQuiz, rnd);
+            packAt = 0;
+            if (!packQuiz.isEmpty()) showNewQuiz(packQuiz.get(0));
+        });
+        Icons.lead(quiz, R.drawable.ic_review, 18);
+        if (quizable == 0) quiz.setAlpha(0.4f);
+        r.addView(quiz);
+    }
+
+    /** Quizzing today's Discover words (from the end-of-pack screen). */
+    private List<Learn.NewWord> packQuiz;
+    private int packAt;
 
     private void generate(boolean more) {
         body.removeAllViews();

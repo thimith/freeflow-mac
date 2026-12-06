@@ -285,7 +285,7 @@ public class MainActivity extends Activity {
             ll.setMarginEnd(dp(4));
             mx.addView(mp2, ll);
         }
-        ak.addView(scroll(mx));
+        // (quiz mix hidden for now: Discover keeps its own quiz, so the main quiz is just your list)
         LinearLayout dl = hrow();
         dl.setGravity(Gravity.CENTER_VERTICAL);
         dl.setPadding(0, dp(6), 0, 0);

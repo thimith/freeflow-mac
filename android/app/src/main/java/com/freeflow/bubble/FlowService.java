@@ -328,7 +328,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         GradientDrawable capsule = new GradientDrawable();
         capsule.setColor(theme.capsule);
         capsule.setCornerRadius(theme.cornerDp < 0 ? dp(40) : dp(theme.cornerDp));
-        capsule.setStroke(Math.max(1, (int) (theme.strokeDp * getResources().getDisplayMetrics().density)), theme.stroke);
+        capsule.setStroke(Math.max(1, dp(1)), theme.stroke);   // same thin border as the smart bubble
         bubble.setBackground(capsule);
         bubble.setElevation(dp(12));
 
@@ -1154,6 +1154,11 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 pt.setColor(0xFF1E1E28);   // solid, easy to see on any background
                 cv.drawCircle(w / 2, hh / 2, Math.min(w, hh) / 2, pt);
                 pt.setStyle(android.graphics.Paint.Style.STROKE);
+                pt.setStrokeWidth(1f * d);
+                pt.setColor(0xB3FFFFFF);
+                cv.drawCircle(w / 2, hh / 2, Math.min(w, hh) / 2 - 0.5f * d, pt);
+                pt.setStyle(android.graphics.Paint.Style.FILL);
+                pt.setStyle(android.graphics.Paint.Style.STROKE);
                 pt.setStrokeWidth(1.6f * d);
                 pt.setColor(0xFF4ADE80);   // green
                 float s = 7f * d, cx = w / 2, cy = hh / 2;
@@ -1183,8 +1188,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             final android.graphics.drawable.Drawable ic = Icons.get(FlowService.this, R.drawable.ic_undo, 18, 0xFFFFFFFF);
             final android.graphics.Paint bgp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas cv) {
+                bgp.setStyle(android.graphics.Paint.Style.FILL);
                 bgp.setColor(0xFF1E1E28);
                 cv.drawCircle(getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f, bgp);
+                bgp.setStyle(android.graphics.Paint.Style.STROKE);
+                bgp.setStrokeWidth(dp(1));
+                bgp.setColor(0xB3FFFFFF);
+                cv.drawCircle(getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f - dp(1) / 2f, bgp);
                 int s2 = dp(18), l = (getWidth() - s2) / 2, t2 = (getHeight() - s2) / 2;
                 ic.setBounds(l, t2, l + s2, t2 + s2);
                 ic.draw(cv);
@@ -1244,6 +1254,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.rgb(28, 28, 34));
         bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
         card.setBackground(bg);
         card.setElevation(dp(10));
 
@@ -1348,6 +1359,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.rgb(28, 28, 34));
         bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
         card.setBackground(bg);
         card.setElevation(dp(10));
 
@@ -1409,7 +1421,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.rgb(28, 28, 34));
         bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), Color.argb(90, 255, 255, 255));
+        bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
         card.setBackground(bg);
         card.setElevation(dp(12));
         TextView t = new TextView(this);
@@ -1618,6 +1630,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.rgb(28, 28, 34));
         bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
         box.setBackground(bg);
         box.setElevation(dp(10));
         TextView head = new TextView(this);

@@ -18,6 +18,15 @@ public final class L {
         add("Tenses", "Temps", "Tiempos");
         add("All verbs", "Tous les verbes", "Todos los verbos");
         add("Irregular only", "Irréguliers seulement", "Solo irregulares");
+        add("Home", "Accueil", "Inicio");
+        add("Quiz my words", "Quiz sur mes mots", "Quiz de mis palabras");
+        add("No saved words yet", "Pas encore de mots", "Aún no hay palabras");
+        add("10 new words a day", "10 nouveaux mots par jour", "10 palabras nuevas al día");
+        add("Today", "Aujourd'hui", "Hoy");
+        add("Verbs", "Verbes", "Verbos");
+        add("My list", "Ma liste", "Mi lista");
+        add("All your words", "Tous vos mots", "Todas tus palabras");
+        add("Pick your tenses", "Choisissez vos temps", "Elige tus tiempos");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

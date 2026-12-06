@@ -47,9 +47,44 @@ final class Learn {
         if (!today().equals(sp(c).getString("packDate", ""))) return out;
         try {
             JSONArray a = new JSONArray(sp(c).getString("pack", "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(NewWord.of(a.getJSONObject(i)));
+            java.util.Set<String> seenKeys = new java.util.HashSet<>();
+            for (int i = 0; i < a.length(); i++) {
+                NewWord w = NewWord.of(a.getJSONObject(i));
+                if (seenKeys.add(key(w.local))) out.add(w);
+            }
         } catch (Exception ignored) { }
         return out;
+    }
+
+    /** "La guayaba," / "guayaba" / "las guayabas" → "guayaba" — for spotting the same word twice. */
+    static String key(String s) {
+        if (s == null) return "";
+        String t = java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("[^a-z0-9 ]", " ").trim().replaceAll("\\s+", " ");
+        t = t.replaceFirst("^(el|la|los|las|un|una|unos|unas|lo|le|les|l|the|a|an|to) ", "");
+        if (t.length() > 4 && t.endsWith("s")) t = t.substring(0, t.length() - 1);
+        return t;
+    }
+
+    /** True if this word is already one of your saved words. */
+    static boolean inMyWords(Context c, NewWord w) {
+        String k = key(w.local), kn = key(w.neutral);
+        for (AskHistory.Item it : AskHistory.all(c)) {
+            if (!it.translation) continue;
+            String a = key(it.answer);
+            if (a.equals(k) || (!kn.isEmpty() && a.equals(kn))) return true;
+        }
+        return false;
+    }
+
+    /** Takes a Discover word back out of your saved words. */
+    static void removeFromMyWords(Context c, NewWord w) {
+        String k = key(w.local), kn = key(w.neutral);
+        for (AskHistory.Item it : AskHistory.all(c)) {
+            if (!it.translation) continue;
+            String a = key(it.answer);
+            if (a.equals(k) || (!kn.isEmpty() && a.equals(kn))) AskHistory.delete(c, it.at);
+        }
     }
 
     static synchronized int packPos(Context c) { return sp(c).getInt("packPos", 0); }
@@ -181,16 +216,26 @@ final class Learn {
         }
         String sys = "You build a daily vocabulary pack for a " + prefs.learnLevel() + " learner of " + d.baseName
                 + (d.region.isEmpty() ? "" : " as spoken in " + d.region) + ". Their main language is " + main + ".\n"
-                + "Give 10 useful everyday words or short phrases they probably don't know yet. Mix nouns, verbs, adjectives and one or two expressions. "
-                + "Pick topics close to the words they already look up (below) — real-life, practical. Nouns ALWAYS with their article.\n"
+                + "Give 14 useful, high-frequency everyday words or short phrases they probably don't know yet — words they would actually use this week. "
+                + "Mix nouns, verbs, adjectives and two or three expressions. Spread them over DIFFERENT areas of daily life (e.g. feelings, time, work, home, "
+                + "going out, transport, food, health, money, small talk) — at most ONE word per area, never two words about the same thing. "
+                + "No rare or niche items (no specific fruits, plants, tools or animals). Every word must be different. Nouns ALWAYS with their article.\n"
                 + "One per line, exactly: LOCAL || NEUTRAL || MEANING || EXAMPLE || EXAMPLE_TRANSLATION\n"
                 + "LOCAL = how locals say it" + (d.region.isEmpty() ? "" : " in " + d.region) + "; NEUTRAL = the standard " + d.baseName
                 + " form, or empty if the same; MEANING in " + main + "; EXAMPLE = a short natural sentence in " + d.baseName
                 + "; EXAMPLE_TRANSLATION in " + main + ". No numbering, no extra text. Everything must be correctly spelled.";
-        String user = "Words they already look up: " + mine + "\nDo NOT include any of these: " + avoid;
+        String user = "To judge their level only (don't pick words about the same topics): " + mine + "\nDo NOT include any of these: " + avoid;
         String raw = Groq.learnChat(prefs, sys, user);
         List<NewWord> out = new ArrayList<>();
         long base = System.currentTimeMillis();
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        for (AskHistory.Item it : AskHistory.all(c)) if (it.translation) taken.add(key(it.answer));
+        try {
+            JSONArray k = new JSONArray(sp(c).getString("known", "[]"));
+            for (int i = 0; i < k.length(); i++) taken.add(key(k.getString(i)));
+            JSONArray s2 = new JSONArray(sp(c).getString("seen", "[]"));
+            for (int i = 0; i < s2.length(); i++) taken.add(key(s2.getString(i)));
+        } catch (Exception ignored) { }
         for (String line : raw.split("\n")) {
             String[] f = line.split("\\|\\|");
             if (f.length < 3) continue;
@@ -198,6 +243,8 @@ final class Learn {
             if (local.isEmpty()) continue;
             String neutral = clean(f[1]);
             if (neutral.equalsIgnoreCase(local)) neutral = "";
+            if (!taken.add(key(local))) continue;              // same word twice, or one you already have
+            if (!neutral.isEmpty() && taken.contains(key(neutral)) && !key(neutral).equals(key(local))) continue;
             out.add(new NewWord("d" + (base + out.size()), local, neutral, clean(f[2]),
                     f.length > 3 ? clean(f[3]) : "", f.length > 4 ? clean(f[4]) : "", 1.0));
             if (out.size() == 10) break;
@@ -309,6 +356,150 @@ final class Learn {
             for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).optLong("at") != at) now.put(a.get(i));
             sp(c).edit().putString("mistakes", now.toString()).apply();
         } catch (Exception ignored) { }
+    }
+
+
+    // ═════════════ Verbs: multiple-choice conjugation quiz ═════════════
+
+    /** id, Spanish name, English name, a hint (English, translated on screen). */
+    static final String[][] TENSES = {
+            {"pres", "Presente", "Present", "e.g. I speak"},
+            {"prog", "Presente progresivo", "Present progressive", "e.g. I'm speaking"},
+            {"pret", "Pretérito", "Preterite (simple past)", "e.g. I spoke"},
+            {"imp", "Imperfecto", "Imperfect", "e.g. I used to speak / was speaking"},
+            {"perf", "Pretérito perfecto", "Present perfect", "e.g. I have spoken"},
+            {"plus", "Pluscuamperfecto", "Past perfect", "e.g. I had spoken"},
+            {"ira", "Ir a + infinitivo", "Near future (ir a)", "e.g. I'm going to speak"},
+            {"fut", "Futuro", "Future", "e.g. I will speak"},
+            {"cond", "Condicional", "Conditional", "e.g. I would speak"},
+            {"impv", "Imperativo", "Imperative", "e.g. Speak!"},
+            {"subj", "Subjuntivo presente", "Present subjunctive", "e.g. …that I speak"},
+            {"subji", "Subjuntivo imperfecto", "Imperfect subjunctive", "e.g. …if I spoke"},
+    };
+
+    static String tenseName(String id, boolean spanish) {
+        for (String[] t : TENSES) if (t[0].equals(id)) return spanish ? t[1] : t[2];
+        return id;
+    }
+
+    static synchronized List<String> tenses(Context c) {
+        List<String> out = new ArrayList<>();
+        for (String x : sp(c).getString("tenses", "").split(",")) if (!x.trim().isEmpty()) out.add(x.trim());
+        return out;
+    }
+
+    static synchronized void setTenses(Context c, List<String> ids) {
+        String v = android.text.TextUtils.join(",", ids);
+        SharedPreferences.Editor e = sp(c).edit().putString("tenses", v);
+        if (!v.equals(sp(c).getString("tenses", ""))) e.remove("vq").putInt("vqPos", 0);
+        e.apply();
+    }
+
+    static final class VerbQ {
+        String verb = "", meaning = "", tense = "", person = "", sentence = "", sentenceTr = "", correct = "", example = "", exampleTr = "";
+        final List<String> options = new ArrayList<>();
+        final List<String[]> table = new ArrayList<>();   // {person, form}
+
+        JSONObject json() throws Exception {
+            JSONArray o = new JSONArray(); for (String x : options) o.put(x);
+            JSONArray t = new JSONArray(); for (String[] r : table) t.put(new JSONArray().put(r[0]).put(r[1]));
+            return new JSONObject().put("v", verb).put("m", meaning).put("t", tense).put("p", person).put("s", sentence).put("st", sentenceTr)
+                    .put("c", correct).put("e", example).put("et", exampleTr).put("o", o).put("tb", t);
+        }
+        static VerbQ of(JSONObject j) {
+            VerbQ q = new VerbQ();
+            q.verb = j.optString("v"); q.meaning = j.optString("m"); q.tense = j.optString("t"); q.person = j.optString("p");
+            q.sentence = j.optString("s"); q.sentenceTr = j.optString("st"); q.correct = j.optString("c");
+            q.example = j.optString("e"); q.exampleTr = j.optString("et");
+            JSONArray o = j.optJSONArray("o"); if (o != null) for (int i = 0; i < o.length(); i++) q.options.add(o.optString(i));
+            JSONArray t = j.optJSONArray("tb");
+            if (t != null) for (int i = 0; i < t.length(); i++) { JSONArray r = t.optJSONArray(i); if (r != null) q.table.add(new String[]{r.optString(0), r.optString(1)}); }
+            return q;
+        }
+    }
+
+    /** The question you're on, or null when a new batch is needed. */
+    static synchronized VerbQ verbQ(Context c) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("vq", "[]"));
+            int pos = sp(c).getInt("vqPos", 0);
+            if (pos < a.length()) return VerbQ.of(a.getJSONObject(pos));
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    static synchronized void nextVerbQ(Context c) { sp(c).edit().putInt("vqPos", sp(c).getInt("vqPos", 0) + 1).apply(); }
+
+    static void generateVerbQs(Context c, Prefs prefs) throws Exception {
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        boolean es = d.base.equals("es");
+        boolean vosotros = d.region.toLowerCase(Locale.ROOT).contains("spain") || d.region.toLowerCase(Locale.ROOT).contains("españa");
+        String main = Langs.spokenName(prefs.primaryLanguage());
+        StringBuilder list = new StringBuilder();
+        for (String id : tenses(c)) for (String[] t : TENSES) if (t[0].equals(id))
+            list.append("\n- ").append(es ? t[1] : t[2]).append(" (").append(t[2]).append(", ").append(t[3]).append(")");
+        String recent = sp(c).getString("vqVerbs", "");
+        String sys = "You write a multiple-choice verb conjugation quiz for a " + prefs.learnLevel() + " learner of " + d.baseName
+                + (d.region.isEmpty() ? "" : " as spoken in " + d.region) + ". Their main language is " + main + ".\n"
+                + "Tenses to practise — spread the questions evenly across them, and write TENSE exactly as named here (the part before the brackets):" + list + "\n"
+                + "Write 8 questions, each with a DIFFERENT common, useful verb (mix regular and irregular). Vary the person"
+                + (vosotros ? "." : "; never use vosotros.") + "\n"
+                + "Each question is exactly three lines:\n"
+                + "Q: VERB || VERB_MEANING || TENSE || PERSON || SENTENCE || SENTENCE_TRANSLATION || CORRECT || WRONG1 || WRONG2 || WRONG3\n"
+                + "T: person=form; person=form; … (the FULL conjugation of VERB in TENSE: yo, tú, él/ella/usted, nosotros, "
+                + (vosotros ? "vosotros, " : "") + "ellos/ustedes — for the imperative: tú, usted, nosotros, ustedes)\n"
+                + "E: another short natural example using VERB in TENSE || its translation in " + main + "\n"
+                + "Rules: VERB is the infinitive. SENTENCE is an everyday " + d.baseName + " sentence with ___ where the conjugated verb goes; its subject "
+                + "must make the person obvious. CORRECT fills the blank exactly. WRONG1–3 are real forms of the same verb that are wrong here "
+                + "(other persons or other tenses), all different from CORRECT and from each other. Compound tenses include the helper verb "
+                + "(he hablado, voy a hablar, estoy hablando). VERB_MEANING and the translations are in " + main + ". "
+                + "No markdown, no numbering. Everything correctly spelled, with accents.";
+        String user = "Don't use these verbs, they came up recently: " + recent;
+        String raw = Groq.learnChat(prefs, sys, user);
+        List<VerbQ> out = new ArrayList<>();
+        VerbQ q = null;
+        java.util.Random r = new java.util.Random();
+        for (String line : raw.split("\n")) {
+            String t = line.trim().replace("*", "");
+            String up = t.toUpperCase(Locale.ROOT);
+            if (up.startsWith("Q:")) {
+                q = null;
+                String[] f = t.substring(2).split("\\|\\|");
+                if (f.length < 9) continue;
+                VerbQ n = new VerbQ();
+                n.verb = f[0].trim(); n.meaning = f[1].trim(); n.tense = f[2].trim(); n.person = f[3].trim();
+                n.sentence = f[4].trim(); n.sentenceTr = f[5].trim(); n.correct = f[6].trim();
+                if (n.correct.isEmpty() || !n.sentence.contains("_")) continue;
+                n.options.add(n.correct);
+                for (int i = 7; i < f.length && n.options.size() < 4; i++) {
+                    String w = f[i].trim();
+                    boolean dup = w.isEmpty();
+                    for (String o : n.options) if (o.equalsIgnoreCase(w)) dup = true;
+                    if (!dup) n.options.add(w);
+                }
+                if (n.options.size() < 3) continue;
+                java.util.Collections.shuffle(n.options, r);
+                n.sentence = n.sentence.replaceAll("_{2,}", "___");
+                out.add(n);
+                q = n;
+            } else if (q != null && up.startsWith("T:")) {
+                for (String cell : t.substring(2).split(";")) {
+                    int eq = cell.indexOf('=');
+                    if (eq > 0) q.table.add(new String[]{cell.substring(0, eq).trim(), cell.substring(eq + 1).trim()});
+                }
+            } else if (q != null && up.startsWith("E:")) {
+                String[] f = t.substring(2).split("\\|\\|");
+                q.example = f[0].trim();
+                q.exampleTr = f.length > 1 ? f[1].trim() : "";
+            }
+        }
+        if (out.isEmpty()) throw new Exception("No questions came back");
+        JSONArray a = new JSONArray();
+        StringBuilder verbs = new StringBuilder();
+        for (VerbQ v : out) { a.put(v.json()); verbs.append(v.verb).append(", "); }
+        String keep = (verbs + recent);
+        if (keep.length() > 500) keep = keep.substring(0, 500);
+        sp(c).edit().putString("vq", a.toString()).putInt("vqPos", 0).putString("vqVerbs", keep).apply();
     }
 
     // ═════════════ List order (stays put until you shuffle) ═════════════

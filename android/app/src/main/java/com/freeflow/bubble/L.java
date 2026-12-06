@@ -12,6 +12,29 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Discover new words", "Découvrir des mots", "Descubrir palabras nuevas");
+        add("Done!", "Terminé !", "¡Listo!");
+        add("A word only comes back if you retake the quiz.", "Un mot ne revient que si vous refaites le quiz.", "Una palabra solo vuelve si repites el quiz.");
+        add("Retake", "Refaire", "Repetir");
+        add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
+        add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");
+        add("Start", "Commencer", "Empezar");
+        add("Preparing your questions…", "Préparation de vos questions…", "Preparando tus preguntas…");
+        add("Couldn't get questions right now. Check your connection and try again.", "Impossible d'obtenir les questions. Vérifiez la connexion et réessayez.", "No se pudieron obtener las preguntas. Revisa la conexión e inténtalo de nuevo.");
+        add("Example", "Exemple", "Ejemplo");
+        add("Score", "Score", "Puntos");
+        add("e.g. I speak", "je parle", "hablo");
+        add("e.g. I'm speaking", "je suis en train de parler", "estoy hablando");
+        add("e.g. I spoke", "j'ai parlé (fini)", "hablé");
+        add("e.g. I used to speak / was speaking", "je parlais", "hablaba");
+        add("e.g. I have spoken", "j'ai parlé", "he hablado");
+        add("e.g. I had spoken", "j'avais parlé", "había hablado");
+        add("e.g. I'm going to speak", "je vais parler", "voy a hablar");
+        add("e.g. I will speak", "je parlerai", "hablaré");
+        add("e.g. I would speak", "je parlerais", "hablaría");
+        add("e.g. Speak!", "Parle !", "¡Habla!");
+        add("e.g. …that I speak", "…que je parle", "…que hable");
+        add("e.g. …if I spoke", "…si je parlais", "…si hablara");
         add("Add to my list", "Ajouter à ma liste", "Añadir a mi lista");
         add("Today's words", "Les mots du jour", "Las palabras de hoy");
         add("Quiz yourself on them, or get 10 more.", "Testez-vous dessus, ou prenez-en 10 de plus.", "Ponte a prueba con ellas, o toma 10 más.");

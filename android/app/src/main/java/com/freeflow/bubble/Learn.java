@@ -452,7 +452,8 @@ final class Learn {
     }
 
     /** Ask for {@code n} more questions and add them to the queue (1 first for speed, then more in the background). */
-    static void generateVerbQs(Context c, Prefs prefs, int n) throws Exception {
+    static void generateVerbQs(Context c, Prefs prefs, int count) throws Exception {
+        final int howMany = count;
         String startKey = verbKey(c);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         boolean es = d.base.equals("es");
@@ -466,9 +467,9 @@ final class Learn {
                 + (d.region.isEmpty() ? "" : " as spoken in " + d.region) + ". Their main language is " + main + ".\n"
                 + "Tenses to practise — spread the questions evenly across them, and write TENSE exactly as named here (the part before the brackets):" + list + "\n"
                 + (irregularOnly(c)
-                    ? "Write " + n + (n == 1 ? " question with a" : " questions, each with a DIFFERENT") + " common IRREGULAR verb (fully irregular like ser, ir, tener, hacer, decir, poner, venir, saber, "
+                    ? "Write " + howMany + (howMany == 1 ? " question with a" : " questions, each with a DIFFERENT") + " common IRREGULAR verb (fully irregular like ser, ir, tener, hacer, decir, poner, venir, saber, "
                       + "or stem-changing like poder, querer, dormir, pedir, pensar, jugar — and verbs with spelling changes). Only verbs that are irregular in the tense asked. Vary the person"
-                    : "Write " + n + (n == 1 ? " question with a" : " questions, each with a DIFFERENT") + " common, useful verb (mix regular and irregular). Vary the person")
+                    : "Write " + howMany + (howMany == 1 ? " question with a" : " questions, each with a DIFFERENT") + " common, useful verb (mix regular and irregular). Vary the person")
                 + (vosotros ? "." : "; never use vosotros.") + "\n"
                 + "Reply with ONE JSON object only, shaped like this:\n"
                 + "{\"questions\":[{\"verb\":\"ir\",\"meaning\":\"to go\",\"tense\":\"Pretérito\",\"person\":\"nosotros\","

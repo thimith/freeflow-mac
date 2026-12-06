@@ -205,13 +205,45 @@ final class AskBubble {
         p.x = lp.x + size + dp(6);
         p.y = lp.y + (size - sh) / 2;
         try { wm.addView(st, p); strip = st; } catch (Exception e) { Diag.error("ask strip", e); }
+        showModeTag();
     }
 
     void level(float l) { if (strip != null) strip.push(l); }
 
+    private View modeTag;
+
+    private void showModeTag() {
+        hideModeTag();
+        String m = prefs.askMode();
+        TextView t = new TextView(c);
+        t.setText(L.t("translate".equals(m) ? "Translate only" : "general".equals(m) ? "Ask anything" : "Mostly translate"));
+        t.setTextSize(9);
+        t.setTextColor(Color.WHITE);
+        t.setPadding(dp(6), dp(1), dp(6), dp(1));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(8));
+        g.setColor(0xCC1E1E28);
+        t.setBackground(g);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
+        p.x = lp.x;
+        p.y = Math.max(0, lp.y - dp(16));
+        try { wm.addView(t, p); modeTag = t; } catch (Exception ignored) { }
+    }
+
+    private void hideModeTag() {
+        if (modeTag == null) return;
+        try { wm.removeView(modeTag); } catch (Exception ignored) { }
+        modeTag = null;
+    }
+
     void stripStatus(String s) { if (strip != null) strip.setStatus(s); }
 
     void hideStrip() {
+        hideModeTag();
         if (strip == null) return;
         if (card == null) holdScreen(false);
         try { wm.removeView(strip); } catch (Exception ignored) { }

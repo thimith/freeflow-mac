@@ -89,11 +89,23 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         buildBubble();
         refresh();
         updateAsk();
+        try {
+            registerReceiver(screenOff, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF));
+        } catch (Exception ignored) { }
         // one-time: proofread the words saved before mistakes were caught
         if (!prefs.ctx().getSharedPreferences("ask_history", MODE_PRIVATE).getBoolean("cleaned_v1", false)) Cleanup.run(this, null);
         // first run with backups: write the words you already have
         if (!getSharedPreferences("backup", MODE_PRIVATE).contains("uri") && !AskHistory.all(this).isEmpty()) Backup.soon(this);
     }
+
+    /** Phone goes to standby → stop recording (no accidental hour-long recordings). */
+    private final android.content.BroadcastReceiver screenOff = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context ctx, Intent i) {
+            if (!recording) return;
+            Diag.log("screen off → stop recording");
+            h.post(() -> { if (recording) stopRecording(); });
+        }
+    };
 
     /** Keep the ask bubble right above the 3-button bubble. */
     private void dockAsk() {
@@ -109,6 +121,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             ask = new AskBubble(this, wm, prefs, theme, this);
             ask.show();
             if (shown) dockAsk();
+            followBubble();
         }
     }
 
@@ -147,6 +160,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     @Override
     public void onDestroy() {
         removeAll();
+        try { unregisterReceiver(screenOff); } catch (Exception ignored) { }
+        closeMainMenu();
         if (ask != null) { ask.remove(); ask = null; }
         if (Mic.isRunning()) Mic.cancel();
         RecorderService.stop(this);
@@ -460,7 +475,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 longPressed = true;
                 if (prefs.haptics() && bubble != null) bubble.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 closePopup();
-                openApp();
+                showMainMenu();
             }
         };
 
@@ -494,6 +509,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                         lp.x = Math.max(0, Math.min(maxX, (int) (startX + dx)));
                         try { wm.updateViewLayout(bubble, lp); } catch (Exception ignored) { }
                         if (shown) dockAsk();   // the ask bubble rides along, same frame
+                        followBubble();
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -563,6 +579,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     }
 
     private void error(String msg) {
+        if (mic != null) mic.clearProgress();
+        if (edit != null) edit.clearProgress();
         flash(active != null ? active : mic, BubbleButton.State.ERROR, 1400);
         Toast.makeText(this, L.t(msg), Toast.LENGTH_LONG).show();
     }
@@ -723,12 +741,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         busy = true;
         b.setState(BubbleButton.State.BUSY);
-        if (strip != null) {
-            strip.setStatus("…");
+        hideCancel();
+        {
             // rough guess of how long it'll take: grows with how long you talked, more when the AI rewrites
             long talked = android.os.SystemClock.elapsedRealtime() - recStartedAt;
             long est = 700 + talked / 8 + (mode == Mode.EDIT || prefs.aiCleanup() ? 1200 : 0);
-            strip.startProgress(est);
+            if (b != null) b.startProgress(est);
         }
         final TextTarget t = target;
         final Mode m = mode;
@@ -764,9 +782,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     } else ok = t.insert(this, out);
                     if (ok && fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
                     else removeFxSoon();
+                    if (b != null) { if (ok) b.finishProgress(); else b.clearProgress(); }
                     if (ok) flash(b, BubbleButton.State.DONE, 700);
-                    if (m == Mode.DICTATE) h.postDelayed(() -> showCopyChip(out), 260);   // after the strip has tucked away
                     else error("This app didn't accept the text — it's on your clipboard");
+                    if (m == Mode.DICTATE) { rememberSaid(out); h.postDelayed(() -> showCopyChip(out), 260); }
                     refresh();
                     if (ok && askSupportAfter) { askSupportAfter = false; h.postDelayed(this::showSupport, 900); }
                 });
@@ -920,6 +939,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     /** Throw away the current dictation (while recording or while it's being transcribed). */
     private void cancelDictation() {
         job++;
+        if (mic != null) mic.clearProgress();
+        if (edit != null) edit.clearProgress();
         stopDance();
         removeFx();
         h.removeCallbacks(micCheck);
@@ -1033,6 +1054,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         final View anchor = active != null ? active : mic;
         p.y = lp.y + anchorCenterInBubble(anchor) - hgt / 2;
         final WindowManager.LayoutParams fp = p;
+        stripLp = p; stripAnchor = anchor;
         try { wm.addView(st, p); strip = st; cancelChip = st; } catch (Exception ignored) { }
         // grow out of the button, from the bubble's side
         boolean bubbleRight = (lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT;
@@ -1068,6 +1090,25 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     /** Every waveform strip (dictation and smart bubble) has exactly this width. */
     static final int STRIP_W = 140;
+    private WindowManager.LayoutParams stripLp;
+    private View stripAnchor;
+
+    /** While you drag the bubble, the waveform strip (and copy chip) move with it. */
+    private void followBubble() {
+        int bw = bubble != null && bubble.getWidth() > 0 ? bubble.getWidth() : dp(52);
+        if (cancelChip != null && stripLp != null && stripAnchor != null) {
+            stripLp.gravity = lp.gravity;
+            stripLp.x = lp.x + bw + dp(6);
+            stripLp.y = lp.y + anchorCenterInBubble(stripAnchor) - stripLp.height / 2;
+            try { wm.updateViewLayout(cancelChip, stripLp); } catch (Exception ignored) { }
+        }
+        if (copyChip != null && copyLp != null) {
+            copyLp.gravity = lp.gravity;
+            copyLp.x = lp.x + bw + dp(6);
+            copyLp.y = lp.y + anchorCenterInBubble(mic) - copyLp.height / 2;
+            try { wm.updateViewLayout(copyChip, copyLp); } catch (Exception ignored) { }
+        }
+    }
 
     private void hideCancel() {
         strip = null;
@@ -1087,6 +1128,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     // ───────── copy chip: the last thing you said, for 5 seconds ─────────
 
     private View copyChip;
+    private WindowManager.LayoutParams copyLp;
     private final Runnable copyFade = () -> hideCopyChip(true);
 
     private void showCopyChip(String said) {
@@ -1097,7 +1139,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             @Override protected void onDraw(Canvas cv) {
                 float w = getWidth(), hh = getHeight(), d = getResources().getDisplayMetrics().density;
                 pt.setStyle(android.graphics.Paint.Style.FILL);
-                pt.setColor(0x55000000);
+                pt.setColor(0xFF1E1E28);   // solid, easy to see on any background
                 cv.drawCircle(w / 2, hh / 2, Math.min(w, hh) / 2, pt);
                 pt.setStyle(android.graphics.Paint.Style.STROKE);
                 pt.setStrokeWidth(1.6f * d);
@@ -1124,8 +1166,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         p.y = lp.y + anchorCenterInBubble(mic) - sz / 2;
         chip.setAlpha(0f);
         try { wm.addView(chip, p); copyChip = chip; } catch (Exception ignored) { return; }
-        chip.animate().alpha(0.85f).setDuration(160).start();
-        h.postDelayed(copyFade, 5000);
+        chip.animate().alpha(1f).setDuration(160).start();
+        copyLp = p;
+        h.postDelayed(copyFade, 4000);
     }
 
     private void hideCopyChip(boolean fade) {
@@ -1487,6 +1530,120 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (undoChip == null) return;
         try { wm.removeView(undoChip); } catch (Exception ignored) { }
         undoChip = null;
+    }
+
+    // ───────── long-press menu: your last two dictations, settings, close ─────────
+
+    private final java.util.LinkedList<String> recentSaid = new java.util.LinkedList<>();
+    private View mainMenu;
+
+    private void rememberSaid(String s) {
+        if (s == null || s.trim().isEmpty()) return;
+        if (recentSaid.isEmpty()) loadRecent();
+        recentSaid.remove(s);
+        recentSaid.addFirst(s);
+        while (recentSaid.size() > 2) recentSaid.removeLast();
+        prefs.ctx().getSharedPreferences("recent", MODE_PRIVATE).edit()
+                .putString("r0", recentSaid.size() > 0 ? recentSaid.get(0) : "")
+                .putString("r1", recentSaid.size() > 1 ? recentSaid.get(1) : "").apply();
+    }
+
+    private void loadRecent() {
+        android.content.SharedPreferences sp = prefs.ctx().getSharedPreferences("recent", MODE_PRIVATE);
+        for (String k : new String[]{"r0", "r1"}) { String v = sp.getString(k, ""); if (!v.isEmpty() && !recentSaid.contains(v)) recentSaid.add(v); }
+    }
+
+    private void closeMainMenu() {
+        if (mainMenu == null) return;
+        try { wm.removeView(mainMenu); } catch (Exception ignored) { }
+        mainMenu = null;
+    }
+
+    private void showMainMenu() {
+        closeMainMenu();
+        if (recentSaid.isEmpty()) loadRecent();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(8), dp(8), dp(8), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(28, 28, 34));
+        bg.setCornerRadius(dp(16));
+        box.setBackground(bg);
+        box.setElevation(dp(10));
+        TextView head = new TextView(this);
+        head.setText(L.t("Last dictations"));
+        head.setTextColor(0x99FFFFFF);
+        head.setTextSize(11);
+        head.setPadding(dp(6), 0, 0, dp(4));
+        box.addView(head);
+        if (recentSaid.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText(L.t("Nothing yet"));
+            none.setTextColor(0xCCFFFFFF);
+            none.setTextSize(13);
+            none.setPadding(dp(6), dp(4), dp(6), dp(6));
+            box.addView(none);
+        }
+        for (String said : recentSaid) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(10), dp(6), dp(6), dp(6));
+            GradientDrawable rg = new GradientDrawable();
+            rg.setCornerRadius(dp(11));
+            rg.setColor(Color.rgb(48, 48, 58));
+            row.setBackground(rg);
+            TextView t = new TextView(this);
+            t.setText(said);
+            t.setTextColor(Color.WHITE);
+            t.setTextSize(13);
+            t.setMaxLines(2);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView cp = new TextView(this);
+            cp.setText("📋");
+            cp.setTextSize(17);
+            cp.setPadding(dp(10), dp(2), dp(4), dp(2));
+            cp.setOnClickListener(v -> {
+                copyToClipboard(said);
+                Toast.makeText(this, L.t("Copied"), Toast.LENGTH_SHORT).show();
+                closeMainMenu();
+            });
+            row.addView(cp);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(dp(230), -2);
+            rl.setMargins(0, dp(2), 0, dp(2));
+            box.addView(row, rl);
+        }
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView cog = new TextView(this);
+        cog.setText("⚙");
+        cog.setTextSize(18);
+        cog.setTextColor(0xCCFFFFFF);
+        cog.setGravity(Gravity.CENTER);
+        cog.setOnClickListener(v -> { closeMainMenu(); openApp(); });
+        bar.addView(cog, new LinearLayout.LayoutParams(dp(38), dp(34)));
+        bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        TextView shut = new TextView(this);
+        shut.setText("✕");
+        shut.setTextSize(17);
+        shut.setTextColor(0xCCFFFFFF);
+        shut.setGravity(Gravity.CENTER);
+        shut.setOnClickListener(v -> closeMainMenu());
+        bar.addView(shut, new LinearLayout.LayoutParams(dp(38), dp(34)));
+        box.addView(bar, new LinearLayout.LayoutParams(dp(230), -2));
+        box.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { closeMainMenu(); return true; }
+            return false;
+        });
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = lp.gravity;
+        p.x = lp.x + (bubble != null && bubble.getWidth() > 0 ? bubble.getWidth() : dp(52)) + dp(8);
+        p.y = Math.max(dp(24), lp.y - dp(10));
+        p.windowAnimations = 0;
+        try { wm.addView(box, p); mainMenu = box; } catch (Exception ignored) { }
     }
 
     private void openApp() {

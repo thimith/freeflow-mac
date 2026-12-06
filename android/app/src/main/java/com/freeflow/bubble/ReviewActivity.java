@@ -44,6 +44,11 @@ public class ReviewActivity extends Activity {
     }
 
     private Word current;
+    private TextView countTv;
+
+    private void updateCount() {
+        if (countTv != null) countTv.setText(words.size() + " " + L.t(words.size() == 1 ? "word" : "words"));
+    }
 
     /** Weighted random pick: words you asked to see less come up less (never the same word twice in a row). */
     private Word pickNext() {
@@ -91,6 +96,8 @@ public class ReviewActivity extends Activity {
         head.addView(back);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         head.addView(text(L.t("Review") + " " + L.t(d.baseName), 20, true, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        countTv = text("", 13, false, 0x99FFFFFF);
+        head.addView(countTv);
         TextView close = text("✕", 22, false, Color.WHITE);
         close.setPadding(dp(14), dp(4), dp(6), dp(4));
         close.setContentDescription(L.t("Close"));
@@ -128,6 +135,7 @@ public class ReviewActivity extends Activity {
 
     private void showQuiz() {
         selectTab(true);
+        updateCount();
         body.removeAllViews();
         bottom.removeAllViews();
         if (words.isEmpty()) { empty(); return; }

@@ -12,6 +12,10 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Last dictations", "Dernières dictées", "Últimos dictados");
+        add("Nothing yet", "Rien pour l'instant", "Nada todavía");
+        add("word", "mot", "palabra");
+        add("words", "mots", "palabras");
         add("Check my words", "Vérifier mes mots", "Revisar mis palabras");
         add("Checking your words…", "Vérification de vos mots…", "Revisando tus palabras…");
         add("No mistakes found", "Aucune erreur trouvée", "No se encontraron errores");

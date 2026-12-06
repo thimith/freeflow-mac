@@ -291,7 +291,9 @@ public final class Groq {
                 + "no \"how do you say\", no target-language name, no quotes, lowercase unless it's a name. "
                 + "Fix any spelling, accents or grammar so SOURCE is correct, natural " + "language (e.g. \"no te as caido\" → \"no te has caído\") — "
                 + "the user learns from it, so it must never contain mistakes. For KIND A, SOURCE is empty.\n"
-                + "LANG is the 2-letter code of TEXT's language. Examples: T|es|zanahorias||carrots   T|es|parcero|amigo|buddy   T|en|buddy||parcero";
+                + "Nouns ALWAYS carry their article in languages with grammatical gender (el/la/los/las, le/la/les, o/a, der/die/das…), "
+                + "in TEXT, STANDARD and SOURCE — e.g. \"la zanahoria\", never just \"zanahoria\".\n"
+                + "LANG is the 2-letter code of TEXT's language. Examples: T|es|las zanahorias||carrots   T|es|parcero|amigo|buddy   T|en|buddy||parcero";
         String raw;
         try { raw = chatWith(prefs, Remote.str(prefs.ctx(), "ask_fast_model", "llama-3.3-70b-versatile"), sys, question); }
         catch (GroqException ge) {   // bad key / rate limit: same answer from any model; other errors → try main model

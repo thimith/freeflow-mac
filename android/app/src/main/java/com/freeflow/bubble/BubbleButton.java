@@ -38,6 +38,41 @@ public class BubbleButton extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
+    // estimated progress drawn as a green ring around the button (with a spinning arc) while it works
+    private long workStart, workEstimate;
+    private boolean workDone;
+    private float wheel;
+    private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    public void startProgress(long ms) { workStart = android.os.SystemClock.elapsedRealtime(); workEstimate = Math.max(400, ms); workDone = false; invalidate(); }
+    public void finishProgress() { if (workStart > 0) { workDone = true; invalidate(); postDelayed(() -> { workStart = 0; invalidate(); }, 450); } }
+    public void clearProgress() { workStart = 0; workDone = false; invalidate(); }
+
+    @Override
+    public void draw(android.graphics.Canvas c) {
+        super.draw(c);
+        if (workStart == 0) return;
+        float d = getResources().getDisplayMetrics().density;
+        float p = workDone ? 1f : (float) Math.min(0.92, 0.92 * (1 - Math.exp(-2.2 * (android.os.SystemClock.elapsedRealtime() - workStart) / (double) workEstimate)));
+        float w = getWidth(), hh = getHeight(), r = Math.min(w, hh) / 2f - 1.6f * d;
+        android.graphics.RectF o = new android.graphics.RectF(w / 2 - r, hh / 2 - r, w / 2 + r, hh / 2 + r);
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setStrokeCap(Paint.Cap.ROUND);
+        ring.setStrokeWidth(2.6f * d);
+        ring.setColor(0x334ADE80);
+        c.drawArc(o, 0, 360, false, ring);
+        ring.setColor(0xFF4ADE80);
+        c.drawArc(o, -90, 360 * p, false, ring);
+        if (!workDone) {   // the spinning wheel on top
+            ring.setStrokeWidth(1.6f * d);
+            ring.setColor(0xCCFFFFFF);
+            float r2 = r - 4.5f * d;
+            c.drawArc(new android.graphics.RectF(w / 2 - r2, hh / 2 - r2, w / 2 + r2, hh / 2 + r2), wheel, 70, false, ring);
+            wheel = (wheel + 8) % 360;
+            postInvalidateOnAnimation();
+        }
+    }
+
     /** Optional: told whenever the state changes. */
     Runnable onStateChange;
 

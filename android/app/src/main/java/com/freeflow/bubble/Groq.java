@@ -324,6 +324,17 @@ public final class Groq {
     /** For lessons (packs, grammar): uses the main model. */
     public static String learnChat(Prefs prefs, String system, String user) throws Exception { return chat(prefs, system, user); }
 
+    /** Same, but the reply must be one JSON object (Groq's JSON mode) — for structured quizzes. */
+    public static String learnJson(Prefs prefs, String system, String user) throws Exception {
+        try {
+            return chatWith(prefs, Remote.str(prefs.ctx(), "llm_model", prefs.llmModel()), system, user, true);
+        } catch (ModelGone g) {
+            String m = pickModel(prefs, false);
+            prefs.llmModel(m);
+            return chatWith(prefs, m, system, user, true);
+        }
+    }
+
     /** The slower extras under a translation: other meanings and examples the way locals say them. */
     public static String askContext(Prefs prefs, String question, Quick q) throws Exception {
         Dialects.D d = Dialects.byId(prefs.learnDialect());
@@ -373,6 +384,10 @@ public final class Groq {
     }
 
     private static String chatWith(Prefs prefs, String model, String system, String user) throws Exception {
+        return chatWith(prefs, model, system, user, false);
+    }
+
+    private static String chatWith(Prefs prefs, String model, String system, String user, boolean json) throws Exception {
         String key = requireKey(prefs);
         JSONObject body = new JSONObject();
         body.put("model", model);
@@ -383,7 +398,8 @@ public final class Groq {
         msgs.put(new JSONObject().put("role", "system").put("content", system));
         msgs.put(new JSONObject().put("role", "user").put("content", user));
         body.put("messages", msgs);
-        HttpURLConnection c = open(BASE + "/chat/completions", key, 45_000);
+        if (json) body.put("response_format", new JSONObject().put("type", "json_object"));
+        HttpURLConnection c = open(BASE + "/chat/completions", key, json ? 90_000 : 45_000);
         c.setRequestProperty("Content-Type", "application/json");
         try (OutputStream out = c.getOutputStream()) { out.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
         JSONObject o = new JSONObject(read(c));

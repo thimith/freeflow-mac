@@ -76,8 +76,16 @@ public final class TextTarget {
         // web pages (Instagram, WhatsApp Web… in Chrome) ignore "set text" on their message boxes,
         // but they do accept a paste — exactly like a keyboard's clipboard button
         if (isWeb()) { Diag.log("insert: web page → paste"); return paste(ctx, ins); }
-        if (setText(next, sel[0] + ins.length()) && stuck(ins)) return true;
-        Diag.log("insert: set text didn't stick → paste");
+        if (setText(next, sel[0] + ins.length())) {
+            // some apps (WhatsApp…) take a moment to show what we set: give them up to ~0.6 s before
+            // deciding it failed — pasting too early is what made the text appear twice
+            for (int i = 0; i < 7; i++) {
+                if (stuck(ins)) return true;
+                android.os.SystemClock.sleep(90);
+            }
+            if (stuck(ins)) return true;
+        }
+        Diag.log("insert: set text didn't stick → paste (backup)");
         return paste(ctx, ins);
     }
 
@@ -91,6 +99,9 @@ public final class TextTarget {
         }
         return false;
     }
+
+    /** Is this text already in the box? (so a backup paste never doubles it) */
+    public boolean has(String ins) { return ins != null && !ins.trim().isEmpty() && stuck(ins); }
 
     /** Did the app actually keep what we set? (some silently ignore it) */
     private boolean stuck(String ins) {

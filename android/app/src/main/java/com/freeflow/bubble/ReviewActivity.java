@@ -185,6 +185,7 @@ public class ReviewActivity extends Activity {
     private void clear() {
         body.removeAllViews();
         bottom.removeAllViews();
+        bottom.setVisibility(View.VISIBLE);
         back = null;
         sv.scrollTo(0, 0);
     }
@@ -330,16 +331,10 @@ public class ReviewActivity extends Activity {
         subBar.setVisibility(View.GONE);
         clear();
         if (words.isEmpty()) { empty(); return; }
-        List<Word> pick = listInOrder(false);
+        bottom.setVisibility(View.GONE);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         body.addView(row2(L.t("You said"), L.t(d.baseName), true));
-        for (int i = 0; i < Math.min(10, pick.size()); i++) body.addView(row2(pick.get(i).source, pick.get(i).target, false));
-        LinearLayout lrow = new LinearLayout(c);
-        lrow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        TextView sh = pillBtn(L.t("Shuffle"), true, v -> { listInOrder(true); showList(); });
-        Icons.lead(sh, R.drawable.ic_shuffle, 18);
-        lrow.addView(sh);
-        bottom.addView(lrow, new LinearLayout.LayoutParams(-1, dp(48)));
+        for (Word w : words) body.addView(row2(w.source, w.target, false));   // all of them, newest first
     }
 
     /** Same order every time you open the list (all day, all week) until you tap Shuffle. */
@@ -562,13 +557,16 @@ public class ReviewActivity extends Activity {
         body.addView(text(L.t("Preparing your words…"), 16, false, 0xCCFFFFFF));
         new Thread(() -> {
             String err = null;
-            try { Learn.generatePack(c, prefs); } catch (Exception e) { err = e.getMessage(); Diag.error("discover", e); }
+            try { Learn.generatePack(c, prefs); } catch (Exception e) { err = String.valueOf(e.getMessage()); Diag.error("discover", e); }
             final String fe = err;
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (fe != null) {
                     body.removeAllViews();
                     body.addView(text(L.t("Couldn't get new words right now. Check your connection and try again."), 15, false, 0xCCFFFFFF));
+                    TextView why = text(fe, 12, false, 0x66FFFFFF);
+                    why.setPadding(0, dp(8), 0, 0);
+                    body.addView(why);
                     LinearLayout r = new LinearLayout(c);
                     r.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
                     r.addView(pillBtn(L.t("Try again"), true, v -> generate()));
@@ -614,7 +612,7 @@ public class ReviewActivity extends Activity {
             gLoading = true;
             new Thread(() -> {
                 String err = null;
-                try { Learn.generateVerbQs(c, prefs); } catch (Exception e) { err = e.getMessage(); Diag.error("verbs", e); }
+                try { Learn.generateVerbQs(c, prefs); } catch (Exception e) { err = String.valueOf(e.getMessage()); Diag.error("verbs", e); }
                 final String fe = err;
                 runOnUiThread(() -> {
                     gLoading = false;
@@ -622,6 +620,9 @@ public class ReviewActivity extends Activity {
                     if (fe != null) {
                         body.removeAllViews();
                         body.addView(text(L.t("Couldn't get questions right now. Check your connection and try again."), 15, false, 0xCCFFFFFF));
+                        TextView why = text(fe, 12, false, 0x66FFFFFF);
+                        why.setPadding(0, dp(8), 0, 0);
+                        body.addView(why);
                         LinearLayout r = new LinearLayout(c);
                         r.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
                         r.addView(pillBtn(L.t("Try again"), true, v -> showGrammar()));

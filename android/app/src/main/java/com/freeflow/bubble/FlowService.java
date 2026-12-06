@@ -803,16 +803,30 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
      */
     private boolean replaceWithRetry(TextTarget t, String out) {
         if (t.replaceSelectedOrAll(this, out)) return true;
+        // a paste can report "failed" and still go through a moment later: look before trying again
+        if (landed(t, out)) { Diag.log("replace: said no, but it's there — not pasting again"); return true; }
         Diag.log("replace refused — looking for the text box again");
         AccessibilityNodeInfo f = focusedEditable();
         if (f != null) {
             TextTarget fresh = new TextTarget(f);
             if (fresh.replaceSelectedOrAll(this, out)) { target = fresh; return true; }
-            if (fresh.pasteOverSelectionOrAll(this, out)) { target = fresh; Diag.log("replace: pasted"); return true; }
+            if (landed(fresh, out)) { target = fresh; return true; }
+            if (fresh.pasteOverSelectionOrAll(this, out)) { target = fresh; Diag.log("replace: pasted (backup)"); return true; }
+            if (landed(fresh, out)) { target = fresh; return true; }
         }
+        if (landed(t, out)) return true;
         boolean ok = t.pasteOverSelectionOrAll(this, out);
         Diag.log("replace: last-chance paste " + (ok ? "worked" : "failed"));
         return ok;
+    }
+
+    /** Wait up to ~0.5 s for the box to show {@code out}. */
+    private boolean landed(TextTarget t, String out) {
+        for (int i = 0; i < 6; i++) {
+            if (t.has(out)) return true;
+            android.os.SystemClock.sleep(80);
+        }
+        return t.has(out);
     }
 
     // ───────── pause music / videos while you talk ─────────

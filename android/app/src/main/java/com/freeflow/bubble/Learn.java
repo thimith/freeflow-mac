@@ -444,54 +444,60 @@ final class Learn {
                 + "Tenses to practise — spread the questions evenly across them, and write TENSE exactly as named here (the part before the brackets):" + list + "\n"
                 + "Write 8 questions, each with a DIFFERENT common, useful verb (mix regular and irregular). Vary the person"
                 + (vosotros ? "." : "; never use vosotros.") + "\n"
-                + "Each question is exactly three lines:\n"
-                + "Q: VERB || VERB_MEANING || TENSE || PERSON || SENTENCE || SENTENCE_TRANSLATION || CORRECT || WRONG1 || WRONG2 || WRONG3\n"
-                + "T: person=form; person=form; … (the FULL conjugation of VERB in TENSE: yo, tú, él/ella/usted, nosotros, "
-                + (vosotros ? "vosotros, " : "") + "ellos/ustedes — for the imperative: tú, usted, nosotros, ustedes)\n"
-                + "E: another short natural example using VERB in TENSE || its translation in " + main + "\n"
-                + "Rules: VERB is the infinitive. SENTENCE is an everyday " + d.baseName + " sentence with ___ where the conjugated verb goes; its subject "
-                + "must make the person obvious. CORRECT fills the blank exactly. WRONG1–3 are real forms of the same verb that are wrong here "
-                + "(other persons or other tenses), all different from CORRECT and from each other. Compound tenses include the helper verb "
-                + "(he hablado, voy a hablar, estoy hablando). VERB_MEANING and the translations are in " + main + ". "
-                + "No markdown, no numbering. Everything correctly spelled, with accents.";
+                + "Reply with ONE JSON object only, shaped like this:\n"
+                + "{\"questions\":[{\"verb\":\"ir\",\"meaning\":\"to go\",\"tense\":\"Pretérito\",\"person\":\"nosotros\","
+                + "\"sentence\":\"Ayer ___ al cine con Ana.\",\"translation\":\"Yesterday we went to the cinema with Ana.\","
+                + "\"correct\":\"fuimos\",\"wrong\":[\"vamos\",\"fueron\",\"íbamos\"],"
+                + "\"table\":[[\"yo\",\"fui\"],[\"tú\",\"fuiste\"],[\"él/ella/usted\",\"fue\"],[\"nosotros\",\"fuimos\"],[\"ellos/ustedes\",\"fueron\"]],"
+                + "\"example\":\"¿Fuiste a la fiesta?\",\"example_translation\":\"Did you go to the party?\"}]}\n"
+                + "Rules: \"verb\" is the infinitive. \"sentence\" is an everyday " + d.baseName + " sentence with ___ where the conjugated verb goes; "
+                + "its subject must make the person obvious. \"correct\" fills the blank exactly. \"wrong\" = 3 real forms of the same verb that are "
+                + "wrong here (other persons or tenses), all different. \"table\" = the FULL conjugation of the verb in that tense (yo, tú, él/ella/usted, nosotros, "
+                + (vosotros ? "vosotros, " : "") + "ellos/ustedes; imperative: tú, usted, nosotros, ustedes). Compound tenses include the helper verb "
+                + "(he hablado, voy a hablar, estoy hablando). \"example\" = another short natural sentence with the verb in that tense. "
+                + "\"meaning\" and the translations are in " + main + ". Everything correctly spelled, with accents.";
         String user = "Don't use these verbs, they came up recently: " + recent;
-        String raw = Groq.learnChat(prefs, sys, user);
+        String raw = Groq.learnJson(prefs, sys, user);
+        int s0 = raw.indexOf('{'), s1 = raw.lastIndexOf('}');
+        if (s0 < 0 || s1 <= s0) throw new Exception("The answer wasn't readable");
+        JSONObject root = new JSONObject(raw.substring(s0, s1 + 1));
+        JSONArray qs = root.optJSONArray("questions");
+        if (qs == null) throw new Exception("The answer had no questions");
         List<VerbQ> out = new ArrayList<>();
-        VerbQ q = null;
         java.util.Random r = new java.util.Random();
-        for (String line : raw.split("\n")) {
-            String t = line.trim().replace("*", "");
-            String up = t.toUpperCase(Locale.ROOT);
-            if (up.startsWith("Q:")) {
-                q = null;
-                String[] f = t.substring(2).split("\\|\\|");
-                if (f.length < 9) continue;
-                VerbQ n = new VerbQ();
-                n.verb = f[0].trim(); n.meaning = f[1].trim(); n.tense = f[2].trim(); n.person = f[3].trim();
-                n.sentence = f[4].trim(); n.sentenceTr = f[5].trim(); n.correct = f[6].trim();
-                if (n.correct.isEmpty() || !n.sentence.contains("_")) continue;
-                n.options.add(n.correct);
-                for (int i = 7; i < f.length && n.options.size() < 4; i++) {
-                    String w = f[i].trim();
-                    boolean dup = w.isEmpty();
-                    for (String o : n.options) if (o.equalsIgnoreCase(w)) dup = true;
-                    if (!dup) n.options.add(w);
-                }
-                if (n.options.size() < 3) continue;
-                java.util.Collections.shuffle(n.options, r);
-                n.sentence = n.sentence.replaceAll("_{2,}", "___");
-                out.add(n);
-                q = n;
-            } else if (q != null && up.startsWith("T:")) {
-                for (String cell : t.substring(2).split(";")) {
-                    int eq = cell.indexOf('=');
-                    if (eq > 0) q.table.add(new String[]{cell.substring(0, eq).trim(), cell.substring(eq + 1).trim()});
-                }
-            } else if (q != null && up.startsWith("E:")) {
-                String[] f = t.substring(2).split("\\|\\|");
-                q.example = f[0].trim();
-                q.exampleTr = f.length > 1 ? f[1].trim() : "";
+        for (int i = 0; i < qs.length(); i++) {
+            JSONObject j = qs.optJSONObject(i);
+            if (j == null) continue;
+            VerbQ n = new VerbQ();
+            n.verb = j.optString("verb").trim(); n.meaning = j.optString("meaning").trim(); n.tense = j.optString("tense").trim();
+            n.person = j.optString("person").trim(); n.sentence = j.optString("sentence").trim(); n.sentenceTr = j.optString("translation").trim();
+            n.correct = j.optString("correct").trim();
+            n.example = j.optString("example").trim(); n.exampleTr = j.optString("example_translation").trim();
+            if (n.correct.isEmpty() || n.sentence.isEmpty()) continue;
+            if (!n.sentence.contains("_")) {   // no blank? make one where the answer is
+                int k = n.sentence.toLowerCase(Locale.ROOT).indexOf(n.correct.toLowerCase(Locale.ROOT));
+                if (k < 0) continue;
+                n.sentence = n.sentence.substring(0, k) + "___" + n.sentence.substring(k + n.correct.length());
             }
+            n.sentence = n.sentence.replaceAll("_{2,}", "___");
+            n.options.add(n.correct);
+            JSONArray w = j.optJSONArray("wrong");
+            if (w != null) for (int x = 0; x < w.length() && n.options.size() < 4; x++) {
+                String o = w.optString(x).trim();
+                boolean dup = o.isEmpty();
+                for (String have : n.options) if (have.equalsIgnoreCase(o)) dup = true;
+                if (!dup) n.options.add(o);
+            }
+            if (n.options.size() < 3) continue;
+            java.util.Collections.shuffle(n.options, r);
+            JSONArray tb = j.optJSONArray("table");
+            if (tb != null) for (int x = 0; x < tb.length(); x++) {
+                JSONArray row = tb.optJSONArray(x);
+                JSONObject ro = tb.optJSONObject(x);
+                if (row != null && row.length() >= 2) n.table.add(new String[]{row.optString(0), row.optString(1)});
+                else if (ro != null) n.table.add(new String[]{ro.optString("person"), ro.optString("form")});
+            }
+            out.add(n);
         }
         if (out.isEmpty()) throw new Exception("No questions came back");
         JSONArray a = new JSONArray();

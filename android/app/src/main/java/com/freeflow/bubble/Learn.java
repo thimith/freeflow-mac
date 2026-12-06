@@ -428,6 +428,11 @@ final class Learn {
         return null;
     }
 
+    static synchronized boolean irregularOnly(Context c) { return sp(c).getBoolean("irregular", false); }
+    static synchronized void irregularOnly(Context c, boolean on) {
+        sp(c).edit().putBoolean("irregular", on).remove("vq").putInt("vqPos", 0).apply();
+    }
+
     static synchronized void nextVerbQ(Context c) { sp(c).edit().putInt("vqPos", sp(c).getInt("vqPos", 0) + 1).apply(); }
 
     static void generateVerbQs(Context c, Prefs prefs) throws Exception {
@@ -442,7 +447,10 @@ final class Learn {
         String sys = "You write a multiple-choice verb conjugation quiz for a " + prefs.learnLevel() + " learner of " + d.baseName
                 + (d.region.isEmpty() ? "" : " as spoken in " + d.region) + ". Their main language is " + main + ".\n"
                 + "Tenses to practise — spread the questions evenly across them, and write TENSE exactly as named here (the part before the brackets):" + list + "\n"
-                + "Write 8 questions, each with a DIFFERENT common, useful verb (mix regular and irregular). Vary the person"
+                + (irregularOnly(c)
+                    ? "Write 8 questions, each with a DIFFERENT common IRREGULAR verb (fully irregular like ser, ir, tener, hacer, decir, poner, venir, saber, "
+                      + "or stem-changing like poder, querer, dormir, pedir, pensar, jugar — and verbs with spelling changes). Only verbs that are irregular in the tense asked. Vary the person"
+                    : "Write 8 questions, each with a DIFFERENT common, useful verb (mix regular and irregular). Vary the person")
                 + (vosotros ? "." : "; never use vosotros.") + "\n"
                 + "Reply with ONE JSON object only, shaped like this:\n"
                 + "{\"questions\":[{\"verb\":\"ir\",\"meaning\":\"to go\",\"tense\":\"Pretérito\",\"person\":\"nosotros\","

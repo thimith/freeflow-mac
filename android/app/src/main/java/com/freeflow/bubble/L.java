@@ -15,6 +15,9 @@ public final class L {
         add("Discover new words", "Découvrir des mots", "Descubrir palabras nuevas");
         add("Done!", "Terminé !", "¡Listo!");
         add("A word only comes back if you retake the quiz.", "Un mot ne revient que si vous refaites le quiz.", "Una palabra solo vuelve si repites el quiz.");
+        add("Tenses", "Temps", "Tiempos");
+        add("All verbs", "Tous les verbes", "Todos los verbos");
+        add("Irregular only", "Irréguliers seulement", "Solo irregulares");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

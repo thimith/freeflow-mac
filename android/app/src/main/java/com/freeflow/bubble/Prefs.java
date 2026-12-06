@@ -89,6 +89,11 @@ public final class Prefs {
     /** Language variety you're learning (instant translator answers like a local there). */
     public String learnDialect() { return p.getString("learnDialect", "es-CO"); }
     public void learnDialect(String v) { p.edit().putString("learnDialect", v).apply(); }
+    /** Lessons: your level (A1–C1) and how much of the quiz is your own words (the rest is new words). */
+    public String learnLevel() { return p.getString("learnLevel", "A2"); }
+    public void learnLevel(String v) { p.edit().putString("learnLevel", v).apply(); }
+    public int mixMine() { return p.getInt("mixMine", 70); }
+    public void mixMine(int v) { p.edit().putInt("mixMine", v).apply(); }
     /** Ask bubble mode: "translate" (only translates), "lean" (translation first, quick answers too), "general" (assistant). */
     public String askMode() { return p.getString("askMode", "lean"); }
     public void askMode(String v) { p.edit().putString("askMode", v).apply(); }

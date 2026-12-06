@@ -779,7 +779,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                         rememberUndo(t);
                         ok = replaceWithRetry(t, out);
                         if (ok) showUndo();
-                    } else ok = t.insert(this, out);
+                    } else { rememberUndo(t); ok = t.insert(this, out); }
                     if (ok && fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
                     else removeFxSoon();
                     if (b != null) { if (ok) b.finishProgress(); else b.clearProgress(); }
@@ -888,6 +888,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 h.post(() -> { if (my == job) a.setQuestion(q); });
                 Groq.Quick r = Groq.askQuick(prefs, q);
                 if (my != job) return;
+                if (!r.error.isEmpty()) {   // a real mistake in your Spanish → it becomes a grammar note
+                    String said = r.error, fix = "", why = "";
+                    int arrow = said.indexOf("=>"), dc = said.indexOf("::");
+                    if (dc > 0) { why = said.substring(dc + 2).trim(); said = said.substring(0, dc); }
+                    if (arrow > 0) { fix = said.substring(arrow + 2).trim(); said = said.substring(0, arrow).trim(); }
+                    if (!fix.isEmpty() && !fix.equalsIgnoreCase(said)) Learn.addMistake(this, said, fix, why);
+                }
                 Diag.log("ask: answered in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms" + (r.translation ? " (translation)" : ""));
                 h.post(() -> {
                     if (my != job) return;
@@ -1104,6 +1111,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         boolean onRightHalf = left + bw / 2 > sw / 2;
         if (cancelChip != null && stripLp != null && stripAnchor != null) place(cancelChip, stripLp, left, bw, onRightHalf, anchorCenterInBubble(stripAnchor));
         if (copyChip != null && copyLp != null) place(copyChip, copyLp, left, bw, onRightHalf, anchorCenterInBubble(mic));
+        if (undoMini != null && undoMiniLp != null) place(undoMini, undoMiniLp, left, bw, onRightHalf, anchorCenterInBubble(mic) - copyLp.height - dp(6));
     }
 
     /** Put a side window on the inner side of the bubble, centred on one of its buttons. */
@@ -1131,8 +1139,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     // ───────── copy chip: the last thing you said, for 5 seconds ─────────
 
-    private View copyChip;
-    private WindowManager.LayoutParams copyLp;
+    private View copyChip, undoMini;
+    private WindowManager.LayoutParams copyLp, undoMiniLp;
     private final Runnable copyFade = () -> hideCopyChip(true);
 
     private void showCopyChip(String said) {
@@ -1170,6 +1178,32 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         p.y = lp.y + anchorCenterInBubble(mic) - sz / 2;
         chip.setAlpha(0f);
         try { wm.addView(chip, p); copyChip = chip; } catch (Exception ignored) { return; }
+        // undo, right above it
+        View un = new View(this) {
+            final android.graphics.drawable.Drawable ic = Icons.get(FlowService.this, R.drawable.ic_undo, 18, 0xFFFFFFFF);
+            final android.graphics.Paint bgp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas cv) {
+                bgp.setColor(0xFF1E1E28);
+                cv.drawCircle(getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f, bgp);
+                int s2 = dp(18), l = (getWidth() - s2) / 2, t2 = (getHeight() - s2) / 2;
+                ic.setBounds(l, t2, l + s2, t2 + s2);
+                ic.draw(cv);
+            }
+        };
+        un.setOnClickListener(v -> {
+            haptic(v);
+            if (undoText != null && undoTarget != null && stillFocused(undoTarget)) undoTarget.setText(undoText, undoText.length());
+            hideCopyChip(true);
+        });
+        WindowManager.LayoutParams up = new WindowManager.LayoutParams(sz, sz,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        up.gravity = p.gravity;
+        up.x = p.x;
+        up.y = p.y - sz - dp(6);
+        un.setAlpha(0f);
+        try { wm.addView(un, up); undoMini = un; undoMiniLp = up; un.animate().alpha(1f).setDuration(160).start(); } catch (Exception ignored) { }
         chip.animate().alpha(1f).setDuration(160).start();
         copyLp = p;
         h.postDelayed(copyFade, 4000);
@@ -1177,6 +1211,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     private void hideCopyChip(boolean fade) {
         h.removeCallbacks(copyFade);
+        if (undoMini != null) {
+            final View u = undoMini;
+            undoMini = null;
+            if (!fade) { try { wm.removeView(u); } catch (Exception ignored) { } }
+            else u.animate().alpha(0f).setDuration(450).withEndAction(() -> { try { wm.removeView(u); } catch (Exception ignored) { } }).start();
+        }
         if (copyChip == null) return;
         final View v = copyChip;
         copyChip = null;

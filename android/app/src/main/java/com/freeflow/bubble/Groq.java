@@ -251,6 +251,7 @@ public final class Groq {
     /** Fast answer: kind (translation / answer), language code, the local-flavour text, and the neutral version. */
     public static final class Quick {
         public final boolean translation; public final String lang, text, standard, source;
+        public String error = "";
         Quick(boolean t, String l, String x, String std, String src) {
             translation = t; lang = l; text = x; standard = std == null ? "" : std; source = src == null ? "" : src;
         }
@@ -274,7 +275,7 @@ public final class Groq {
                 : mode.equals("translate") ? "You are a strict pocket translator inside a phone app"
                 : "You are a pocket translator and quick assistant inside a phone app") + ". The user speaks: " + langList(prefs)
                 + ". They are learning " + d.baseName + (regional ? " as spoken in " + d.region : "") + ".\n"
-                + "Reply on ONE line in exactly this format: KIND|LANG|TEXT|STANDARD|SOURCE\n"
+                + "Reply on ONE line in exactly this format: KIND|LANG|TEXT|STANDARD|SOURCE|ERROR\n"
                 + "- If the user asks how to say / what something means / to translate something, or just says a word or phrase, KIND is T. "
                 + "If they didn't name a target language, translate into " + d.baseName + " when they spoke another language, otherwise into their other language.\n"
                 + (regional
@@ -291,6 +292,9 @@ public final class Groq {
                 + "no \"how do you say\", no target-language name, no quotes, lowercase unless it's a name. "
                 + "Fix any spelling, accents or grammar so SOURCE is correct, natural " + "language (e.g. \"no te as caido\" → \"no te has caído\") — "
                 + "the user learns from it, so it must never contain mistakes. For KIND A, SOURCE is empty.\n"
+                + "ERROR: only if the user themselves SPOKE " + d.baseName + " and made a real grammar, gender, conjugation or word-choice mistake "
+                + "(ignore spelling and accents — those come from speech recognition): write <what they said> => <correct version> :: <why, one short line in "
+                + Langs.spokenName(prefs.primaryLanguage()) + ">. Otherwise ERROR is empty.\n"
                 + "Nouns ALWAYS carry their article in languages with grammatical gender (el/la/los/las, le/la/les, o/a, der/die/das…), "
                 + "in TEXT, STANDARD and SOURCE — e.g. \"la zanahoria\", never just \"zanahoria\".\n"
                 + "LANG is the 2-letter code of TEXT's language. Examples: T|es|las zanahorias||carrots   T|es|parcero|amigo|buddy   T|en|buddy||parcero";
@@ -304,16 +308,21 @@ public final class Groq {
         raw = raw.trim();
         int nl = raw.indexOf('\n');
         if (nl > 0 && raw.substring(0, nl).contains("|")) raw = raw.substring(0, nl);
-        String[] parts = raw.split("\\|", 5);
+        String[] parts = raw.split("\\|", 6);
         if (parts.length >= 3 && (parts[0].trim().equalsIgnoreCase("T") || parts[0].trim().equalsIgnoreCase("A"))) {
             String text = parts[2].trim(), std = parts.length > 3 ? parts[3].trim() : "", src = parts.length > 4 ? parts[4].trim() : "";
             if (std.equalsIgnoreCase(text)) std = "";
             src = src.replaceAll("^[\"“'‘]+|[\"”'’?.!]+$", "").trim();
-            return new Quick(parts[0].trim().equalsIgnoreCase("T"), parts[1].trim().toLowerCase(java.util.Locale.ROOT), text, std, src);
+            Quick q = new Quick(parts[0].trim().equalsIgnoreCase("T"), parts[1].trim().toLowerCase(java.util.Locale.ROOT), text, std, src);
+            if (parts.length > 5) q.error = parts[5].trim();
+            return q;
         }
         if (raw.isEmpty()) throw new GroqException("The AI returned nothing");
         return new Quick(false, "", raw, "", "");
     }
+
+    /** For lessons (packs, grammar): uses the main model. */
+    public static String learnChat(Prefs prefs, String system, String user) throws Exception { return chat(prefs, system, user); }
 
     /** The slower extras under a translation: other meanings and examples the way locals say them. */
     public static String askContext(Prefs prefs, String question, Quick q) throws Exception {

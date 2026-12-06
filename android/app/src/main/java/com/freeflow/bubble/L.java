@@ -12,6 +12,31 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Discover", "Découvrir", "Descubrir");
+        add("Grammar", "Grammaire", "Gramática");
+        add("New", "Nouveau", "Nuevo");
+        add("Yours", "À vous", "Tuya");
+        add("That's today's 10 words.", "Voilà les 10 mots du jour.", "Esas son las 10 palabras de hoy.");
+        add("Come back tomorrow for a new pack, or get 10 more now.", "Revenez demain pour un nouveau lot, ou prenez-en 10 de plus maintenant.", "Vuelve mañana por un nuevo paquete, o toma 10 más ahora.");
+        add("10 more words", "10 mots de plus", "10 palabras más");
+        add("I know this", "Je connais", "Ya la sé");
+        add("Skip", "Passer", "Saltar");
+        add("Keep", "Garder", "Guardar");
+        add("Preparing your words…", "Préparation de vos mots…", "Preparando tus palabras…");
+        add("Couldn't get new words right now. Check your connection and try again.", "Impossible d'obtenir de nouveaux mots. Vérifiez la connexion et réessayez.", "No se pudieron obtener palabras nuevas. Revisa la conexión e inténtalo de nuevo.");
+        add("Try again", "Réessayer", "Reintentar");
+        add("Preparing today's lesson…", "Préparation de la leçon du jour…", "Preparando la lección de hoy…");
+        add("Couldn't get the lesson right now. Check your connection and try again.", "Impossible d'obtenir la leçon. Vérifiez la connexion et réessayez.", "No se pudo obtener la lección. Revisa la conexión e inténtalo de nuevo.");
+        add("Today's lesson", "Leçon du jour", "Lección de hoy");
+        add("Practice", "Pratique", "Práctica");
+        add("Your mistakes", "Vos erreurs", "Tus errores");
+        add("When you speak Spanish to the smart bubble and get the grammar wrong, the fix shows up here.", "Quand vous parlez espagnol à la bulle et faites une faute de grammaire, la correction apparaît ici.", "Cuando le hablas en español a la burbuja y te equivocas en la gramática, la corrección aparece aquí.");
+        add("Choose a topic", "Choisir un sujet", "Elegir un tema");
+        add("New lesson", "Nouvelle leçon", "Nueva lección");
+        add("My level", "Mon niveau", "Mi nivel");
+        add("Quiz mix", "Mélange du quiz", "Mezcla del quiz");
+        add("Only mine", "Que les miens", "Solo las mías");
+        add("mine", "les miens", "mías");
         add("Tip: long-press the bubble for your last dictations and settings. Drag it to move it.",
                 "Astuce : appui long sur la bulle pour vos dernières dictées et les réglages. Glissez-la pour la déplacer.",
                 "Consejo: mantén pulsada la burbuja para ver tus últimos dictados y los ajustes. Arrástrala para moverla.");

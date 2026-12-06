@@ -251,6 +251,41 @@ public class MainActivity extends Activity {
         mainPill.setOnClickListener(v -> pickMainLanguage(mainPill));
         ml.addView(mainPill);
         ak.addView(ml);
+        // level + how much of the quiz is your own words
+        LinearLayout lv = hrow();
+        lv.setGravity(Gravity.CENTER_VERTICAL);
+        lv.setPadding(0, dp(6), 0, 0);
+        lv.addView(text(L.t("My level"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
+        java.util.List<TextView> lvPills = new java.util.ArrayList<>();
+        for (String lvl : Learn.LEVELS) {
+            TextView lp2 = pill(lvl, lvl.equals(prefs.learnLevel()), null);
+            lp2.setPadding(dp(10), dp(6), dp(10), dp(6));
+            lp2.setTag(lvl);
+            lp2.setOnClickListener(v -> { prefs.learnLevel(lvl); for (TextView o : lvPills) stylePill(o, lvl.equals(o.getTag())); });
+            lvPills.add(lp2);
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+            ll.setMarginEnd(dp(4));
+            lv.addView(lp2, ll);
+        }
+        ak.addView(scroll(lv));
+        LinearLayout mx = hrow();
+        mx.setGravity(Gravity.CENTER_VERTICAL);
+        mx.setPadding(0, dp(6), 0, 0);
+        mx.addView(text(L.t("Quiz mix"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
+        java.util.List<TextView> mxPills = new java.util.ArrayList<>();
+        int[] MIX = {100, 70, 50};
+        for (int mv : MIX) {
+            String lab = mv == 100 ? L.t("Only mine") : mv + "% " + L.t("mine");
+            TextView mp2 = pill(lab, mv == prefs.mixMine(), null);
+            mp2.setPadding(dp(10), dp(6), dp(10), dp(6));
+            mp2.setTag(mv);
+            mp2.setOnClickListener(v -> { prefs.mixMine(mv); for (TextView o : mxPills) stylePill(o, Integer.valueOf(mv).equals(o.getTag())); });
+            mxPills.add(mp2);
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+            ll.setMarginEnd(dp(4));
+            mx.addView(mp2, ll);
+        }
+        ak.addView(scroll(mx));
         LinearLayout dl = hrow();
         dl.setGravity(Gravity.CENTER_VERTICAL);
         dl.setPadding(0, dp(6), 0, 0);

@@ -435,7 +435,25 @@ final class Learn {
 
     static synchronized void nextVerbQ(Context c) { sp(c).edit().putInt("vqPos", sp(c).getInt("vqPos", 0) + 1).apply(); }
 
-    static void generateVerbQs(Context c, Prefs prefs) throws Exception {
+    /** What the current questions were made for — if it changes while loading, that load is thrown away. */
+    static synchronized String verbKey(Context c) { return sp(c).getString("tenses", "") + "|" + irregularOnly(c); }
+
+    static synchronized int verbQsLeft(Context c) {
+        try { return new JSONArray(sp(c).getString("vq", "[]")).length() - sp(c).getInt("vqPos", 0); } catch (Exception e) { return 0; }
+    }
+
+    private static synchronized String verbsInQueue(Context c) {
+        StringBuilder b = new StringBuilder();
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("vq", "[]"));
+            for (int i = 0; i < a.length(); i++) b.append(a.getJSONObject(i).optString("v")).append(", ");
+        } catch (Exception ignored) { }
+        return b.toString();
+    }
+
+    /** Ask for {@code n} more questions and add them to the queue (1 first for speed, then more in the background). */
+    static void generateVerbQs(Context c, Prefs prefs, int n) throws Exception {
+        String startKey = verbKey(c);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         boolean es = d.base.equals("es");
         boolean vosotros = d.region.toLowerCase(Locale.ROOT).contains("spain") || d.region.toLowerCase(Locale.ROOT).contains("españa");
@@ -443,14 +461,14 @@ final class Learn {
         StringBuilder list = new StringBuilder();
         for (String id : tenses(c)) for (String[] t : TENSES) if (t[0].equals(id))
             list.append("\n- ").append(es ? t[1] : t[2]).append(" (").append(t[2]).append(", ").append(t[3]).append(")");
-        String recent = sp(c).getString("vqVerbs", "");
+        String recent = verbsInQueue(c) + sp(c).getString("vqVerbs", "");
         String sys = "You write a multiple-choice verb conjugation quiz for a " + prefs.learnLevel() + " learner of " + d.baseName
                 + (d.region.isEmpty() ? "" : " as spoken in " + d.region) + ". Their main language is " + main + ".\n"
                 + "Tenses to practise — spread the questions evenly across them, and write TENSE exactly as named here (the part before the brackets):" + list + "\n"
                 + (irregularOnly(c)
-                    ? "Write 8 questions, each with a DIFFERENT common IRREGULAR verb (fully irregular like ser, ir, tener, hacer, decir, poner, venir, saber, "
+                    ? "Write " + n + (n == 1 ? " question with a" : " questions, each with a DIFFERENT") + " common IRREGULAR verb (fully irregular like ser, ir, tener, hacer, decir, poner, venir, saber, "
                       + "or stem-changing like poder, querer, dormir, pedir, pensar, jugar — and verbs with spelling changes). Only verbs that are irregular in the tense asked. Vary the person"
-                    : "Write 8 questions, each with a DIFFERENT common, useful verb (mix regular and irregular). Vary the person")
+                    : "Write " + n + (n == 1 ? " question with a" : " questions, each with a DIFFERENT") + " common, useful verb (mix regular and irregular). Vary the person")
                 + (vosotros ? "." : "; never use vosotros.") + "\n"
                 + "Reply with ONE JSON object only, shaped like this:\n"
                 + "{\"questions\":[{\"verb\":\"ir\",\"meaning\":\"to go\",\"tense\":\"Pretérito\",\"person\":\"nosotros\","
@@ -508,12 +526,21 @@ final class Learn {
             out.add(n);
         }
         if (out.isEmpty()) throw new Exception("No questions came back");
-        JSONArray a = new JSONArray();
+        appendVerbQs(c, out, startKey);
+    }
+
+    private static synchronized void appendVerbQs(Context c, List<VerbQ> out, String startKey) throws Exception {
+        if (!startKey.equals(verbKey(c))) return;   // you changed tenses meanwhile
+        JSONArray a = new JSONArray(sp(c).getString("vq", "[]"));
+        int pos = sp(c).getInt("vqPos", 0);
+        JSONArray now = new JSONArray();
+        for (int i = pos; i < a.length(); i++) now.put(a.get(i));   // drop the ones you've done
+        int newPos = 0;
         StringBuilder verbs = new StringBuilder();
-        for (VerbQ v : out) { a.put(v.json()); verbs.append(v.verb).append(", "); }
-        String keep = (verbs + recent);
+        for (VerbQ v : out) { now.put(v.json()); verbs.append(v.verb).append(", "); }
+        String keep = verbs + sp(c).getString("vqVerbs", "");
         if (keep.length() > 500) keep = keep.substring(0, 500);
-        sp(c).edit().putString("vq", a.toString()).putInt("vqPos", 0).putString("vqVerbs", keep).apply();
+        sp(c).edit().putString("vq", now.toString()).putInt("vqPos", newPos).putString("vqVerbs", keep).apply();
     }
 
     // ═════════════ List order (stays put until you shuffle) ═════════════

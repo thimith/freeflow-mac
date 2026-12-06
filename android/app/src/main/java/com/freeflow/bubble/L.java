@@ -27,6 +27,12 @@ public final class L {
         add("My list", "Ma liste", "Mi lista");
         add("All your words", "Tous vos mots", "Todas tus palabras");
         add("Pick your tenses", "Choisissez vos temps", "Elige tus tiempos");
+        add("Learned", "Appris", "Aprendida");
+        add("Hold for a hint", "Maintenez pour un indice", "Mantén para una pista");
+        add("Known", "Connu", "Dominio");
+        add("Remove", "Retirer", "Quitar");
+        add("Removed", "Retiré", "Quitada");
+        add("You've learned all your words. Add new ones from Discover or the smart bubble.", "Vous avez appris tous vos mots. Ajoutez-en depuis Découvrir ou la bulle intelligente.", "Ya aprendiste todas tus palabras. Añade nuevas desde Descubrir o la burbuja inteligente.");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

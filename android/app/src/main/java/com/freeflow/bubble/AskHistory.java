@@ -61,6 +61,15 @@ final class AskHistory {
         } catch (Exception ignored) { }
     }
 
+    /** One entry as stored (for undo). */
+    static synchronized JSONObject raw(Context c, long at) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("items", "[]"));
+            for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).optLong("at") == at) return new JSONObject(a.getJSONObject(i).toString());
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     static synchronized void delete(Context c, long at) {
         try {
             JSONArray old = new JSONArray(sp(c).getString("items", "[]"));

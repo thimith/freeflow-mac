@@ -1095,19 +1095,23 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     /** While you drag the bubble, the waveform strip (and copy chip) move with it. */
     private void followBubble() {
-        int bw = bubble != null && bubble.getWidth() > 0 ? bubble.getWidth() : dp(52);
-        if (cancelChip != null && stripLp != null && stripAnchor != null) {
-            stripLp.gravity = lp.gravity;
-            stripLp.x = lp.x + bw + dp(6);
-            stripLp.y = lp.y + anchorCenterInBubble(stripAnchor) - stripLp.height / 2;
-            try { wm.updateViewLayout(cancelChip, stripLp); } catch (Exception ignored) { }
-        }
-        if (copyChip != null && copyLp != null) {
-            copyLp.gravity = lp.gravity;
-            copyLp.x = lp.x + bw + dp(6);
-            copyLp.y = lp.y + anchorCenterInBubble(mic) - copyLp.height / 2;
-            try { wm.updateViewLayout(copyChip, copyLp); } catch (Exception ignored) { }
-        }
+        if (bubble == null) return;
+        int bw = bubble.getWidth() > 0 ? bubble.getWidth() : dp(52);
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        // where the bubble really is (from the left edge), whichever side it's anchored to
+        boolean anchoredRight = (lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT;
+        int left = anchoredRight ? sw - lp.x - bw : lp.x;
+        boolean onRightHalf = left + bw / 2 > sw / 2;
+        if (cancelChip != null && stripLp != null && stripAnchor != null) place(cancelChip, stripLp, left, bw, onRightHalf, anchorCenterInBubble(stripAnchor));
+        if (copyChip != null && copyLp != null) place(copyChip, copyLp, left, bw, onRightHalf, anchorCenterInBubble(mic));
+    }
+
+    /** Put a side window on the inner side of the bubble, centred on one of its buttons. */
+    private void place(View v, WindowManager.LayoutParams p, int bubbleLeft, int bw, boolean bubbleOnRight, int centerY) {
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        p.x = bubbleOnRight ? bubbleLeft - p.width - dp(6) : bubbleLeft + bw + dp(6);
+        p.y = lp.y + centerY - p.height / 2;
+        try { wm.updateViewLayout(v, p); } catch (Exception ignored) { }
     }
 
     private void hideCancel() {
@@ -1229,7 +1233,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             }
             // "Other" is just one more tile in the grid
             if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
-            row.addView(tile("🌐  " + L.t("Other"), () -> showMenu(true)), half());
+            TextView other = tile(L.t("Other"), () -> showMenu(true));
+            Icons.lead(other, R.drawable.ic_globe, 16);
+            row.addView(other, half());
         }
 
         FrameLayout root = new FrameLayout(this);
@@ -1306,7 +1312,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         card.setElevation(dp(10));
 
         TextView title = new TextView(this);
-        title.setText(L.t("Support VoxFlow") + " 💜");
+        title.setText(L.t("Support VoxFlow"));
+        Icons.trail(title, R.drawable.ic_heart, 16);
         title.setTextColor(Color.WHITE);
         title.setTextSize(16);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1318,7 +1325,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         msg.setPadding(0, dp(6), 0, dp(8));
         card.addView(msg, new LinearLayout.LayoutParams(dp(236), -2));
 
-        card.addView(tile("☕  " + L.t("Buy me a coffee"), () -> { closePopup(); Support.donate(this, prefs); }), fullSupport());
+        TextView cof = tile(L.t("Buy me a coffee"), () -> { closePopup(); Support.donate(this, prefs); });
+        Icons.lead(cof, R.drawable.ic_coffee, 18);
+        card.addView(cof, fullSupport());
         card.addView(tile(L.t("Maybe later"), () -> { Support.later(prefs); closePopup(); }), fullSupport());
 
         FrameLayout root = new FrameLayout(this);
@@ -1422,7 +1431,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         card.setElevation(dp(10));
         TextView t = new TextView(this);
         // point at the bubble: it sits on the right edge unless you dragged it left
-        t.setText((prefs.bubbleLeft() ? "👈  " : "👉  ") + L.t("Tip: long-press the bubble to open its settings. Drag it to move it."));
+        t.setText(L.t("Tip: long-press the bubble for your last dictations and settings. Drag it to move it."));
         t.setTextColor(Color.WHITE);
         t.setTextSize(14);
         card.addView(t, new LinearLayout.LayoutParams(dp(220), -2));
@@ -1499,7 +1508,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private void showUndo() {
         hideUndo();
         TextView chip = new TextView(this);
-        chip.setText("↶  Undo");
+        chip.setText(L.t("Undo"));
+        Icons.lead(chip, R.drawable.ic_undo, 16);
         chip.setTextColor(Color.WHITE);
         chip.setTextSize(14);
         chip.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -1599,9 +1609,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             t.setMaxLines(2);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView cp = new TextView(this);
-            cp.setText("📋");
-            cp.setTextSize(17);
+            android.widget.ImageView cp = Icons.view(this, R.drawable.ic_copy, 20, 0xFF4ADE80);
             cp.setPadding(dp(10), dp(2), dp(4), dp(2));
             cp.setOnClickListener(v -> {
                 copyToClipboard(said);
@@ -1616,18 +1624,14 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView cog = new TextView(this);
-        cog.setText("⚙");
-        cog.setTextSize(18);
         cog.setTextColor(0xCCFFFFFF);
-        cog.setGravity(Gravity.CENTER);
+        Icons.only(cog, R.drawable.ic_settings, 20);
         cog.setOnClickListener(v -> { closeMainMenu(); openApp(); });
         bar.addView(cog, new LinearLayout.LayoutParams(dp(38), dp(34)));
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         TextView shut = new TextView(this);
-        shut.setText("✕");
-        shut.setTextSize(17);
         shut.setTextColor(0xCCFFFFFF);
-        shut.setGravity(Gravity.CENTER);
+        Icons.only(shut, R.drawable.ic_close, 20);
         shut.setOnClickListener(v -> closeMainMenu());
         bar.addView(shut, new LinearLayout.LayoutParams(dp(38), dp(34)));
         box.addView(bar, new LinearLayout.LayoutParams(dp(230), -2));

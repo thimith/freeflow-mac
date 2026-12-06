@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
     private TextView modeInfo;
     private final java.util.List<TextView> modePills = new java.util.ArrayList<>();
     private final java.util.List<View> dictCards = new java.util.ArrayList<>();
-    private final java.util.List<TextView> faces = new java.util.ArrayList<>();
+    private final java.util.List<android.widget.ImageView> faces = new java.util.ArrayList<>();
     private final java.util.Map<String, View> featIcons = new java.util.HashMap<>();
 
     private String modeText() {
@@ -216,18 +216,19 @@ public class MainActivity extends Activity {
         LinearLayout modes = new LinearLayout(this);
         modes.setOrientation(LinearLayout.VERTICAL);
         modes.setPadding(0, dp(6), 0, 0);
-        String[][] M = {{"translate", "🌐 Translate only"}, {"lean", "😊 Mostly translate"}, {"general", "✨ Ask anything"}};
+        String[][] M = {{"translate", "Translate only"}, {"lean", "Mostly translate"}, {"general", "Ask anything"}};
         modePills.clear();
         for (String[] m : M) {
             TextView mp = pill(m[1], m[0].equals(prefs.askMode()), null);
             mp.setTextSize(14);
             mp.setTag(m[0]);
+            Icons.lead(mp, Icons.face(m[0]), 18);
             mp.setOnClickListener(v -> {
                 prefs.askMode(m[0]);
                 FlowService.reload();
                 for (TextView o : modePills) stylePill(o, m[0].equals(o.getTag()));
                 if (modeInfo != null) modeInfo.setText(L.t(modeText()));
-                for (TextView f : faces) f.setText(AskBubble.faceFor(m[0]));
+                for (android.widget.ImageView f : faces) f.setImageResource(Icons.face(m[0]));
             });
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, -2);
             ml.bottomMargin = dp(8);
@@ -260,7 +261,9 @@ public class MainActivity extends Activity {
         ak.addView(dl);
         LinearLayout akr = hrow();
         akr.setPadding(0, dp(8), 0, 0);
-        akr.addView(pill("📚 My translations", false, v -> showAskHistory()));
+        TextView mt = pill("My translations", false, v -> showAskHistory());
+        Icons.lead(mt, R.drawable.ic_review, 18);
+        akr.addView(mt);
         ak.addView(akr);
 
         // ── bubble
@@ -307,7 +310,9 @@ public class MainActivity extends Activity {
         sup.addView(note(Support.message(this)));
         LinearLayout amts = hrow();
         amts.setPadding(0, dp(10), 0, 0);
-        amts.addView(pill("☕  " + L.t("Buy me a coffee"), true, v -> Support.donate(this, prefs)));
+        TextView coffee = pill(L.t("Buy me a coffee"), true, v -> Support.donate(this, prefs));
+        Icons.lead(coffee, R.drawable.ic_coffee, 18);
+        amts.addView(coffee);
         sup.addView(amts);
 
         // ── advanced (collapsed)
@@ -731,24 +736,31 @@ public class MainActivity extends Activity {
         LinearLayout tools = hrow();
         tools.setPadding(0, 0, 0, dp(6));
         if (!items.isEmpty()) {
-            tools.addView(pill("⬇  " + L.t("Export"), true, v -> exportTranslations(items)));
+            TextView ex = pill(L.t("Export"), true, v -> exportTranslations(items));
+            Icons.lead(ex, R.drawable.ic_download, 18);
+            tools.addView(ex);
             View g = new View(this);
             tools.addView(g, new LinearLayout.LayoutParams(dp(8), 1));
         }
         if (!items.isEmpty()) {
-            tools.addView(pill("🧹  " + L.t("Check my words"), false, v -> {
+            TextView chk = pill(L.t("Check my words"), false, null);
+            Icons.lead(chk, R.drawable.ic_clean, 18);
+            tools.addView(chk);
+            chk.setOnClickListener(v -> {
                 toast(L.t("Checking your words…"));
                 Cleanup.run(this, n -> h.post(() -> android.widget.Toast.makeText(this,
                         n < 0 ? L.t("Couldn't check right now") : n == 0 ? L.t("No mistakes found") : n + " " + L.t("words fixed"),
                         android.widget.Toast.LENGTH_LONG).show()));
-            }));
+            });
             View g2 = new View(this);
             tools.addView(g2, new LinearLayout.LayoutParams(dp(8), 1));
         }
-        tools.addView(pill("⤒  " + L.t("Restore from backup"), false, v -> {
+        TextView rs = pill(L.t("Restore from backup"), false, v -> {
             if (dlg[0] != null) dlg[0].dismiss();
             pickBackup();
-        }));
+        });
+        Icons.lead(rs, R.drawable.ic_upload, 18);
+        tools.addView(rs);
         list.addView(scroll(tools));
         list.addView(note(L.t("Your words are also saved to Downloads/VoxFlow, so they survive uninstalling.")));
         java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
@@ -759,7 +771,9 @@ public class MainActivity extends Activity {
             LinearLayout txt = new LinearLayout(this);
             txt.setOrientation(LinearLayout.VERTICAL);
             txt.addView(text(it.question, 13, false, MUTED));
-            txt.addView(text((it.translation ? "" : "💬 ") + it.answer, 18, true, TEXT));
+            TextView ans = text(it.answer, 18, true, TEXT);
+            if (!it.translation) Icons.lead(ans, R.drawable.ic_chat, 16);
+            txt.addView(ans);
             if (!it.context.isEmpty()) {
                 TextView cx = text(Extras.parse(it.context).plain(), 13, false, TEXT);
                 cx.setVisibility(View.GONE);
@@ -768,7 +782,8 @@ public class MainActivity extends Activity {
             }
             txt.setOnLongClickListener(v -> { copyText(it.answer); return true; });
             row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView del = text("✕", 18, false, MUTED);
+            TextView del = text("", 18, false, MUTED);
+            Icons.only(del, R.drawable.ic_close, 20);
             del.setPadding(dp(8), dp(6), dp(4), dp(6));
             del.setOnClickListener(v -> { AskHistory.delete(this, it.at); list.removeView(row); });
             row.addView(del);
@@ -818,7 +833,8 @@ public class MainActivity extends Activity {
         name.setPadding(dp(10), 0, 0, 0);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         if (withSupport) {
-            TextView sup = text("☕  " + L.t("Support"), 13, true, TEXT);
+            TextView sup = text(L.t("Support"), 13, true, TEXT);
+            Icons.lead(sup, R.drawable.ic_coffee, 16);
             sup.setPadding(dp(12), dp(6), dp(12), dp(6));
             GradientDrawable sb = new GradientDrawable();
             sb.setCornerRadius(dp(16));
@@ -830,7 +846,8 @@ public class MainActivity extends Activity {
             pills.setOrientation(LinearLayout.VERTICAL);
             pills.setGravity(Gravity.END);
             pills.addView(sup);
-            TextView share = text("🎁  " + L.t("Share with a friend"), 11, true, TEXT);
+            TextView share = text(L.t("Share with a friend"), 11, true, TEXT);
+            Icons.lead(share, R.drawable.ic_share, 14);
             share.setGravity(Gravity.CENTER);
             share.setPadding(dp(10), dp(3), dp(10), dp(3));
             GradientDrawable shb = new GradientDrawable();
@@ -1081,7 +1098,8 @@ public class MainActivity extends Activity {
                 prefs.translateTo(l); buildSlots(); FlowService.reload();
             }));
             row.addView(c);
-            TextView x = text("✕", 15, false, MUTED);
+            TextView x = text("", 15, false, MUTED);
+            Icons.only(x, R.drawable.ic_close, 18);
             x.setPadding(dp(12), dp(4), dp(12), dp(4));
             x.setOnClickListener(v -> {
                 java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.quickLangs()));
@@ -1334,13 +1352,13 @@ public class MainActivity extends Activity {
                 break;
             }
             case 1: {
-                title(body, "🎙", "Microphone", "So VoxFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
+                titleIcon(body, R.drawable.ic_mic, "Microphone", "So VoxFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
                 if (micAndNotifOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else nav.addView(pill("Allow", true, v -> askMicAndNotifications()));
                 break;
             }
             case 2: {
-                title(body, "🫧", "Turn on the bubble", "Turn on VoxFlow in your phone's Accessibility settings, then come back here.");
+                titleIcon(body, R.drawable.ic_accessibility, "Turn on the bubble", "Turn on VoxFlow in your phone's Accessibility settings, then come back here.");
                 if (accessibilityOn()) { body.addView(ok("Turned on")); nav.addView(pill("Next", true, v -> next())); }
                 else {
                     // everything else (what it means, where to find it, the greyed-out fix) is one tap away
@@ -1364,7 +1382,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 3: {
-                title(body, "🔋", "Keep it running", "Stops your phone from putting the bubble to sleep. VoxFlow uses almost no battery when you're not dictating.");
+                titleIcon(body, R.drawable.ic_battery, "Keep it running", "Stops your phone from putting the bubble to sleep. VoxFlow uses almost no battery when you're not dictating.");
                 if (batteryOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else {
                     nav.addView(pill("Allow", true, v -> askBattery()));
@@ -1373,7 +1391,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 4: {
-                title(body, "🔑", "Your free voice key", "VoxFlow uses Groq to turn your voice into text. It's free — you just need a key.");
+                titleIcon(body, R.drawable.ic_key, "Your free voice key", "VoxFlow uses Groq to turn your voice into text. It's free — you just need a key.");
                 body.addView(note("1. Tap “Get a free key” and sign in (Google works).\n2. Tap “Create API Key”, give it any name, and copy it.\n3. Come back and tap “Paste”."));
                 EditText kf = field("gsk_…", prefs.groqKey(), true);
                 kf.addTextChangedListener(new Watcher(t -> { prefs.groqKey(t.trim()); }));
@@ -1395,7 +1413,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 5: {
-                title(body, "🌍", "Your languages", "Which languages do you speak? VoxFlow follows you between them.");
+                titleIcon(body, R.drawable.ic_globe, "Your languages", "Which languages do you speak? VoxFlow follows you between them.");
                 myLangChips = hrow();
                 body.addView(scroll(myLangChips));
                 buildMyLangs();
@@ -1411,7 +1429,7 @@ public class MainActivity extends Activity {
             default: {
                 prefs.onboarded(true);
                 WhatsNew.markSeen(prefs);   // fresh install: no "what's new" on top of the welcome
-                title(body, "🎉", "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
+                titleIcon(body, R.drawable.ic_party, "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
                         : "Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.");
                 EditText tryIt = field("Tap here, then tap the mic and talk…", "", false);
                 tryIt.setMinLines(3);
@@ -1432,6 +1450,21 @@ public class MainActivity extends Activity {
         body.addView(e);
         TextView t = text(title, 26, true, TEXT);
         t.setPadding(0, dp(10), 0, dp(6));
+        body.addView(t);
+        body.addView(text(sub, 15, false, 0xFFCFCFE0));
+    }
+
+    /** Setup step header with a Material icon in a soft circle. */
+    private void titleIcon(LinearLayout body, int icon, String title, String sub) {
+        android.widget.ImageView e = Icons.view(this, icon, 34, TEXT);
+        e.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0x337C4DFF);
+        e.setBackground(g);
+        body.addView(e, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        TextView t = text(title, 26, true, TEXT);
+        t.setPadding(0, dp(12), 0, dp(6));
         body.addView(t);
         body.addView(text(sub, 15, false, 0xFFCFCFE0));
     }
@@ -1603,9 +1636,8 @@ public class MainActivity extends Activity {
     /** The smart bubble's face (globe in translate-only mode). */
     private View smileIcon() {
         Theme t = Theme.byId(prefs.theme());
-        TextView f = text(AskBubble.faceFor(prefs.askMode()), 20, false, TEXT);
-        f.setGravity(Gravity.CENTER);
-        f.setIncludeFontPadding(false);
+        android.widget.ImageView f = Icons.view(this, Icons.face(prefs.askMode()), 22, TEXT);
+        f.setPadding(dp(9), dp(9), dp(9), dp(9));
         faces.add(f);
         GradientDrawable g = new GradientDrawable();
         g.setColor(t.capsule);
@@ -1630,7 +1662,7 @@ public class MainActivity extends Activity {
 
         // smart bubble sits on top of the capsule, like on screen
         featIcons.clear();
-        View smile = new SparkleFace(this, t, AskBubble.faceFor(prefs.askMode()));
+        View smile = new SparkleFace(this, t, Icons.face(prefs.askMode()));
         faces.add(((SparkleFace) smile).face);
         smile.setAlpha(prefs.askBubble() ? 1f : 0.3f);
         featIcons.put("ask", smile);
@@ -1744,12 +1776,14 @@ public class MainActivity extends Activity {
     }
 
     private TextView infoButton(View target) {
-        TextView i = text("ⓘ", 17, false, MUTED);
+        TextView i = text("", 17, false, MUTED);
+        Icons.only(i, R.drawable.ic_info, 18);
         i.setPadding(dp(10), dp(4), dp(4), dp(4));
         i.setOnClickListener(v -> {
             boolean open = target.getVisibility() != View.VISIBLE;
             target.setVisibility(open ? View.VISIBLE : View.GONE);
             i.setTextColor(open ? PURPLE : MUTED);
+            Icons.only(i, R.drawable.ic_info, 18);
         });
         return i;
     }

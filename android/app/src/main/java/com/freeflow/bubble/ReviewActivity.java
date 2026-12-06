@@ -90,7 +90,8 @@ public class ReviewActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(8), dp(10), dp(16), dp(6));
-        TextView back = text("←", 24, false, Color.WHITE);
+        TextView back = text("", 24, false, Color.WHITE);
+        Icons.only(back, R.drawable.ic_back, 24);
         back.setPadding(dp(10), dp(4), dp(14), dp(4));
         back.setOnClickListener(v -> finish());
         head.addView(back);
@@ -98,7 +99,8 @@ public class ReviewActivity extends Activity {
         head.addView(text(L.t("Review") + " " + L.t(d.baseName), 20, true, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
         countTv = text("", 13, false, 0x99FFFFFF);
         head.addView(countTv);
-        TextView close = text("✕", 22, false, Color.WHITE);
+        TextView close = text("", 22, false, Color.WHITE);
+        Icons.only(close, R.drawable.ic_close, 24);
         close.setPadding(dp(14), dp(4), dp(6), dp(4));
         close.setContentDescription(L.t("Close"));
         close.setOnClickListener(v -> finish());
@@ -208,7 +210,8 @@ public class ReviewActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(48)));
         // never again: deletes it from your saved translations too
-        TextView drop = text("🗑  " + L.t("Delete"), 14, false, 0xB3FFFFFF);
+        TextView drop = text(L.t("Delete"), 14, false, 0xB3FFFFFF);
+        Icons.lead(drop, R.drawable.ic_delete, 18);
         drop.setPadding(0, dp(6), dp(10), dp(6));
         drop.setOnClickListener(v -> {
             AskHistory.delete(c, wd.at);
@@ -229,7 +232,8 @@ public class ReviewActivity extends Activity {
         row.addView(less);
         View gap2 = new View(c);
         row.addView(gap2, new LinearLayout.LayoutParams(dp(10), 1));
-        TextView next = pillBtn(L.t("Next") + " →", true, v -> { current = pickNext(); showQuiz(); });
+        TextView next = pillBtn(L.t("Next"), true, v -> { current = pickNext(); showQuiz(); });
+        Icons.trail(next, R.drawable.ic_forward, 18);
         row.addView(next);
 
         mask.setOnClickListener(v -> {
@@ -259,7 +263,9 @@ public class ReviewActivity extends Activity {
         for (int i = 0; i < Math.min(10, pick.size()); i++) body.addView(row2(pick.get(i).source, pick.get(i).target, false));
         LinearLayout lrow = new LinearLayout(c);
         lrow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        lrow.addView(pillBtn("🔀  " + L.t("Shuffle"), true, v -> showList()));
+        TextView sh = pillBtn(L.t("Shuffle"), true, v -> showList());
+        Icons.lead(sh, R.drawable.ic_shuffle, 18);
+        lrow.addView(sh);
         bottom.addView(lrow, new LinearLayout.LayoutParams(-1, dp(48)));
     }
 

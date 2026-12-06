@@ -37,7 +37,7 @@ final class AskBubble {
     private RecordingStrip strip;
 
     private FrameLayout root;
-    private TextView face;
+    private android.widget.ImageView face;
     /** Where the bubble lives on its own (vs. docked above the dictation bubble / moved out from under the card). */
     private boolean docked;
     private int dockY, dockX, dockGravity;
@@ -65,12 +65,9 @@ final class AskBubble {
         root.setBackground(g);
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
-        face = new TextView(c);
-        face.setText(faceFor(prefs.askMode()));
-        face.setTextSize(24);
-        face.setGravity(Gravity.CENTER);
-        face.setIncludeFontPadding(false);
-        root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
+        face = Icons.view(c, Icons.face(prefs.askMode()), 24, Color.WHITE);
+        face.setPadding(dp(8), dp(8), dp(8), dp(8));
+        root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6), Gravity.CENTER));
         btn.onStateChange = this::syncFace;
         syncFace();
         root.setElevation(dp(8));
@@ -87,11 +84,6 @@ final class AskBubble {
 
     private int dp(float v) { return Math.round(v * dp); }
     private DisplayMetrics screen() { return c.getResources().getDisplayMetrics(); }
-
-    /** 🌐 translate only · 😊 mostly translate · ✨ ask anything. */
-    static String faceFor(String mode) {
-        return "translate".equals(mode) ? "🌐" : "general".equals(mode) ? "✨" : "😊";
-    }
 
     /** Smiley while idle; the live button (waveform / spinner) while it's working. */
     private void syncFace() {
@@ -322,8 +314,8 @@ final class AskBubble {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(10), 0, 0);
-        row.addView(action("🔊", v -> speak()));
-        row.addView(action("📋", v -> copy()));
+        row.addView(action(R.drawable.ic_volume, v -> speak()));
+        row.addView(action(R.drawable.ic_copy, v -> copy()));
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         // close without keeping this one in your saved translations
         TextView nosave = new TextView(c);
@@ -382,13 +374,11 @@ final class AskBubble {
         });
     }
 
-    private TextView action(String label, View.OnClickListener l) {
-        TextView t = new TextView(c);
-        t.setText(label);
-        t.setTextSize(18);
-        t.setPadding(dp(4), dp(2), dp(14), dp(2));
-        t.setOnClickListener(l);
-        return t;
+    private View action(int icon, View.OnClickListener l) {
+        android.widget.ImageView v = Icons.view(c, icon, 20, 0xDDFFFFFF);
+        v.setPadding(dp(4), dp(4), dp(14), dp(4));
+        v.setOnClickListener(l);
+        return v;
     }
 
     boolean cardShown() { return card != null; }
@@ -475,7 +465,7 @@ final class AskBubble {
         box.setBackground(bg);
         box.setElevation(dp(10));
         String cur = prefs.askMode();
-        String[][] M = {{"translate", "🌐  " + L.t("Translate only")}, {"lean", "😊  " + L.t("Mostly translate")}, {"general", "✨  " + L.t("Ask anything")}};
+        String[][] M = {{"translate", L.t("Translate only")}, {"lean", L.t("Mostly translate")}, {"general", L.t("Ask anything")}};
         for (String[] m : M) {
             TextView t = new TextView(c);
             t.setText(m[1]);
@@ -483,13 +473,14 @@ final class AskBubble {
             t.setTextSize(14);
             t.setGravity(Gravity.CENTER_VERTICAL);
             t.setPadding(dp(12), 0, dp(14), 0);
+            Icons.lead(t, Icons.face(m[0]), 18);
             GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(dp(11));
             g.setColor(m[0].equals(cur) ? 0xFF7C4DFF : Color.rgb(48, 48, 58));
             t.setBackground(g);
             t.setOnClickListener(v -> {
                 prefs.askMode(m[0]);
-                face.setText(faceFor(m[0]));
+                face.setImageResource(Icons.face(m[0]));
                 g.setColor(0xFF7C4DFF);
                 root.postDelayed(this::closeModeMenu, 110);
             });
@@ -500,11 +491,12 @@ final class AskBubble {
         // review the words you've collected
         Dialects.D d = Dialects.byId(prefs.learnDialect());
         TextView rv = new TextView(c);
-        rv.setText("📚  " + L.t("Review") + " " + L.t(d.baseName));
+        rv.setText(L.t("Review") + " " + L.t(d.baseName));
         rv.setTextColor(Color.WHITE);
         rv.setTextSize(14);
         rv.setGravity(Gravity.CENTER_VERTICAL);
         rv.setPadding(dp(12), 0, dp(14), 0);
+        Icons.lead(rv, R.drawable.ic_review, 18);
         GradientDrawable rg = new GradientDrawable();
         rg.setCornerRadius(dp(11));
         rg.setColor(Color.rgb(36, 70, 60));
@@ -521,10 +513,8 @@ final class AskBubble {
         box.addView(rv, rl);
         // settings
         TextView cog = new TextView(c);
-        cog.setText("⚙");
-        cog.setTextSize(18);
         cog.setTextColor(0xCCFFFFFF);
-        cog.setGravity(Gravity.CENTER);
+        Icons.only(cog, R.drawable.ic_settings, 20);
         cog.setContentDescription(L.t("Settings"));
         cog.setOnClickListener(v -> {
             closeModeMenu();
@@ -537,10 +527,8 @@ final class AskBubble {
         bar.addView(cog, new LinearLayout.LayoutParams(dp(38), dp(34)));
         bar.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         TextView shut = new TextView(c);
-        shut.setText("✕");
-        shut.setTextSize(17);
         shut.setTextColor(0xCCFFFFFF);
-        shut.setGravity(Gravity.CENTER);
+        Icons.only(shut, R.drawable.ic_close, 20);
         shut.setContentDescription(L.t("Close"));
         shut.setOnClickListener(v -> closeModeMenu());
         bar.addView(shut, new LinearLayout.LayoutParams(dp(38), dp(34)));

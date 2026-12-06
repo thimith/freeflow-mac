@@ -12,6 +12,10 @@ public final class L {
     private static void add(String en, String fr, String es) { FR.put(en, fr); ES.put(en, es); }
 
     static {
+        add("Tip: long-press the bubble for your last dictations and settings. Drag it to move it.",
+                "Astuce : appui long sur la bulle pour vos dernières dictées et les réglages. Glissez-la pour la déplacer.",
+                "Consejo: mantén pulsada la burbuja para ver tus últimos dictados y los ajustes. Arrástrala para moverla.");
+        add("Undo", "Annuler", "Deshacer");
         add("Last dictations", "Dernières dictées", "Últimos dictados");
         add("Nothing yet", "Rien pour l'instant", "Nada todavía");
         add("word", "mot", "palabra");

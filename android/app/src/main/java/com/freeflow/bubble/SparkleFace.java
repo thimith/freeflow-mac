@@ -12,12 +12,12 @@ import android.widget.TextView;
 
 /** The smart bubble's face for the settings picture: centred emoji in a round bubble, with a little sparkle orbiting the edge. */
 final class SparkleFace extends FrameLayout {
-    final TextView face;
+    final android.widget.ImageView face;
     private final float dp;
     private final Paint star = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
 
-    SparkleFace(Context c, Theme t, String emoji) {
+    SparkleFace(Context c, Theme t, int icon) {
         super(c);
         dp = c.getResources().getDisplayMetrics().density;
         GradientDrawable g = new GradientDrawable();
@@ -27,11 +27,9 @@ final class SparkleFace extends FrameLayout {
         setBackground(g);
         setClipChildren(false);
         setWillNotDraw(false);
-        face = new TextView(c);
-        face.setText(emoji);
-        face.setTextSize(20);
-        face.setGravity(Gravity.CENTER);
-        face.setIncludeFontPadding(false);
+        face = Icons.view(c, icon, 22, 0xFFFFFFFF);
+        int pad = Math.round(9 * dp);
+        face.setPadding(pad, pad, pad, pad);
         addView(face, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.CENTER));
         star.setColor(0xFFFFF3B0);
     }

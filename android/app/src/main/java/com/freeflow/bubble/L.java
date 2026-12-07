@@ -149,6 +149,9 @@ public final class L {
         add("Quick answers to any question", "Des réponses rapides à toute question", "Respuestas rápidas a cualquier pregunta");
         add("A faster way to speak.", "Une façon plus rapide de parler.", "Una forma más rápida de hablar.");
         add("The setup takes 2 minutes.", "La configuration prend 2 minutes.", "La configuración toma 2 minutos.");
+        add("Type your question", "Tapez votre question", "Escribe tu pregunta");
+        add("e.g. how do you say “I'm running late”?", "ex. comment dit-on « je suis en retard » ?", "p. ej. ¿cómo se dice “voy tarde”?");
+        add("Ask", "Demander", "Preguntar");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

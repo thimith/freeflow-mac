@@ -211,6 +211,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         if (ask != null) ask.syncMode();
         AccessibilityNodeInfo f = focusedEditable();
+        // our own "type it" box for the smart bubble isn't a place for the writing bubble
+        if (f != null && f.getPackageName() != null && getPackageName().contentEquals(f.getPackageName()) && ask != null && ask.typing()) f = null;
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean kbd = keyboardVisible();
         boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || kbd)
@@ -256,6 +258,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private void hideCheckNow() {
         if (recording || busy) return;
         AccessibilityNodeInfo f = focusedEditable();
+        // our own "type it" box for the smart bubble isn't a place for the writing bubble
+        if (f != null && f.getPackageName() != null && getPackageName().contentEquals(f.getPackageName()) && ask != null && ask.typing()) f = null;
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || keyboardVisible());
         Diag.log("hide check → " + (show ? "keep" : "hide"));
@@ -883,14 +887,40 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     // ───────── ask bubble ─────────
 
-    /** "Do not save": forget the answer on the card (and don't let its examples re-save it). */
-    private int discardedJob = -1;
-    private String lastSavedQ, lastSavedA;
+    // The answer on the card is only kept if you tap "Add to My words".
+    private int pendingJob = -1;
+    private String pendingQ, pendingA, pendingCtx, pendingLang;
+    private boolean pendingSaved;
 
-    @Override public void askDiscard() {
-        discardedJob = job;
-        if (lastSavedQ != null) AskHistory.deleteNewest(this, lastSavedQ, lastSavedA);
-        lastSavedQ = lastSavedA = null;
+    private synchronized void setPending(int my, String q, String a, String ctx, String lang) {
+        if (pendingJob != my) { pendingJob = my; pendingSaved = false; }
+        boolean changed = pendingSaved && (!a.equals(pendingA) || !ctx.equals(pendingCtx));
+        if (changed) AskHistory.deleteNewest(this, pendingQ, pendingA);
+        pendingQ = q; pendingA = a; pendingCtx = ctx; pendingLang = lang;
+        if (changed) AskHistory.save(this, q, a, ctx, true, lang);   // examples arrived after you added it: keep them too
+    }
+
+    @Override public synchronized boolean askSave(boolean add) {
+        if (pendingJob != job || pendingQ == null) return false;
+        if (add && !pendingSaved) { AskHistory.save(this, pendingQ, pendingA, pendingCtx, true, pendingLang); pendingSaved = true; }
+        else if (!add && pendingSaved) { AskHistory.deleteNewest(this, pendingQ, pendingA); pendingSaved = false; }
+        return pendingSaved;
+    }
+
+    /** "Type it": stop listening and let you type the question instead. */
+    @Override public void askTypeInstead() {
+        if (mode == Mode.ASK && recording) cancelDictation();
+        if (ask != null) ask.showTypeBox();
+    }
+
+    @Override public void askText(String q) {
+        final AskBubble a = ask;
+        if (a == null || q == null || q.trim().isEmpty() || busy) return;
+        busy = true;
+        a.btn.setState(BubbleButton.State.BUSY);
+        a.showCard(q);
+        final int my = ++job;
+        io.execute(() -> askAnswer(a, q.trim(), my, android.os.SystemClock.elapsedRealtime()));
     }
 
     @Override public void askCancel() { if (mode == Mode.ASK && (recording || busy)) cancelDictation(); }
@@ -927,59 +957,69 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 if (my != job) return;
                 if (q.trim().isEmpty()) throw new Groq.GroqException(L.t("No speech detected"));
                 h.post(() -> { if (my == job) a.setQuestion(q); });
-                Groq.Quick r = Groq.askQuick(prefs, q);
-                if (my != job) return;
-                if (!r.error.isEmpty()) {   // a real mistake in your Spanish → it becomes a grammar note
-                    String said = r.error, fix = "", why = "";
-                    int arrow = said.indexOf("=>"), dc = said.indexOf("::");
-                    if (dc > 0) { why = said.substring(dc + 2).trim(); said = said.substring(0, dc); }
-                    if (arrow > 0) { fix = said.substring(arrow + 2).trim(); said = said.substring(0, arrow).trim(); }
-                    if (!fix.isEmpty() && !fix.equalsIgnoreCase(said)) Learn.addMistake(this, said, fix, why);
-                }
-                Diag.log("ask: answered in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms" + (r.translation ? " (translation)" : ""));
-                h.post(() -> {
-                    if (my != job) return;
-                    busy = false;
-                    a.setAnswer(r.text, r.lang, r.translation, r.standard);
-                    if (r.translation) a.contextLoading();
-                    flash(a.btn, BubbleButton.State.DONE, 600);
-                    a.sleep(true);
-                    active = mic;
-                    refresh();
-                });
-                final String stdLine = r.standard.isEmpty() ? "" : "= " + r.standard + "\n";
-                // save a clean pair ("carrots" → "zanahorias"), not the whole spoken question
-                final String saveQ = r.translation && !r.source.isEmpty() ? r.source : q;
-                if (discardedJob != my) {
-                    AskHistory.save(this, saveQ, r.text, stdLine, r.translation, r.lang);
-                    lastSavedQ = saveQ; lastSavedA = r.text;
-                }
-                if (r.translation) {
-                    String ctx = null;
-                    try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
-                    // the second look found a mistake in the answer? save (and show) the corrected one
-                    String fixedA = r.text;
-                    if (ctx != null) for (String ln : ctx.split("\n"))
-                        if (ln.trim().toUpperCase(java.util.Locale.ROOT).startsWith("FIX:")) { String f2 = ln.trim().substring(4).trim(); if (!f2.isEmpty()) fixedA = f2; }
-                    final String fc = ctx, fa = fixedA;
-                    h.post(() -> { if (my == job) { a.setContext(fc); if (!fa.equals(r.text)) a.setAnswer(fa, r.lang, true, r.standard); } });
-                    if (!fa.equals(r.text)) { Diag.log("ask: answer corrected before saving"); AskHistory.deleteNewest(this, saveQ, r.text); }
-                    if (fc != null && discardedJob != my) AskHistory.save(this, saveQ, fa, stdLine + fc, true, r.lang);
-                }
+                askAnswer(a, q, my, t0);
             } catch (Exception e) {
-                h.post(() -> {
-                    if (my != job) return;
-                    busy = false;
-                    a.btn.setState(BubbleButton.State.IDLE);
-                    a.setError(e.getMessage() == null ? L.t("Something went wrong") : L.t(e.getMessage()));
-                    a.sleep(true);
-                    active = mic;
-                    refresh();
-                });
+                askFailed(a, my, e);
             } finally {
                 wav.delete();
             }
         });
+    }
+
+    private void askFailed(AskBubble a, int my, Exception e) {
+        h.post(() -> {
+            if (my != job) return;
+            busy = false;
+            a.btn.setState(BubbleButton.State.IDLE);
+            a.setError(e.getMessage() == null ? L.t("Something went wrong") : L.t(e.getMessage()));
+            a.sleep(true);
+            active = mic;
+            refresh();
+        });
+    }
+
+    /** Spoken or typed: get the answer, show it, and get it ready to add to My words. Runs off the main thread. */
+    private void askAnswer(AskBubble a, String q, int my, long t0) {
+        try {
+            Groq.Quick r = Groq.askQuick(prefs, q);
+            if (my != job) return;
+            if (!r.error.isEmpty()) {   // a real mistake in your Spanish → it becomes a grammar note
+                String said = r.error, fix = "", why = "";
+                int arrow = said.indexOf("=>"), dc = said.indexOf("::");
+                if (dc > 0) { why = said.substring(dc + 2).trim(); said = said.substring(0, dc); }
+                if (arrow > 0) { fix = said.substring(arrow + 2).trim(); said = said.substring(0, arrow).trim(); }
+                if (!fix.isEmpty() && !fix.equalsIgnoreCase(said)) Learn.addMistake(this, said, fix, why);
+            }
+            Diag.log("ask: answered in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms" + (r.translation ? " (translation)" : ""));
+            final String stdLine = r.standard.isEmpty() ? "" : "= " + r.standard + "\n";
+            // a clean pair ("carrots" → "zanahorias"), not the whole spoken question
+            final String saveQ = r.translation && !r.source.isEmpty() ? r.source : q;
+            if (r.translation) setPending(my, saveQ, r.text, stdLine, r.lang);
+            h.post(() -> {
+                if (my != job) return;
+                busy = false;
+                a.setAnswer(r.text, r.lang, r.translation, r.standard);
+                a.canSave(r.translation);
+                if (r.translation) a.contextLoading();
+                flash(a.btn, BubbleButton.State.DONE, 600);
+                a.sleep(true);
+                active = mic;
+                refresh();
+            });
+            if (r.translation) {
+                String ctx = null;
+                try { ctx = Groq.askContext(prefs, q, r); } catch (Exception ce) { Diag.log("ask context: " + ce.getMessage()); }
+                // the second look found a mistake in the answer? show (and keep) the corrected one
+                String fixedA = r.text;
+                if (ctx != null) for (String ln : ctx.split("\n"))
+                    if (ln.trim().toUpperCase(java.util.Locale.ROOT).startsWith("FIX:")) { String f2 = ln.trim().substring(4).trim(); if (!f2.isEmpty()) fixedA = f2; }
+                final String fc = ctx, fa = fixedA;
+                h.post(() -> { if (my == job) { a.setContext(fc); if (!fa.equals(r.text)) a.setAnswer(fa, r.lang, true, r.standard); } });
+                if (fc != null || !fa.equals(r.text)) setPending(my, saveQ, fa, stdLine + (fc == null ? "" : fc), r.lang);
+            }
+        } catch (Exception e) {
+            askFailed(a, my, e);
+        }
     }
 
     // ───────── ✕ cancel ─────────

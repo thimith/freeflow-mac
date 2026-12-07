@@ -26,7 +26,13 @@ import java.util.Locale;
  * while idle; tap it, ask out loud, and an answer card pops up (tap it to dismiss).
  */
 final class AskBubble {
-    interface Host { void askTap(); void askCancel(); void askDiscard(); }
+    interface Host {
+        void askTap(); void askCancel();
+        /** Add (true) or take back (false) the answer on the card; returns whether it's now in My words. */
+        boolean askSave(boolean add);
+        void askTypeInstead();
+        void askText(String q);
+    }
 
     private final Context c;
     private final WindowManager wm;
@@ -175,6 +181,7 @@ final class AskBubble {
         closeModeMenu();
         dismissCard();
         hideStrip();
+        hideTypeBox();
         if (added) { try { wm.removeViewImmediate(root); } catch (Exception ignored) { } }
         added = false;
         if (tts != null) { try { tts.shutdown(); } catch (Exception ignored) { } tts = null; ttsReady = false; }
@@ -208,6 +215,7 @@ final class AskBubble {
         p.y = lp.y + (size - sh) / 2;
         try { wm.addView(st, p); strip = st; } catch (Exception e) { Diag.error("ask strip", e); }
         showModeTag();
+        showTypeButton();
     }
 
     void level(float l) { if (strip != null) strip.push(l); }
@@ -246,6 +254,7 @@ final class AskBubble {
 
     void hideStrip() {
         hideModeTag();
+        hideTypeButton();
         if (strip == null) return;
         if (card == null) holdScreen(false);
         try { wm.removeView(strip); } catch (Exception ignored) { }
@@ -333,18 +342,15 @@ final class AskBubble {
         row.addView(action(R.drawable.ic_volume, v -> speak()));
         row.addView(action(R.drawable.ic_copy, v -> copy()));
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        // close without keeping this one in your saved translations
-        TextView nosave = new TextView(c);
-        nosave.setText(L.t("Do not save"));
-        nosave.setTextColor(Color.WHITE);
-        nosave.setTextSize(12);
-        nosave.setPadding(dp(10), dp(5), dp(10), dp(5));
-        GradientDrawable ng = new GradientDrawable();
-        ng.setCornerRadius(dp(12));
-        ng.setColor(Color.rgb(60, 54, 80));
-        nosave.setBackground(ng);
-        nosave.setOnClickListener(v -> { host.askDiscard(); dismissCard(); });
-        row.addView(nosave);
+        // only kept if you ask: "+ Add to My words" (turns into "✓ In My words"; tap again to take it back)
+        saveBtn = new TextView(c);
+        saveBtn.setTextColor(Color.WHITE);
+        saveBtn.setTextSize(12);
+        saveBtn.setPadding(dp(10), dp(5), dp(10), dp(5));
+        saveBtn.setVisibility(View.GONE);
+        paintSave(false);
+        saveBtn.setOnClickListener(v -> paintSave(host.askSave(!saved)));
+        row.addView(saveBtn);
         TextView close = new TextView(c);
         close.setText(L.t("Close"));
         close.setTextColor(Color.WHITE);
@@ -398,6 +404,167 @@ final class AskBubble {
     }
 
     boolean cardShown() { return card != null; }
+
+    private TextView saveBtn;
+    private boolean saved;
+
+    private void paintSave(boolean in) {
+        saved = in;
+        if (saveBtn == null) return;
+        saveBtn.setText(in ? "✓  " + L.t("In My words") : "+  " + L.t("Add to My words"));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(in ? 0x334ADE80 : Color.rgb(60, 54, 80));
+        if (in) g.setStroke(dp(1), 0xFF4ADE80);
+        saveBtn.setBackground(g);
+        saveBtn.setTextColor(in ? 0xFF4ADE80 : Color.WHITE);
+    }
+
+    /** Translations can go into My words; other answers just get Close. */
+    void canSave(boolean yes) {
+        if (saveBtn == null) return;
+        paintSave(false);
+        saveBtn.setVisibility(yes ? View.VISIBLE : View.GONE);
+    }
+
+    // ───────── "Type it": a text box instead of speaking ─────────
+
+    private View typeBtn, typeBox;
+
+    boolean typing() { return typeBox != null; }
+
+    private void showTypeButton() {
+        hideTypeButton();
+        TextView t = new TextView(c);
+        t.setText(L.t("Type it"));
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(12);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(12), dp(5), dp(12), dp(5));
+        Icons.lead(t, R.drawable.ic_key, 14);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(14));
+        g.setColor(0xF01E1E28);
+        g.setStroke(dp(1), 0xB3FFFFFF);
+        t.setBackground(g);
+        t.setOnClickListener(v -> host.askTypeInstead());
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        int sh = dp(prefs.largeBubble() ? 46 : 40);
+        p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
+        p.x = lp.x + size + dp(6);
+        p.y = lp.y + (size - sh) / 2 + sh + dp(6);   // just under the waveform
+        try { wm.addView(t, p); typeBtn = t; } catch (Exception ignored) { }
+    }
+
+    private void hideTypeButton() {
+        if (typeBtn == null) return;
+        try { wm.removeView(typeBtn); } catch (Exception ignored) { }
+        typeBtn = null;
+    }
+
+    void showTypeBox() {
+        hideStrip();
+        hideTypeBox();
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(14), dp(16), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(26, 26, 34));
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(1), 0xB3FFFFFF);
+        box.setBackground(bg);
+        box.setElevation(dp(16));
+        TextView head = new TextView(c);
+        head.setText(L.t("Type your question"));
+        head.setTextColor(0x99FFFFFF);
+        head.setTextSize(13);
+        box.addView(head);
+        android.widget.EditText in = new android.widget.EditText(c);
+        in.setTextColor(Color.WHITE);
+        in.setHintTextColor(0x66FFFFFF);
+        in.setHint(L.t("e.g. how do you say “I'm running late”?"));
+        in.setTextSize(17);
+        in.setMaxLines(4);
+        in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        in.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        GradientDrawable ig = new GradientDrawable();
+        ig.setCornerRadius(dp(14));
+        ig.setColor(Color.rgb(36, 36, 48));
+        in.setBackground(ig);
+        in.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-1, -2);
+        il.topMargin = dp(8);
+        box.addView(in, il);
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        row.setPadding(0, dp(10), 0, 0);
+        TextView cancel = new TextView(c);
+        cancel.setText(L.t("Close"));
+        cancel.setTextColor(0xCCFFFFFF);
+        cancel.setTextSize(13);
+        cancel.setPadding(dp(12), dp(7), dp(12), dp(7));
+        cancel.setOnClickListener(v -> { hideTypeBox(); sleep(true); });
+        row.addView(cancel);
+        TextView send = new TextView(c);
+        send.setText(L.t("Ask"));
+        send.setTextColor(Color.WHITE);
+        send.setTextSize(13);
+        send.setTypeface(Typeface.DEFAULT_BOLD);
+        send.setPadding(dp(16), dp(7), dp(16), dp(7));
+        GradientDrawable sg = new GradientDrawable();
+        sg.setCornerRadius(dp(14));
+        sg.setColor(0xFF7C4DFF);
+        send.setBackground(sg);
+        Runnable go = () -> {
+            String q = in.getText().toString().trim();
+            if (q.isEmpty()) return;
+            hideTypeBox();
+            host.askText(q);
+        };
+        send.setOnClickListener(v -> go.run());
+        in.setOnEditorActionListener((v, id, ev) -> { go.run(); return true; });
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+        sl.setMarginStart(dp(6));
+        row.addView(send, sl);
+        box.addView(row);
+
+        int w = Math.min(screen().widthPixels - dp(32), dp(380));
+        // focusable (so the keyboard can type into it), shown near the top so the keyboard doesn't cover it
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        p.y = dp(90);
+        p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
+        box.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { hideTypeBox(); sleep(true); return true; }
+            return false;
+        });
+        try {
+            wm.addView(box, p);
+            typeBox = box;
+            wake();
+            in.requestFocus();
+            in.postDelayed(() -> {
+                android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (im != null) im.showSoftInput(in, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            }, 150);
+        } catch (Exception e) { Diag.error("type box", e); }
+    }
+
+    void hideTypeBox() {
+        if (typeBox == null) return;
+        try {
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.hideSoftInputFromWindow(typeBox.getWindowToken(), 0);
+        } catch (Exception ignored) { }
+        try { wm.removeView(typeBox); } catch (Exception ignored) { }
+        typeBox = null;
+    }
 
     void setQuestion(String q) { if (headTv != null) headTv.setText(q); }
 

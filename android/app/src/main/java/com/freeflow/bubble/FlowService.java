@@ -1146,8 +1146,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         busy = false;
         if (active != null) active.setState(BubbleButton.State.IDLE);
         if (mode == Mode.ASK && ask != null) { ask.hideStrip(); ask.dismissCard(); if (sleepAsk) ask.sleep(true); active = mic; }
-        hideCancel();
-        if (prefs.haptics() && bubble != null) bubble.performHapticFeedback(HapticFeedbackConstants.REJECT);
+        hideCancel(true);   // no vibration: the red-line animation says it was thrown away
         refresh();
     }
 
@@ -1307,16 +1306,23 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         try { wm.updateViewLayout(v, p); } catch (Exception ignored) { }
     }
 
-    private void hideCancel() {
+    private void hideCancel() { hideCancel(false); }
+
+    /** @param discarded thrown away (✕): flatten into the red line first, instead of finishing the green outline. */
+    private void hideCancel(boolean discarded) {
         strip = null;
         if (cancelChip == null) return;
         final View v = cancelChip;
         cancelChip = null;
-        // finish the green outline, then tuck back into the button
-        boolean filled = false;
-        if (v instanceof RecordingStrip) { ((RecordingStrip) v).finishProgress(); filled = true; }
+        // kept: finish the green outline, then tuck back into the button. Discarded: red line, then tuck back.
+        long delay = 0;
+        if (v instanceof RecordingStrip) {
+            RecordingStrip rs = (RecordingStrip) v;
+            if (discarded) { rs.discard(); delay = 90; }
+            else { rs.finishProgress(); delay = 160; }
+        }
         v.animate().cancel();
-        v.animate().setStartDelay(filled ? 160 : 0).scaleX(0.15f).alpha(0f).setDuration(150)
+        v.animate().setStartDelay(delay).scaleX(discarded ? 0.06f : 0.15f).alpha(0f).setDuration(150)
                 .setInterpolator(new android.view.animation.AccelerateInterpolator())
                 .withEndAction(() -> { try { wm.removeView(v); } catch (Exception ignored) { } })
                 .start();

@@ -11,16 +11,14 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.os.Build;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 
 import java.util.Random;
 
 /**
- * Scratch-card foil laid over the quiz answer card. The finger wipes the foil away;
- * once about 60% is gone the rest fades out and {@link #onCleared} runs.
+ * Scratch-card foil laid over the quiz answer card. The finger scrapes the foil off like a coin edge:
+ * parallel streaks of uneven width and strength, so going over a spot again cleans it more. Once about 60% is gone the rest fades out and {@link #onCleared} runs.
  */
 class ScratchView extends View {
     private static final int GX = 24, GY = 8;          // coverage sampling grid
@@ -34,8 +32,10 @@ class ScratchView extends View {
     private final Paint eraser = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint draw = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Path clip = new Path();
-    private float lastX, lastY, hapticDist;
-    private long lastHaptic;
+    private float lastX, lastY, nx = 0, ny = 1;
+    private final Random rnd = new Random();
+    private float[] laneO, laneW;
+    private int[] laneA;
     private boolean cleared;
 
     ScratchView(Context c, String label) {
@@ -45,12 +45,11 @@ class ScratchView extends View {
         eraser.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
         eraser.setStyle(Paint.Style.STROKE);
         eraser.setStrokeCap(Paint.Cap.ROUND);
-        eraser.setStrokeJoin(Paint.Join.ROUND);
-        eraser.setStrokeWidth(30 * density);
         setContentDescription(label);
     }
 
     private float dp(float v) { return v * density; }
+    private static int clamp(int v) { return v < 0 ? 0 : Math.min(255, v); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
@@ -63,22 +62,28 @@ class ScratchView extends View {
         paintFoil(w, h);
     }
 
-    /** Silver-violet foil with a soft sheen, fine speckle and the label. */
+    /** Silver foil: metallic gradient, fine grain, faint brushed lines, then the label. */
     private void paintFoil(int w, int h) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setShader(new LinearGradient(0, 0, w, h,
-                new int[]{0xFFB4AED6, 0xFF8F87BD, 0xFFC9C4E6, 0xFF9B93C6, 0xFFB9B3DA},
-                null, Shader.TileMode.CLAMP));
+                new int[]{0xFFC9C6D6, 0xFF9C98B2, 0xFFD8D5E4, 0xFFA19DB8, 0xFFBDB9CE},
+                new float[]{0f, 0.35f, 0.55f, 0.8f, 1f}, Shader.TileMode.CLAMP));
         fc.drawRect(0, 0, w, h, p);
-        p.setShader(new LinearGradient(0, 0, w, 0,
-                new int[]{0x00FFFFFF, 0x55FFFFFF, 0x00FFFFFF}, new float[]{0.25f, 0.45f, 0.65f}, Shader.TileMode.CLAMP));
-        fc.drawRect(0, 0, w, h, p);
+        Random r = new Random(12345);
+        int[] px = new int[w * h];
+        foil.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            int n = (int) ((r.nextFloat() - 0.5f) * 34), c = px[i];
+            px[i] = 0xFF000000 | clamp(((c >> 16) & 255) + n) << 16 | clamp(((c >> 8) & 255) + n) << 8 | clamp((c & 255) + n);
+        }
+        foil.setPixels(px, 0, w, 0, 0, w, h);
         p.setShader(null);
-        Random r = new Random(7);
-        int n = (int) (w * h / (dp(6) * dp(6)));
-        for (int i = 0; i < n; i++) {
-            p.setColor(r.nextBoolean() ? 0x22FFFFFF : 0x14000000);
-            fc.drawCircle(r.nextFloat() * w, r.nextFloat() * h, dp(0.8f), p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(0.5f));
+        p.setColor(0x17FFFFFF);
+        for (int i = 0; i < 60; i++) {
+            float y = r.nextFloat() * h;
+            fc.drawLine(0, y, w, y + (r.nextFloat() - 0.5f) * dp(10), p);
         }
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         t.setColor(0xFF2A2550);
@@ -104,12 +109,11 @@ class ScratchView extends View {
             case MotionEvent.ACTION_DOWN:
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 lastX = x; lastY = y;
-                fc.drawPoint(x, y, eraser);
-                tick(0);
+                startStroke();
+                scrape(x, y, x + 0.01f, y);
                 break;
             case MotionEvent.ACTION_MOVE:
-                fc.drawLine(lastX, lastY, x, y, eraser);
-                tick((float) Math.hypot(x - lastX, y - lastY));
+                scrape(lastX, lastY, x, y);
                 lastX = x; lastY = y;
                 break;
             case MotionEvent.ACTION_UP:
@@ -122,15 +126,34 @@ class ScratchView extends View {
         return true;
     }
 
-    /** A light tick every ~20 dp of scratching, no more than ~16 a second. */
-    private void tick(float moved) {
-        hapticDist += moved;
-        long now = System.currentTimeMillis();
-        if (moved > 0 && (hapticDist < dp(20) || now - lastHaptic < 60)) return;
-        hapticDist = 0;
-        lastHaptic = now;
-        performHapticFeedback(Build.VERSION.SDK_INT >= 34
-                ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK : HapticFeedbackConstants.CLOCK_TICK);
+    /** A new stroke gets its own set of lanes (the coin's edge): offset, width and strength each. */
+    private void startStroke() {
+        int n = 0;
+        float[] o = new float[20], w = new float[20];
+        int[] a = new int[20];
+        for (float off = -15f; off <= 15f; off += 1.75f) {
+            if (rnd.nextFloat() < 0.12f) continue;
+            o[n] = dp(off);
+            w[n] = dp(0.5f + rnd.nextFloat() * 1.75f);
+            a[n] = (int) (255 * (0.3f + rnd.nextFloat() * 0.7f));
+            n++;
+        }
+        laneO = java.util.Arrays.copyOf(o, n);
+        laneW = java.util.Arrays.copyOf(w, n);
+        laneA = java.util.Arrays.copyOf(a, n);
+    }
+
+    /** One segment of the scrape: each lane is a thin erasing line, offset across the direction of travel. */
+    private void scrape(float ax, float ay, float bx, float by) {
+        float dx = bx - ax, dy = by - ay, len = (float) Math.hypot(dx, dy);
+        if (len > 0.5f) { nx = -dy / len; ny = dx / len; }
+        for (int i = 0; i < laneO.length; i++) {
+            laneO[i] += (rnd.nextFloat() - 0.5f) * dp(0.4f);   // a little wobble keeps the streaks organic
+            float o = laneO[i];
+            eraser.setStrokeWidth(laneW[i]);
+            eraser.setAlpha(laneA[i]);
+            fc.drawLine(ax + o * nx, ay + o * ny, bx + o * nx, by + o * ny, eraser);
+        }
     }
 
     private float coverage() {

@@ -56,7 +56,7 @@ Read this first in a new session. It's the state of the Android app and how Thie
 
 - **Lessons home** (design "B"): date + 🔥 streak, greeting in the learning language, a compact top card (Daily words continue/start, or Quiz my list once done, with a round ▶), then a calm Practise list (Quiz my list, Verbs, My List, Add a word, Your mistakes). Paused exercises show a **▶ Continue** chip.
 - In an exercise: **← Home** pauses (place kept); **End** (top right) confirms, then discards (Daily words restart at round 1; scores reset).
-- **Quiz my list**: Learned (green, piggy-bank fly-in animation) / Show less / Next. Answer card: scratch-card foil ("Scratch to peek"), finger wipes it with a light haptic tick, past ~60% the rest fades and the answer counts as revealed; Tap to reveal at the bottom.
+- **Quiz my list**: Learned (green, piggy-bank fly-in animation) / Show less / Next. Answer card: scratch-card foil ("Scratch to peek"), scraped off like a coin edge (silver foil, streaky lanes, no haptics), past ~60% the rest fades and the answer counts as revealed; Tap to reveal at the bottom.
 - **Daily words**: 6 words, 4 rounds, misses come back within a round, mute icon top-right of the round header, **+ My List** in the middle button, results with a + per word and **Done**. Perfect set → confetti.
 - **Verbs**: collapsible tense menu (with All verbs / Irregular only switch inside), 2×2 multiple choice, full conjugation table + example after answering. First question loads alone, the rest in the background.
 - **My List**: newest first, score bar (5 blocks), Learned tag, Hide learned words switch, ✕ with Undo, tap a word for its card, + Add a word (type either language, check/edit the suggestion), ⋯ for export / restore / check words.

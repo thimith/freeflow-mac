@@ -31,6 +31,7 @@ final class AskBubble {
         /** Add (true) or take back (false) the answer on the card; returns whether it's now in My List. */
         boolean askSave(boolean add);
         void askTypeInstead();
+        void askOpenLessons();
         void askText(String q);
     }
 
@@ -254,7 +255,7 @@ final class AskBubble {
         hideModeTag();
         String m = prefs.askMode();
         TextView t = new TextView(c);
-        t.setText(L.t("translate".equals(m) ? "Translate only" : "general".equals(m) ? "Ask anything" : "Mostly translate"));
+        t.setText(L.t("translate".equals(m) ? "Translate only" : "general".equals(m) ? "Assistant" : "Mostly translate"));
         t.setTextSize(9);
         t.setTextColor(Color.WHITE);
         t.setPadding(dp(6), dp(1), dp(6), dp(1));
@@ -462,21 +463,27 @@ final class AskBubble {
 
     boolean typing() { return typeBox != null; }
 
+    /** Under the waveform: Lessons · Type · Mode (three round icon buttons). */
     private void showTypeButton() {
         hideTypeButton();
-        TextView t = new TextView(c);
-        t.setText(L.t("Type it"));
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(12);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(dp(12), dp(5), dp(12), dp(5));
-        Icons.lead(t, R.drawable.ic_key, 14);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(14));
-        g.setColor(0xF01E1E28);
-        g.setStroke(dp(1), 0xB3FFFFFF);
-        t.setBackground(g);
-        t.setOnClickListener(v -> host.askTypeInstead());
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(roundBtn(R.drawable.ic_school, L.t("Lessons"), v -> host.askOpenLessons()));
+        row.addView(roundBtn(R.drawable.ic_keyboard, L.t("Type it"), v -> host.askTypeInstead()));
+        final android.widget.ImageView modeBtn = roundBtn(Icons.face(prefs.askMode()), L.t("Mode"), null);
+        modeBtn.setOnClickListener(v -> {
+            String m = prefs.askMode();
+            String next = "translate".equals(m) ? "lean" : "lean".equals(m) ? "general" : "translate";
+            prefs.askMode(next);
+            modeBtn.setImageResource(Icons.face(next));
+            syncMode();
+            showModeTag();   // the little label flashes the new name
+            if (modeTag != null) {
+                modeTag.setScaleX(1.25f); modeTag.setScaleY(1.25f);
+                modeTag.animate().scaleX(1f).scaleY(1f).setDuration(220).start();
+            }
+        });
+        row.addView(modeBtn);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
@@ -484,8 +491,24 @@ final class AskBubble {
         int sh = dp(prefs.largeBubble() ? 46 : 40);
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
         p.x = lp.x + size + dp(6);
-        p.y = lp.y + (size - sh) / 2 + sh + dp(6);   // just under the waveform
-        try { wm.addView(t, p); typeBtn = t; } catch (Exception ignored) { }
+        p.y = lp.y + (size - sh) / 2 + sh + dp(8);   // just under the waveform
+        try { wm.addView(row, p); typeBtn = row; } catch (Exception ignored) { }
+    }
+
+    private android.widget.ImageView roundBtn(int icon, String label, View.OnClickListener l) {
+        android.widget.ImageView v = Icons.view(c, icon, 22, Color.WHITE);
+        v.setPadding(dp(10), dp(10), dp(10), dp(10));
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0xF01E1E28);
+        g.setStroke(dp(1), 0xB3FFFFFF);
+        v.setBackground(g);
+        v.setContentDescription(label);
+        v.setOnClickListener(l);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(dp(42), dp(42));
+        lp2.setMarginEnd(dp(8));
+        v.setLayoutParams(lp2);
+        return v;
     }
 
     private void hideTypeButton() {
@@ -678,7 +701,7 @@ final class AskBubble {
         box.setBackground(bg);
         box.setElevation(dp(10));
         String cur = prefs.askMode();
-        String[][] M = {{"translate", L.t("Translate only")}, {"lean", L.t("Mostly translate")}, {"general", L.t("Ask anything")}};
+        String[][] M = {{"translate", L.t("Translate only")}, {"lean", L.t("Mostly translate")}, {"general", L.t("Assistant")}};
         for (String[] m : M) {
             TextView t = new TextView(c);
             t.setText(m[1]);

@@ -95,7 +95,7 @@ public final class L {
         add("Hold the writing bubble for your last dictations and settings. Drag it to move it.", "Maintenez la bulle d'écriture pour vos dernières dictées et les réglages. Glissez-la pour la déplacer.", "Mantén la burbuja de escritura para tus últimos dictados y los ajustes. Arrástrala para moverla.");
         add("Writing bubble", "Bulle d'écriture", "Burbuja de escritura");
         add("Export, restore, check", "Exporter, restaurer, vérifier", "Exportar, restaurar, revisar");
-        add("Translate only: say anything, get it in the language you're learning.\nMostly translate: translates, and answers if you ask about a word.\nAsk anything: quick answers to any question.", "Traduire seulement : dites n'importe quoi, obtenez-le dans la langue que vous apprenez.\nSurtout traduire : traduit, et répond si vous posez une question sur un mot.\nTout demander : des réponses rapides à toute question.", "Solo traducir: di cualquier cosa y recíbela en el idioma que aprendes.\nSobre todo traducir: traduce, y responde si preguntas por una palabra.\nPregunta lo que sea: respuestas rápidas a cualquier pregunta.");
+        add("Translate only: say anything, get it in the language you're learning.\nMostly translate: translates, and answers if you ask about a word.\nAssistant: quick answers to any question.", "Traduire seulement : dites n'importe quoi, obtenez-le dans la langue que vous apprenez.\nSurtout traduire : traduit, et répond si vous posez une question sur un mot.\nAssistant : des réponses rapides à toute question.", "Solo traducir: di cualquier cosa y recíbela en el idioma que aprendes.\nSobre todo traducir: traduce, y responde si preguntas por una palabra.\nAsistente: respuestas rápidas a cualquier pregunta.");
         add("Match", "Associer", "Emparejar");
         add("Link each word to its meaning.", "Reliez chaque mot à son sens.", "Une cada palabra con su significado.");
         add("Sound off", "Son coupé", "Sonido apagado");
@@ -167,6 +167,7 @@ public final class L {
         add("from your speaking", "de vos phrases parlées", "de lo que dijiste");
         add("days in a row", "jours d'affilée", "días seguidos");
         add("Perfect set!", "Série parfaite !", "¡Serie perfecta!");
+        add("Mode", "Mode", "Modo");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");
@@ -282,7 +283,7 @@ public final class L {
         add("Add a language", "Ajouter une langue", "Añadir un idioma");
         add("Translate only", "Traduire seulement", "Solo traducir");
         add("Mostly translate", "Surtout traduire", "Sobre todo traducir");
-        add("Ask anything", "Tout demander", "Preguntar lo que sea");
+        add("Assistant", "Assistant", "Asistente");
         add("Export", "Exporter", "Exportar");
         add("What I said", "Ce que j'ai dit", "Lo que dije");
         add("Neutral version", "Version neutre", "Versión neutra");

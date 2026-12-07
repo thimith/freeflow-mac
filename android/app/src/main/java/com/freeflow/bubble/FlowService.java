@@ -913,6 +913,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (ask != null) ask.showTypeBox();
     }
 
+    /** School button under the waveform: stop listening, open the lessons. */
+    @Override public void askOpenLessons() {
+        if (mode == Mode.ASK && recording) cancelDictation();
+        if (ask != null) { ask.hideStrip(); ask.sleep(true); }
+        try {
+            startActivity(new Intent(this, ReviewActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        } catch (Exception e) { Diag.error("open lessons", e); }
+    }
+
     @Override public void askText(String q) {
         final AskBubble a = ask;
         if (a == null || q == null || q.trim().isEmpty() || busy) return;
@@ -1577,7 +1587,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     .list(L.t("Three modes. Its face shows which one is on."),
                             new TipOverlay.Item(R.drawable.ic_globe, L.t("Translate only"), L.t("Say anything, get it in") + " " + learning),
                             new TipOverlay.Item(R.drawable.ic_smile, L.t("Mostly translate"), L.t("Translates, and answers questions about words")),
-                            new TipOverlay.Item(R.drawable.ic_ask, L.t("Ask anything"), L.t("Quick answers to any question")))
+                            new TipOverlay.Item(R.drawable.ic_ask, L.t("Assistant"), L.t("Quick answers to any question")))
                     .onShow(() -> { if (ask != null) ask.peek(); }));
         }
 

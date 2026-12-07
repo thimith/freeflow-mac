@@ -216,12 +216,12 @@ public class MainActivity extends Activity {
         voiceCard = (View) voice.getParent();
 
         // ── ask bubble (instant translator + quick questions)
-        LinearLayout ak = card(root, smileIcon(), "Smart bubble", "Translate only: say anything, get it in the language you're learning.\nMostly translate: translates, and answers if you ask about a word.\nAsk anything: quick answers to any question.");
+        LinearLayout ak = card(root, smileIcon(), "Smart bubble", "Translate only: say anything, get it in the language you're learning.\nMostly translate: translates, and answers if you ask about a word.\nAssistant: quick answers to any question.");
         ak.addView(label("What the bubble does"));
         LinearLayout modes = new LinearLayout(this);
         modes.setOrientation(LinearLayout.VERTICAL);
         modes.setPadding(0, dp(6), 0, 0);
-        String[][] M = {{"translate", "Translate only"}, {"lean", "Mostly translate"}, {"general", "Ask anything"}};
+        String[][] M = {{"translate", "Translate only"}, {"lean", "Mostly translate"}, {"general", "Assistant"}};
         modePills.clear();
         for (String[] m : M) {
             TextView mp = pill(m[1], m[0].equals(prefs.askMode()), null);

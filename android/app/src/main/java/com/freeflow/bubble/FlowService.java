@@ -1719,35 +1719,43 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
         // 1–3 · one writing-bubble button per screen: Dictate, Translate, Improve (only the ones switched on)
         String wh = L.t("Your writing bubble"), ws = L.t("It shows up whenever you're typing.");
-        if (mic != null && mic.isShown()) tips.add(new TipOverlay.Tip(mic, wh, ws).point(mic, L.t("Dictate"), L.t("Talk instead of typing")));
-        if (tr != null && tr.isShown()) tips.add(new TipOverlay.Tip(tr, wh, ws).point(tr, L.t("Translate"), L.t("Into another language")));
-        if (edit != null && edit.isShown()) tips.add(new TipOverlay.Tip(edit, wh, ws).point(edit, L.t("Improve"), L.t("Fixes and polishes your text")));
+        if (mic != null && mic.isShown()) tips.add(new TipOverlay.Tip(mic, wh, ws)
+                .point(mic, L.t("AI dictation"), L.t("Talk naturally. AI writes it clean, with punctuation and no ums."))
+                .preview(TipOverlay.PREVIEW_WAVE));
+        if (tr != null && tr.isShown()) {
+            java.util.List<String> two = new java.util.ArrayList<>();
+            for (String id : prefs.quickLangs()) { Langs.Lang lg = Langs.byId(id); if (lg != null && two.size() < 2) two.add(lg.flag + "  " + L.t(lg.label)); }
+            tips.add(new TipOverlay.Tip(tr, wh, ws).point(tr, L.t("Translate"), L.t("Into another language"))
+                    .preview(TipOverlay.PREVIEW_LANGS, two.toArray(new String[0])));
+        }
+        if (edit != null && edit.isShown()) tips.add(new TipOverlay.Tip(edit, wh, ws).point(edit, L.t("Improve"), L.t("Tap it to polish, or say:"))
+                .preview(TipOverlay.PREVIEW_SAY, "“" + L.t("Make it more polite") + "”", "“" + L.t("Fix my grammar") + "”"));
 
-        // 2 · the smart bubble and its three modes (slid fully out while it's explained)
+        // 4 · the multi-use smart bubble and its modes   5 · its three buttons while it listens
         boolean hasAsk = ask != null && ask.view() != null && ask.view().isShown();
         if (hasAsk) {
             String mode = prefs.askMode();
-            String tap = "general".equals(mode) ? L.t("Ask any quick question") : L.t("Get it in") + " " + learning;
-            tips.add(new TipOverlay.Tip(ask.view(), L.t("Your smart bubble"), L.t("Always available"))
-                    .point(ask.view(), L.t("Tap and talk"), tap)
+            tips.add(new TipOverlay.Tip(ask.view(), L.t("Multi-use smart bubble"), L.t("Always available"))
+                    .list(true,
+                            new TipOverlay.Item(R.drawable.ic_mode_translate, L.t("Translate"), L.t("Say anything, get it in") + " " + learning),
+                            new TipOverlay.Item(R.drawable.ic_mode_lean, L.t("Mostly translate"), L.t("Translates, and answers word questions")),
+                            new TipOverlay.Item(R.drawable.ic_mode_general, L.t("Assistant"), L.t("Quick answers to anything")))
                     .onShow(() -> { if (ask != null) ask.peek(); }));
-            // its three buttons only exist while it listens: a small drawing of them + one line each
             tips.add(new TipOverlay.Tip(ask.view(), L.t("While it listens"), L.t("Three buttons under the waveform"))
-                    .preview(TipOverlay.PREVIEW_BUTTONS, Icons.face(mode))
-                    .list(null,
+                    .buttons(Icons.face(mode),
                             new TipOverlay.Item(R.drawable.ic_keyboard, L.t("Type it"), L.t("Write instead of talking")),
                             new TipOverlay.Item(R.drawable.ic_school, L.t("Lessons"), L.t("Your daily practice")),
                             new TipOverlay.Item(Icons.face(mode), L.t("Mode"), L.t("Translate, Mostly translate or Assistant")))
                     .onShow(() -> { if (ask != null) ask.peek(); }));
         }
 
-        // 3 · hold the writing bubble   4 · hold the smart bubble
+        // 6 · hold the writing bubble   7 · hold the smart bubble
         tips.add(new TipOverlay.Tip(bubble, L.t("Press and hold"), null)
-                .point(bubble, L.t("Hold me"), L.t("Last dictations") + "\n" + L.t("Settings"))
-                .preview(TipOverlay.PREVIEW_MENU)
+                .point(bubble, L.t("Hold me"), L.t("Last dictations"))
+                .preview(TipOverlay.PREVIEW_MENU, L.t("See you at 7 at the café"), L.t("Can you send me the file?"))
                 .onShow(() -> { if (ask != null) ask.unpeek(); }));
         if (hasAsk) tips.add(new TipOverlay.Tip(ask.view(), L.t("Press and hold"), null)
-                .point(ask.view(), L.t("Hold me"), L.t("Settings"))
+                .point(ask.view(), L.t("Hold me"), L.t("Opens Settings"))
                 .onShow(() -> { if (ask != null) ask.peek(); }));
 
         TipOverlay ov = new TipOverlay(this, tips, () -> {
@@ -1763,6 +1771,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
+        ov.setFaded(bubble, ask != null ? ask.view() : null);
+        ov.setStripDp(prefs.bubbleBtnDp());
         try { wm.addView(ov, p); popup = ov; }
         catch (Exception e) { Diag.error("tips", e); }
     }

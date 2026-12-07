@@ -15,6 +15,8 @@ public final class Theme {
     public final boolean arc;
     /** Bubblegum hearts: the bubble dances and hearts fly while you talk. */
     public final boolean hearts;
+    /** Has an effect that can cover the whole screen (the "Full-screen effects" switch only shows for these). */
+    public final boolean fullFx;
     public final int stripBg, stripFg, stripDim;
 
     private Theme(String id, String name, String blurb, int capsule, int stroke, float strokeDp, float cornerDp,
@@ -29,6 +31,7 @@ public final class Theme {
         this.square = square; this.matrix = matrix;
         this.arc = "arc".equals(id);
         this.hearts = "hearts".equals(id);
+        this.fullFx = hearts || matrix;
         this.stripBg = stripBg; this.stripFg = stripFg; this.stripDim = stripDim;
     }
 
@@ -76,6 +79,13 @@ public final class Theme {
                     Color.rgb(0, 120, 25), Color.rgb(0, 95, 20), Color.rgb(0, 255, 65), Color.rgb(200, 255, 0),
                     true, true, Color.argb(246, 0, 8, 0), Color.rgb(0, 255, 65), Color.argb(150, 0, 160, 40)),
     };
+
+    /** What the full-screen effect does, for the settings switch. */
+    public String fullFxBlurb() {
+        if (matrix) return "Code rain covers the whole screen while you talk. Off: only around the bubble.";
+        if (hearts) return "Hearts fly across the whole screen while you talk. Off: only around the bubble.";
+        return "The effect covers the whole screen while you talk. Off: only around the bubble.";
+    }
 
     public static Theme byId(String id) {
         for (Theme t : ALL) if (t.id.equals(id)) return t;

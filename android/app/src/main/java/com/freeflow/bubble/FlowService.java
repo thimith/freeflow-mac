@@ -1177,7 +1177,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         removeFx();
         if (!fxAllowed()) return;
         boolean saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode();
-        boolean full = prefs.effectsFull() && !saver;
+        boolean full = prefs.effectsFull() && theme.fullFx && !saver;
         HeartFx f = theme.matrix ? new MatrixRainFx(this, full) : new HeartFx(this, full);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,

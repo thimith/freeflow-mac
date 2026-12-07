@@ -46,8 +46,8 @@ public final class Prefs {
     public long supportAskAtMs() { return p.getLong("supportAskAt", 0); }
     public void supportAskAtMs(long v) { p.edit().putLong("supportAskAt", v).apply(); }
 
-    /** Theme effects (Bubblegum hearts, Matrix code rain) cover the whole screen; off = only around the bubble. */
-    public boolean effectsFull() { return p.getBoolean("fxFull", true); }
+    /** Theme effects cover the whole screen (only themes with {@link Theme#fullFx}); off (default) = only around the bubble. */
+    public boolean effectsFull() { return p.getBoolean("fxFull", false); }
     public void effectsFull(boolean v) { p.edit().putBoolean("fxFull", v).apply(); }
 
     /** The one-time "long-press for settings" tip was shown. */

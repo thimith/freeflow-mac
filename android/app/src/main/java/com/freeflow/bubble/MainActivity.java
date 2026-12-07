@@ -332,8 +332,10 @@ public class MainActivity extends Activity {
         themeList.setOrientation(LinearLayout.VERTICAL);
         th.addView(themeList);
         buildThemes();
-        th.addView(toggle("Full-screen effects", "Bubblegum hearts and Matrix code rain cover the whole screen while you talk. Off: only around the bubble.",
-                prefs.effectsFull(), PURPLE, prefs::effectsFull));
+        fxHolder = new LinearLayout(this);
+        fxHolder.setOrientation(LinearLayout.VERTICAL);
+        th.addView(fxHolder);
+        buildFxToggle();
 
         // ── key
         LinearLayout key = card(root, "🔑", "Groq API key", "Free — powers voice, translation and ✨ edits");
@@ -1001,7 +1003,18 @@ public class MainActivity extends Activity {
 
     // ───────── themes ─────────
 
+    private LinearLayout fxHolder;
+
+    /** "Full-screen effects" only for themes that have one, described for that theme. */
+    private void buildFxToggle() {
+        if (fxHolder == null) return;
+        fxHolder.removeAllViews();
+        Theme t = Theme.byId(prefs.theme());
+        if (t.fullFx) fxHolder.addView(toggle("Full-screen effects", t.fullFxBlurb(), prefs.effectsFull(), PURPLE, prefs::effectsFull));
+    }
+
     private void buildThemes() {
+        buildFxToggle();
         themeList.removeAllViews();
         String cur = prefs.theme();
         int perRow = 4;

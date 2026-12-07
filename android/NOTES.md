@@ -68,6 +68,8 @@ Read this first in a new session. It's the state of the Android app and how Thie
 
 - **Matrix theme** (7 Dec 2026, option "I" from the bubble-shape canvas): pixel stair-step corners on the writing bubble, buttons, smart bubble, strip, translate menu and answer card (`MatrixFx.PixelDrawable`). Idle = nothing moves. Recording = glitch twitch + lime slice, and a status line typed above the strip (UPLINK / CONNECTION SECURE / AGENTS DETECTED…; the strip window is taller by `RecordingStrip.extraHeight`). Processing = falling code in the button; the dictation strip stays as a readout (DECRYPTING ▮▮▯ / PATCHING) then ACCESS GRANTED / PATCH APPLIED / SIGNAL LOST. Done = pixel check, error = pixel X. Code rain (`MatrixRainFx`) follows the Full-screen effects switch. All gated on `theme.matrix`.
 
+- **Full-screen effects** switch (Theme card): off by default, only shown for themes with `Theme.fullFx` (Bubblegum, Matrix; set it for new themes with a full-screen effect), text from `Theme.fullFxBlurb()`.
+
 ## Ideas discussed but not built
 
 - **Lottie** animations (welcome mascot, end-of-set celebration, waveform) — needs animation files; Thierry can pick them on lottiefiles.com and send links/files.

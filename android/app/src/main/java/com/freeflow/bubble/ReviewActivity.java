@@ -1204,17 +1204,8 @@ public class ReviewActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
         TextView again = pillBtn(L.t("Another set"), false, v -> generate());
-        TextView all = pillBtn(L.t("Add all"), true, v -> {
-            int before = words.size();
-            for (int i = 0; i < set.words.size(); i++) {
-                Learn.NewWord w = set.words.get(i);
-                if (!set.dropped.contains(i) && !Learn.inMyWords(c, w)) Learn.keep(c, prefs, w);
-            }
-            reloadWords();
-            for (Runnable p : paints) p.run();
-            if (words.size() == before) confirm(L.t("Already in My words"), 0xFF4ADE80);
-        });
-        Icons.lead(all, R.drawable.ic_add, 20);
+        TextView all = pillBtn(L.t("Done"), true, v -> showHome());
+        Icons.lead(all, R.drawable.ic_check, 18);
         equalRow(row, again, all);
     }
 

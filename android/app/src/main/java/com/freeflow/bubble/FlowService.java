@@ -1514,12 +1514,22 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         Diag.log("showing long-press tips");
         prefs.bubbleHintShown(true);
-        View main = tipCard(L.t("Hold the writing bubble for your last dictations and settings. Drag it to move it."));
-        popup = placeTip(main, bubble);
-        if (ask != null && ask.view() != null && ask.view().isShown())
-            popup2 = placeTip(tipCard(L.t("Hold the smart bubble to switch modes, review your Spanish and open settings.")), ask.view());
-        final View mine = popup;
-        h.postDelayed(() -> { if (popup == mine) closePopup(); }, 12000);
+        java.util.List<TipOverlay.Tip> tips = new java.util.ArrayList<>();
+        tips.add(new TipOverlay.Tip(bubble, L.t("Hold me"), L.t("Last dictations") + "\n" + L.t("Settings")));
+        if (ask != null && ask.view() != null && ask.view().isShown()) {
+            String learning = L.t(Dialects.byId(prefs.learnDialect()).baseName);
+            tips.add(new TipOverlay.Tip(ask.view(), L.t("Hold me"),
+                    L.t("Change the bubble function") + "\n" + L.t("Review") + " " + learning + "\n" + L.t("Settings")));
+        }
+        TipOverlay ov = new TipOverlay(this, tips, this::closePopup);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        try { wm.addView(ov, p); popup = ov; }
+        catch (Exception e) { Diag.error("tips", e); }
     }
 
     private View popup2;

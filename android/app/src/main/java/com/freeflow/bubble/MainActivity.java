@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
 
         // people who set things up before this version don't need the wizard
         if (!prefs.onboarded() && !prefs.groqKey().isEmpty() && accessibilityOn()) prefs.onboarded(true);
-        if (!prefs.onboarded()) { wizardStep = 0; showWizard(); }
+        if (!prefs.onboarded()) { obFresh(); wizardStep = 0; showWizard(); }
         else showMain();
         handleIntent(getIntent());
     }
@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
         for (View pv : new View[]{
                 pill("Check for updates", false, v -> checkUpdatesNow(true)),
                 pill("Report a bug", false, v -> reportBug()),
-                pill("Run setup again", false, v -> { wizardStep = 0; showWizard(); })}) {
+                pill("Run setup again", false, v -> restartAsNew())}) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.topMargin = dp(8);
             again.addView(pv, lp);
@@ -633,7 +633,7 @@ public class MainActivity extends Activity {
         if (wizardStep < 0 && updHolder != null && System.currentTimeMillis() - lastUpdateCheck > 15 * 60_000L) checkUpdatesNow(false);
         if (wizardStep >= 0) {
             // came back from Settings: move on by itself if that step is now done
-            if (wizardStep >= 1 && wizardStep <= 4 && stepDone(wizardStep)) wizardStep++;
+            if (wizardStep >= 5 && wizardStep <= 8 && stepDone(wizardStep)) wizardStep++;
             showWizard();
             return;
         }
@@ -1290,7 +1290,73 @@ public class MainActivity extends Activity {
 
     // ───────── first-run setup ─────────
 
-    private static final int STEPS = 7;   // 0 welcome · 1 mic · 2 accessibility · 3 battery · 4 key · 5 languages · 6 done
+    // 0 welcome · 1 main language · 2 learning · 3 languages you speak · 4 summary · 5 mic · 6 accessibility · 7 battery · 8 key · 9 done
+    private static final int STEPS = 10;
+
+    // what the language steps have picked so far (saved on the summary step)
+    private String obMain;
+    private String obLearn;            // dialect id, or null = not learning right now
+    private String obLevel = "A2";
+    private final java.util.List<String> obSpeak = new java.util.ArrayList<>();
+    private boolean obTranslate = true;
+
+    /** Start the language questions from scratch, guessing from the phone (like a brand-new install). */
+    private void obFresh() {
+        String phone = java.util.Locale.getDefault().getLanguage();
+        obMain = "en";
+        for (String[] l : Langs.SPOKEN) if (l[0].equals(phone)) obMain = phone;
+        obLearn = null;
+        obLevel = "A2";
+        obSpeak.clear();
+        obSpeak.add(obMain);
+        obTranslate = true;
+    }
+
+    /** "Spanish" + the phone's country if we have that variety (in Medellín → 🇨🇴), else the first one. */
+    private String obDefaultDialect(String base) {
+        String country = java.util.Locale.getDefault().getCountry();
+        for (Dialects.D d : Dialects.ALL) if (d.base.equals(base) && d.id.endsWith("-" + country)) return d.id;
+        for (Dialects.D d : Dialects.ALL) if (d.base.equals(base)) return d.id;
+        return null;
+    }
+
+    /** The "translate to" list worked out from the answers: learning language first, then the others, your own last. */
+    private java.util.List<String> obTranslateList() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (obLearn != null) {
+            String id = Langs.byId(obLearn) != null ? obLearn : prefs.variantFor(Dialects.byId(obLearn).base);
+            if (Langs.byId(id) == null) id = Dialects.byId(obLearn).base;
+            if (Langs.byId(id) != null) out.add(id);
+        }
+        java.util.List<String> order = new java.util.ArrayList<>(obSpeak);
+        order.remove(obMain);
+        order.add(obMain);
+        for (String code : order) {
+            if (obLearn != null && Dialects.byId(obLearn).base.equals(code)) continue;
+            String id = prefs.variantFor(code);
+            if (Langs.byId(id) == null) id = code;
+            if (Langs.byId(id) != null && !out.contains(id)) out.add(id);
+        }
+        return out;
+    }
+
+    private void obSave() {
+        prefs.primaryLanguage(obMain);
+        java.util.List<String> speak = new java.util.ArrayList<>();
+        speak.add(obMain);
+        if (obLearn != null && !speak.contains(Dialects.byId(obLearn).base)) speak.add(Dialects.byId(obLearn).base);
+        for (String c : obSpeak) if (!speak.contains(c)) speak.add(c);
+        prefs.myLanguages(speak);
+        if (obLearn != null) { prefs.learnDialect(obLearn); prefs.learnLevel(obLevel); }
+        prefs.translateTo(obTranslateList());
+        prefs.translateEnabled(obTranslate && !obTranslateList().isEmpty());
+        FlowService.reload();
+    }
+
+    private static String nameOf(String code) {
+        for (String[] l : Langs.SPOKEN) if (l[0].equals(code)) return l[1];
+        return Langs.spokenName(code);
+    }
 
     private boolean micAndNotifOk() {
         boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
@@ -1303,10 +1369,10 @@ public class MainActivity extends Activity {
 
     private boolean stepDone(int i) {
         switch (i) {
-            case 1: return micAndNotifOk();
-            case 2: return accessibilityOn();
-            case 3: return batteryOk();
-            case 4: return keyOk();
+            case 5: return micAndNotifOk();
+            case 6: return accessibilityOn();
+            case 7: return batteryOk();
+            case 8: return keyOk();
             default: return false;
         }
     }
@@ -1397,17 +1463,33 @@ public class MainActivity extends Activity {
         switch (wizardStep) {
             case 0: {
                 body.addView(hero(false));
-                body.addView(spaced(note("Setup takes about a minute: two permissions, one switch, and a free key. You can change everything later.")));
+                body.addView(spaced(note("Setup takes about two minutes: your languages, two permissions, one switch, and a free key. You can change everything later.")));
                 nav.addView(pill("Get started", true, v -> next()));
                 break;
             }
             case 1: {
+                obMainStep(body, nav);
+                break;
+            }
+            case 2: {
+                obLearnStep(body, nav);
+                break;
+            }
+            case 3: {
+                obSpeakStep(body, nav);
+                break;
+            }
+            case 4: {
+                obSummaryStep(body, nav);
+                break;
+            }
+            case 5: {
                 titleIcon(body, R.drawable.ic_mic, "Microphone", "So VoxFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
                 if (micAndNotifOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else nav.addView(pill("Allow", true, v -> askMicAndNotifications()));
                 break;
             }
-            case 2: {
+            case 6: {
                 titleIcon(body, R.drawable.ic_accessibility, "Turn on the bubble", "Turn on VoxFlow in your phone's Accessibility settings, then come back here.");
                 if (accessibilityOn()) { body.addView(ok("Turned on")); nav.addView(pill("Next", true, v -> next())); }
                 else {
@@ -1431,7 +1513,7 @@ public class MainActivity extends Activity {
                 }
                 break;
             }
-            case 3: {
+            case 7: {
                 titleIcon(body, R.drawable.ic_battery, "Keep it running", "Stops your phone from putting the bubble to sleep. VoxFlow uses almost no battery when you're not dictating.");
                 if (batteryOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else {
@@ -1440,7 +1522,7 @@ public class MainActivity extends Activity {
                 }
                 break;
             }
-            case 4: {
+            case 8: {
                 titleIcon(body, R.drawable.ic_key, "Your free voice key", "VoxFlow uses Groq to turn your voice into text. It's free — you just need a key.");
                 body.addView(note("1. Tap “Get a free key” and sign in (Google works).\n2. Tap “Create API Key”, give it any name, and copy it.\n3. Come back and tap “Paste”."));
                 EditText kf = field("gsk_…", prefs.groqKey(), true);
@@ -1462,20 +1544,6 @@ public class MainActivity extends Activity {
                 else nav.addView(pill("Skip for now", false, v -> next()));
                 break;
             }
-            case 5: {
-                titleIcon(body, R.drawable.ic_globe, "Your languages", "Which languages do you speak? VoxFlow follows you between them.");
-                myLangChips = hrow();
-                body.addView(scroll(myLangChips));
-                buildMyLangs();
-                body.addView(spaced(text("Do you want to translate messages?", 17, true, TEXT)));
-                body.addView(note("Adds a 文A button that translates what you typed into another language. Most people don't need it — you can turn it on later."));
-                LinearLayout c = hrow();
-                c.setPadding(0, dp(10), 0, 0);
-                c.addView(pill("Yes, add translation", prefs.translateEnabled(), v -> { prefs.translateEnabled(true); FlowService.reload(); next(); }));
-                c.addView(pill("No, just dictation", !prefs.translateEnabled(), v -> { prefs.translateEnabled(false); FlowService.reload(); next(); }));
-                body.addView(c);
-                break;
-            }
             default: {
                 prefs.onboarded(true);
                 WhatsNew.markSeen(prefs);   // fresh install: no "what's new" on top of the welcome
@@ -1494,6 +1562,161 @@ public class MainActivity extends Activity {
     }
 
     private void next() { wizardStep = Math.min(STEPS - 1, wizardStep + 1); showWizard(); }
+
+    /** "Run setup again": everything as on a brand-new install (your saved words and key stay). */
+    private void restartAsNew() {
+        prefs.onboarded(false);
+        prefs.bubbleHintShown(false);   // the hold tips show again too
+        obFresh();
+        wizardStep = 0;
+        showWizard();
+    }
+
+    // ───────── language steps ─────────
+
+    private LinearLayout obRow(String label, String right, boolean on, View.OnClickListener l) {
+        LinearLayout r = hrow();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(14), dp(11), dp(14), dp(11));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(on ? 0x244ADE80 : CARD);
+        g.setStroke(dp(1), on ? 0xFF4ADE80 : LINE);
+        r.setBackground(g);
+        r.addView(text(label, 15, on, TEXT), new LinearLayout.LayoutParams(0, -2, 1));
+        if (right != null) r.addView(text(right, 12, false, MUTED));
+        if (on && right == null) {
+            TextView ck = text("", 14, false, 0xFF4ADE80);
+            Icons.only(ck, R.drawable.ic_check, 20);
+            r.addView(ck);
+        }
+        if (l != null) r.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(6);
+        r.setLayoutParams(lp);
+        return r;
+    }
+
+    private void obMainStep(LinearLayout body, LinearLayout nav) {
+        if (obMain == null) obFresh();
+        titleIcon(body, R.drawable.ic_globe, "What's your main language?", "Lessons explain things in it, and it's the first language the writing bubble listens for.");
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(10), 0, 0);
+        for (String[] l : Langs.SPOKEN) {
+            if (l[0].equals("auto")) continue;
+            list.addView(obRow(l[1], null, l[0].equals(obMain), v -> {
+                obSpeak.remove(obMain);
+                obMain = l[0];
+                if (!obSpeak.contains(obMain)) obSpeak.add(0, obMain);
+                if (obLearn != null && Dialects.byId(obLearn).base.equals(obMain)) obLearn = null;
+                showWizard();
+            }));
+        }
+        body.addView(list);
+        nav.addView(pill("Next", true, v -> next()));
+    }
+
+    private void obLearnStep(LinearLayout body, LinearLayout nav) {
+        titleIcon(body, R.drawable.ic_school, "Are you learning a language?", "Lessons and the smart bubble focus on this one.");
+        java.util.List<String> bases = new java.util.ArrayList<>();
+        for (Dialects.D d : Dialects.ALL) if (!bases.contains(d.base) && !d.base.equals(obMain)) bases.add(d.base);
+        LinearLayout chips = hrow();
+        chips.setPadding(0, dp(12), 0, 0);
+        String curBase = obLearn == null ? "" : Dialects.byId(obLearn).base;
+        for (String b : bases) {
+            TextView ch = chip(L.t(baseName(b)), b.equals(curBase));
+            ch.setTextSize(14);
+            ch.setOnClickListener(v -> { obLearn = obDefaultDialect(b); showWizard(); });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            cl.setMarginEnd(dp(6));
+            chips.addView(ch, cl);
+        }
+        body.addView(scroll(chips));
+        if (obLearn != null) {
+            java.util.List<Dialects.D> vars = new java.util.ArrayList<>();
+            for (Dialects.D d : Dialects.ALL) if (d.base.equals(curBase)) vars.add(d);
+            if (vars.size() > 1) {
+                body.addView(spaced(text(L.t("Which") + " " + L.t(baseName(curBase)) + "?", 14, true, MUTED)));
+                LinearLayout vr = hrow();
+                vr.setPadding(0, dp(8), 0, 0);
+                for (Dialects.D d : vars) {
+                    String place = d.label.contains("·") ? d.label.substring(d.label.indexOf('·') + 1).trim() : d.label;
+                    TextView ch = chip(d.flag + "  " + L.t(place), d.id.equals(obLearn));
+                    ch.setTextSize(14);
+                    ch.setOnClickListener(v -> { obLearn = d.id; showWizard(); });
+                    LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+                    cl.setMarginEnd(dp(6));
+                    vr.addView(ch, cl);
+                }
+                body.addView(scroll(vr));
+            }
+            body.addView(spaced(text(L.t("Your level"), 14, true, MUTED)));
+            LinearLayout lv = hrow();
+            lv.setPadding(0, dp(8), 0, 0);
+            String[][] LV = {{"A1", "Just starting"}, {"A2", "I get by"}, {"B1", "Pretty good"}};
+            for (String[] x : LV) {
+                TextView ch = chip(L.t(x[1]), x[0].equals(obLevel));
+                ch.setTextSize(14);
+                ch.setOnClickListener(v -> { obLevel = x[0]; showWizard(); });
+                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+                cl.setMarginEnd(dp(6));
+                lv.addView(ch, cl);
+            }
+            body.addView(scroll(lv));
+            nav.addView(pill("Next", true, v -> next()));
+        }
+        nav.addView(pill("Not right now", false, v -> { obLearn = null; next(); }));
+    }
+
+    private static String baseName(String base) {
+        for (Dialects.D d : Dialects.ALL) if (d.base.equals(base)) return d.baseName;
+        return base;
+    }
+
+    private void obSpeakStep(LinearLayout body, LinearLayout nav) {
+        titleIcon(body, R.drawable.ic_mic, "Which languages will you speak to VoxFlow?", "The writing bubble only listens for these, so it doesn't mishear.");
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(10), 0, 0);
+        String learnBase = obLearn == null ? null : Dialects.byId(obLearn).base;
+        list.addView(obRow(nameOf(obMain), L.t("main"), true, null));
+        if (learnBase != null) list.addView(obRow(Dialects.byId(obLearn).flag + "  " + nameOf(learnBase), L.t("learning"), true, null));
+        for (String[] l : Langs.SPOKEN) {
+            String code = l[0];
+            if (code.equals("auto") || code.equals(obMain) || code.equals(learnBase)) continue;
+            boolean on = obSpeak.contains(code);
+            list.addView(obRow(l[1], null, on, v -> {
+                if (!obSpeak.remove(code)) obSpeak.add(code);
+                showWizard();
+            }));
+        }
+        body.addView(list);
+        nav.addView(pill("Next", true, v -> next()));
+    }
+
+    private void obSummaryStep(LinearLayout body, LinearLayout nav) {
+        titleIcon(body, R.drawable.ic_check, "You're set", "Change any of this later in settings.");
+        java.util.List<String> speak = new java.util.ArrayList<>();
+        speak.add(obMain);
+        if (obLearn != null && !speak.contains(Dialects.byId(obLearn).base)) speak.add(Dialects.byId(obLearn).base);
+        for (String c : obSpeak) if (!speak.contains(c)) speak.add(c);
+        StringBuilder sp = new StringBuilder();
+        for (String c : speak) sp.append(sp.length() > 0 ? ", " : "").append(nameOf(c));
+        body.addView(spaced(obRow(L.t("You speak") + ":  " + sp, null, false, null)));
+        StringBuilder tr = new StringBuilder();
+        for (String id : obTranslateList()) { Langs.Lang lg = Langs.byId(id); if (lg != null) tr.append(tr.length() > 0 ? ", " : "").append(lg.flag).append(" ").append(lg.label); }
+        if (tr.length() > 0) body.addView(obRow(L.t("Writing bubble translates to") + ":  " + tr, null, false, null));
+        if (obLearn != null) {
+            Dialects.D d = Dialects.byId(obLearn);
+            body.addView(obRow(L.t("Lessons") + ":  " + nameOf(obMain) + " → " + d.flag + " " + L.t(d.baseName) + "  ·  " + obLevel, null, false, null));
+        }
+        if (tr.length() > 0) {
+            View t = toggle("Translate button in the writing bubble", "You can switch it off later under Features.", obTranslate, PURPLE, v -> obTranslate = v);
+            body.addView(spaced(t));
+        }
+        nav.addView(pill("Continue setup", true, v -> { obSave(); next(); }));
+    }
 
     private void title(LinearLayout body, String emoji, String title, String sub) {
         TextView e = text(emoji, 40, false, TEXT);

@@ -1,0 +1,75 @@
+# VoxFlow (Android) — handoff notes
+
+Read this first in a new session. It's the state of the Android app and how Thierry likes to work.
+
+## How Thierry works (follow these)
+
+- **Questions get answers only.** If he asks a question or describes a problem, explain and propose — don't edit, build or push.
+- **Build only on an explicit "go" / "build it" / "do it".** List the planned changes, then wait.
+- **Beta channel for every test build.** Publish publicly only when he asks ("push the update for the public").
+- Blunt, pragmatic answers; push back when something is a bad idea. Short replies; no recaps.
+- He tests on a **Samsung Galaxy S24** (Android 14, ~360×780 dp). Mockups help him decide — draw at that scale.
+- Never commit or embed a Groq API key in the app or repo. Users paste their own key.
+- The bug-report email in the app is his and approved for that use only; don't spread it elsewhere.
+- Don't trigger Mac or Windows builds (see CI below).
+
+## Repo, build, release
+
+- Repo `thimith/freeflow-mac`; Android app in `android/`, package `com.freeflow.bubble`, plain Java, minSdk 29, target/compile 35.
+- Work on branch **`beta`**. Push with `git -c push.negotiate=true push -q origin beta`.
+- CI: `.github/workflows/android.yml` builds on pushes to `main` and `beta` touching `android/**`.
+  - Version = `1.(run − 44)`, code = run number.
+  - beta → tag `android-beta-v<V>.<run>`, prerelease, APK `VoxFlow-v<V>-beta.apk`
+  - main → tag `android-v<V>.<run>`, public release, APK `VoxFlow-v<V>.apk`
+- **Public release** = `git push origin beta:main` (fast-forward). Update `WhatsNew.java` (bump `ID`, write `LATEST` lines + EN/FR/ES in `L.java`) before a public release.
+- Mac `build.yml` ignores `android/**`, `windows/**`, `remote/**`, `docs/**` — editing `build.yml` itself triggers a Mac build (cancel it).
+- Docs-only commits: add `[skip ci]` to the message to avoid a pointless APK build.
+- Commit trailer used in this project:
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` + the session line.
+- Download page: repo `thimith/voxflow` → https://thimith.github.io/voxflow/ (fetches the latest `android-v` release). The share button links there.
+- Remote config: `remote/android.json` (support text, model overrides like `ask_fast_model`).
+- Beta updates in the app: tap the version 7× in settings (`Prefs.betaUpdates`).
+- Last public release: **1.47**. Latest beta at time of writing: **1.61**.
+- Dependencies: Konfetti (`nl.dionsegijn:konfetti-xml:2.0.4`), `android.useAndroidX=true`. Size isn't a concern for him ("20 MB is fine") — cool libraries are welcome.
+- Icons: Material Symbols Rounded as VectorDrawables (`res/drawable/ic_*.xml`, viewport 960, `translateY=960`), generated from the `@material-symbols/svg-400` / `svg-300` npm packages (the workspace's shell can install npm packages; it can't browse websites like LottieFiles).
+- Fonts (SIL OFL, `assets/fonts/`): **Fraunces** for big titles/words (≥20 sp bold), **Nunito** for everything else — via `Fonts.apply()` in the `text()` helpers.
+
+## Names (use these everywhere)
+
+- **Writing bubble** — the 3-button bubble next to the keyboard: Improve (wand), Translate (文A), Dictate (mic).
+- **Smart bubble** — the round bubble at the screen edge you talk to. Modes: **Translate only** (thin globe), **Mostly translate** (thin smile), **Assistant** (thin sparkles). Icons via `Icons.face(mode)`; mode ids `translate` / `lean` / `general`.
+- **My List** — your saved words (not "My words"). Buttons say **+ My List** / **✓ My List**.
+- **Daily words** (not Discover), **Verbs** (the grammar section), **Learned** (a word you know; stays in the list).
+
+## Main files
+
+- `FlowService.java` — accessibility service: writing bubble, recording, insert/paste, Improve/Translate, smart-bubble flow (`askProcess` → `askAnswer`, `askText` for typed questions, `askSave` for + My List), first-run tips, settings-sync (`settingsSig`).
+- `AskBubble.java` — smart bubble UI: face, waveform strip, mode label above it, the 3 buttons under it (keyboard → lessons → mode), answer card (+ My List / Close), type box. Hold = opens settings.
+- `ReviewActivity.java` — the lessons: home page, Quiz my list, Daily words (4 rounds), Verbs, My List, Add a word, word card.
+- `Learn.java` — Daily words sets (`DailySet`, 6 words, rounds Meet → Recognise → Recall → Match), packs, known/seen, verb-quiz generation (JSON mode), streak (`practiced`, `streak`), mistakes.
+- `AskHistory.java` — saved words (weight: 1 = new … 0 = Learned; Show less halves it). `Backup.java` CSV backup in Download/VoxFlow.
+- `MainActivity.java` — settings + the first-run setup wizard (10 steps, fixed bottom button; language steps 1–4 built from `ob*` fields; "Run setup again" = fresh start).
+- `Groq.java` — Whisper + chat calls (`askQuick`, `askContext`, `voiceEdit` returns a `CHANGE:` summary into `lastChange`, `learnChat`, `learnJson`, `transcribeAs`). Retries once on rate limits.
+- `TipOverlay.java` (first-run tips with arrows), `MatchView.java` (drag-lines round), `Prism.java` (AGSL water unblur shader, Android 13+; falls back to blur), `FlowLayout.java` (wrapping chips), `Fonts.java`, `L.java` (EN/FR/ES strings, keyed by English).
+
+## Current behaviour (as of 1.61)
+
+- **Lessons home** (design "B"): date + 🔥 streak, greeting in the learning language, a compact top card (Daily words continue/start, or Quiz my list once done, with a round ▶), then a calm Practise list (Quiz my list, Verbs, My List, Add a word, Your mistakes). Paused exercises show a **▶ Continue** chip.
+- In an exercise: **← Home** pauses (place kept); **End** (top right) confirms, then discards (Daily words restart at round 1; scores reset).
+- **Quiz my list**: Learned (green, piggy-bank fly-in animation) / Show less / Next. Hint card: hold to unblur (water shader over the whole card, 5 s to clear); Tap to reveal at the bottom.
+- **Daily words**: 6 words, 4 rounds, misses come back within a round, mute icon top-right of the round header, **+ My List** in the middle button, results with a + per word and **Done**. Perfect set → confetti.
+- **Verbs**: collapsible tense menu (with All verbs / Irregular only switch inside), 2×2 multiple choice, full conjugation table + example after answering. First question loads alone, the rest in the background.
+- **My List**: newest first, score bar (5 blocks), Learned tag, Hide learned words switch, ✕ with Undo, tap a word for its card, + Add a word (type either language, check/edit the suggestion), ⋯ for export / restore / check words.
+- **Smart bubble**: tap = record with waveform + mode label above + 3 buttons below; answer card has + My List (only saved when tapped) and Close. Typed questions go through the same answer flow. Thierry is happy with tap-to-record as it is (decided 7 Dec 2026).
+- **Writing bubble**: Translate menu hides the language being typed (on-device detection, ≥70% confidence); Improve shows a short "what changed" chip above Undo.
+- **Setup wizard**: welcome ("A faster way to speak." / "The setup takes 2 minutes."), main language, learning language + flag variant + level, languages you speak, Your languages summary, mic, accessibility, battery, Groq key, done. First-run tips only after setup.
+
+## Ideas discussed but not built
+
+- **Lottie** animations (welcome mascot, end-of-set celebration, waveform) — needs animation files; Thierry can pick them on lottiefiles.com and send links/files.
+- **Rive** animated face for the smart bubble (reacts while listening/thinking/answering).
+- Support prompt timing (ask sooner, adjustable remotely) — offered, not approved.
+- Share message and download page still say "Free" — awaiting his yes to change.
+- Possible app rename for the language-learner focus (he dislikes lingo/lingua/ling; Vozly and Polyvox are taken).
+- **Play Store** prep: decide the app ID before publishing (it's permanent), back up the signing key (currently only in CI), a Play variant without the self-updater/coffee link, privacy policy, AAB build.
+- Discover/Daily words flowing into the main quiz over time (the old "quiz mix") — offered, no answer.

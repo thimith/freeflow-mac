@@ -1428,42 +1428,62 @@ public class MainActivity extends Activity {
 
     private void showWizard() {
         if (wizardStep < 0) wizardStep = 0;
-        ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(BG);
-        sv.setFitsSystemWindows(true);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(40));
-        sv.addView(root);
-        setContentView(sv);
+        LinearLayout frame = new LinearLayout(this);
+        frame.setOrientation(LinearLayout.VERTICAL);
+        frame.setBackgroundColor(BG);
+        frame.setFitsSystemWindows(true);
+        setContentView(frame);
 
         // progress dots
         LinearLayout dots = hrow();
         dots.setGravity(Gravity.CENTER);
+        dots.setPadding(0, dp(22), 0, dp(6));
         for (int i = 0; i < STEPS; i++) {
             View d = new View(this);
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(4));
+            g.setCornerRadius(dp(5));
             g.setColor(i == wizardStep ? PURPLE : i < wizardStep ? 0xFF6A5ACD : LINE);
             d.setBackground(g);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(i == wizardStep ? 22 : 8), dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(i == wizardStep ? 26 : 9), dp(9));
             lp.rightMargin = dp(6);
             dots.addView(d, lp);
         }
-        root.addView(dots);
+        frame.addView(dots);
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(22), dp(18), dp(22), dp(20));
+        sv.addView(root);
+        frame.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, dp(22), 0, 0);
         root.addView(body);
 
-        LinearLayout nav = hrow();
-        nav.setPadding(0, dp(24), 0, 0);
+        LinearLayout nav = hrow();   // filled by each step, then turned into the fixed bottom bar below
 
         switch (wizardStep) {
             case 0: {
-                body.addView(hero(false));
-                body.addView(spaced(note("Setup takes about two minutes: your languages, two permissions, one switch, and a free key. You can change everything later.")));
+                LinearLayout w = new LinearLayout(this);
+                w.setOrientation(LinearLayout.VERTICAL);
+                w.setGravity(Gravity.CENTER_HORIZONTAL);
+                w.setPadding(0, dp(70), 0, 0);
+                ImageView icon = new ImageView(this);
+                icon.setImageResource(R.mipmap.ic_launcher);
+                icon.setClipToOutline(true);
+                GradientDrawable round = new GradientDrawable();
+                round.setCornerRadius(dp(24));
+                icon.setBackground(round);
+                w.addView(icon, new LinearLayout.LayoutParams(dp(96), dp(96)));
+                TextView nm = text("VoxFlow", 34, true, TEXT);
+                nm.setPadding(0, dp(18), 0, dp(6));
+                w.addView(nm);
+                w.addView(text("A faster way to speak.", 19, false, TEXT));
+                TextView tk = text("The setup takes 2 minutes.", 15, false, 0x99FFFFFF);
+                tk.setPadding(0, dp(28), 0, 0);
+                w.addView(tk);
+                body.addView(w, new LinearLayout.LayoutParams(-1, -2));
                 nav.addView(pill("Get started", true, v -> next()));
                 break;
             }
@@ -1558,7 +1578,40 @@ public class MainActivity extends Activity {
             }
         }
         if (wizardStep > 0 && wizardStep < STEPS - 1) nav.addView(pill("Back", false, v -> { wizardStep--; showWizard(); }));
-        root.addView(nav);
+        frame.addView(bottomBar(nav));
+    }
+
+    /** The step's buttons as a fixed bottom bar: the first one big and full width, the rest as text links under it. */
+    private View bottomBar(LinearLayout nav) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setPadding(dp(22), dp(10), dp(22), dp(18));
+        java.util.List<View> kids = new java.util.ArrayList<>();
+        for (int i = 0; i < nav.getChildCount(); i++) kids.add(nav.getChildAt(i));
+        nav.removeAllViews();
+        LinearLayout links = hrow();
+        links.setGravity(Gravity.CENTER);
+        for (int i = 0; i < kids.size(); i++) {
+            View k = kids.get(i);
+            if (!(k instanceof TextView)) continue;
+            TextView src = (TextView) k;
+            if (i == 0) {
+                TextView big = text(src.getText().toString(), 17, true, TEXT);
+                big.setGravity(Gravity.CENTER);
+                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{PURPLE, BLUE});
+                g.setCornerRadius(dp(26));
+                big.setBackground(g);
+                big.setOnClickListener(v -> src.performClick());
+                bar.addView(big, new LinearLayout.LayoutParams(-1, dp(52)));
+            } else {
+                TextView link = text(src.getText().toString(), 15, false, 0xB3FFFFFF);
+                link.setPadding(dp(14), dp(12), dp(14), dp(4));
+                link.setOnClickListener(v -> src.performClick());
+                links.addView(link);
+            }
+        }
+        if (links.getChildCount() > 0) bar.addView(links, new LinearLayout.LayoutParams(-1, -2));
+        return bar;
     }
 
     private void next() { wizardStep = Math.min(STEPS - 1, wizardStep + 1); showWizard(); }
@@ -1577,14 +1630,15 @@ public class MainActivity extends Activity {
     private LinearLayout obRow(String label, String right, boolean on, View.OnClickListener l) {
         LinearLayout r = hrow();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(14), dp(11), dp(14), dp(11));
+        r.setPadding(dp(16), dp(4), dp(16), dp(4));
+        r.setMinimumHeight(dp(54));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(12));
+        g.setCornerRadius(dp(14));
         g.setColor(on ? 0x244ADE80 : CARD);
         g.setStroke(dp(1), on ? 0xFF4ADE80 : LINE);
         r.setBackground(g);
-        r.addView(text(label, 15, on, TEXT), new LinearLayout.LayoutParams(0, -2, 1));
-        if (right != null) r.addView(text(right, 12, false, MUTED));
+        r.addView(text(label, 17, on, TEXT), new LinearLayout.LayoutParams(0, -2, 1));
+        if (right != null) r.addView(text(right, 13, false, MUTED));
         if (on && right == null) {
             TextView ck = text("", 14, false, 0xFF4ADE80);
             Icons.only(ck, R.drawable.ic_check, 20);
@@ -1592,7 +1646,7 @@ public class MainActivity extends Activity {
         }
         if (l != null) r.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(6);
+        lp.bottomMargin = dp(8);
         r.setLayoutParams(lp);
         return r;
     }
@@ -1617,53 +1671,55 @@ public class MainActivity extends Activity {
         nav.addView(pill("Next", true, v -> next()));
     }
 
+    /** A big wizard chip (16 sp, roomy), purple when picked. */
+    private TextView wchip(String label, boolean on, View.OnClickListener l) {
+        TextView t = text(label, 16, on, TEXT);
+        t.setPadding(dp(16), dp(10), dp(16), dp(10));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(22));
+        g.setColor(on ? PURPLE : CARD);
+        g.setStroke(dp(1), on ? PURPLE : LINE);
+        t.setBackground(g);
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private FlowLayout flow() {
+        FlowLayout f = new FlowLayout(this, dp(8), dp(8));
+        f.setPadding(0, dp(12), 0, dp(4));
+        return f;
+    }
+
     private void obLearnStep(LinearLayout body, LinearLayout nav) {
-        titleIcon(body, R.drawable.ic_school, "Are you learning a language?", "Lessons and the smart bubble focus on this one.");
+        titleIcon(body, R.drawable.ic_school, "Are you learning a language?", "Lessons and the smart bubble focus on it.");
         java.util.List<String> bases = new java.util.ArrayList<>();
         for (Dialects.D d : Dialects.ALL) if (!bases.contains(d.base) && !d.base.equals(obMain)) bases.add(d.base);
-        LinearLayout chips = hrow();
-        chips.setPadding(0, dp(12), 0, 0);
         String curBase = obLearn == null ? "" : Dialects.byId(obLearn).base;
-        for (String b : bases) {
-            TextView ch = chip(L.t(baseName(b)), b.equals(curBase));
-            ch.setTextSize(14);
-            ch.setOnClickListener(v -> { obLearn = obDefaultDialect(b); showWizard(); });
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-            cl.setMarginEnd(dp(6));
-            chips.addView(ch, cl);
-        }
-        body.addView(scroll(chips));
+        FlowLayout chips = flow();
+        chips.setPadding(0, dp(18), 0, dp(4));
+        for (String b : bases) chips.addView(wchip(L.t(baseName(b)), b.equals(curBase), v -> { obLearn = obDefaultDialect(b); showWizard(); }));
+        body.addView(chips);
         if (obLearn != null) {
             java.util.List<Dialects.D> vars = new java.util.ArrayList<>();
             for (Dialects.D d : Dialects.ALL) if (d.base.equals(curBase)) vars.add(d);
             if (vars.size() > 1) {
-                body.addView(spaced(text(L.t("Which") + " " + L.t(baseName(curBase)) + "?", 14, true, MUTED)));
-                LinearLayout vr = hrow();
-                vr.setPadding(0, dp(8), 0, 0);
+                TextView wh = text(L.t("Which") + " " + L.t(baseName(curBase)) + "?", 15, true, MUTED);
+                wh.setPadding(0, dp(18), 0, 0);
+                body.addView(wh);
+                FlowLayout vr = flow();
                 for (Dialects.D d : vars) {
                     String place = d.label.contains("·") ? d.label.substring(d.label.indexOf('·') + 1).trim() : d.label;
-                    TextView ch = chip(d.flag + "  " + L.t(place), d.id.equals(obLearn));
-                    ch.setTextSize(14);
-                    ch.setOnClickListener(v -> { obLearn = d.id; showWizard(); });
-                    LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-                    cl.setMarginEnd(dp(6));
-                    vr.addView(ch, cl);
+                    vr.addView(wchip(d.flag + "  " + L.t(place), d.id.equals(obLearn), v -> { obLearn = d.id; showWizard(); }));
                 }
-                body.addView(scroll(vr));
+                body.addView(vr);
             }
-            body.addView(spaced(text(L.t("Your level"), 14, true, MUTED)));
-            LinearLayout lv = hrow();
-            lv.setPadding(0, dp(8), 0, 0);
+            TextView yl = text(L.t("Your level"), 15, true, MUTED);
+            yl.setPadding(0, dp(18), 0, 0);
+            body.addView(yl);
+            FlowLayout lv = flow();
             String[][] LV = {{"A1", "Just starting"}, {"A2", "I get by"}, {"B1", "Pretty good"}};
-            for (String[] x : LV) {
-                TextView ch = chip(L.t(x[1]), x[0].equals(obLevel));
-                ch.setTextSize(14);
-                ch.setOnClickListener(v -> { obLevel = x[0]; showWizard(); });
-                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-                cl.setMarginEnd(dp(6));
-                lv.addView(ch, cl);
-            }
-            body.addView(scroll(lv));
+            for (String[] x : LV) lv.addView(wchip(L.t(x[1]), x[0].equals(obLevel), v -> { obLevel = x[0]; showWizard(); }));
+            body.addView(lv);
             nav.addView(pill("Next", true, v -> next()));
         }
         nav.addView(pill("Not right now", false, v -> { obLearn = null; next(); }));
@@ -1696,7 +1752,7 @@ public class MainActivity extends Activity {
     }
 
     private void obSummaryStep(LinearLayout body, LinearLayout nav) {
-        titleIcon(body, R.drawable.ic_check, "You're set", "Change any of this later in settings.");
+        titleIcon(body, R.drawable.ic_check, "Your languages", "Change any of this later in settings.");
         java.util.List<String> speak = new java.util.ArrayList<>();
         speak.add(obMain);
         if (obLearn != null && !speak.contains(Dialects.byId(obLearn).base)) speak.add(Dialects.byId(obLearn).base);
@@ -1724,7 +1780,9 @@ public class MainActivity extends Activity {
         TextView t = text(title, 26, true, TEXT);
         t.setPadding(0, dp(10), 0, dp(6));
         body.addView(t);
-        body.addView(text(sub, 15, false, 0xFFCFCFE0));
+        TextView st = text(sub, 16, false, 0xFFCFCFE0);
+        st.setLineSpacing(dp(3), 1f);
+        body.addView(st);
     }
 
     /** Setup step header with a Material icon in a soft circle. */
@@ -1739,7 +1797,9 @@ public class MainActivity extends Activity {
         TextView t = text(title, 26, true, TEXT);
         t.setPadding(0, dp(12), 0, dp(6));
         body.addView(t);
-        body.addView(text(sub, 15, false, 0xFFCFCFE0));
+        TextView st = text(sub, 16, false, 0xFFCFCFE0);
+        st.setLineSpacing(dp(3), 1f);
+        body.addView(st);
     }
 
     private View spaced(View v) {

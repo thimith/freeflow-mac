@@ -1508,20 +1508,48 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     /** One time only: point out that long-pressing the bubble opens settings. */
     private void showFirstHint() {
         if (prefs.bubbleHintShown()) return;
+        if (!prefs.onboarded()) return;   // never in the middle of setup: the tips come once it's finished
         if (!shown || recording || busy || popup != null) {
             Diag.log("tip waiting (" + (!shown ? "bubble hidden" : recording ? "recording" : busy ? "busy" : "menu open") + ")");
             return;   // the next time the bubble shows, it tries again
         }
-        Diag.log("showing long-press tips");
+        Diag.log("showing first-run tips");
         prefs.bubbleHintShown(true);
+        String learning = L.t(Dialects.byId(prefs.learnDialect()).baseName);
         java.util.List<TipOverlay.Tip> tips = new java.util.ArrayList<>();
-        tips.add(new TipOverlay.Tip(bubble, L.t("Hold me"), L.t("Last dictations") + "\n" + L.t("Settings")));
-        if (ask != null && ask.view() != null && ask.view().isShown()) {
-            String learning = L.t(Dialects.byId(prefs.learnDialect()).baseName);
-            tips.add(new TipOverlay.Tip(ask.view(), L.t("Hold me"),
-                    L.t("Change the bubble function") + "\n" + L.t("Review") + " " + learning + "\n" + L.t("Settings")));
+
+        // 1 · what each writing-bubble button does (only the ones switched on)
+        TipOverlay.Tip w = new TipOverlay.Tip(bubble, L.t("Your writing bubble"), L.t("It shows up whenever you're typing."));
+        if (edit != null && edit.isShown()) w.point(edit, L.t("Improve"), L.t("Fixes and polishes your text"));
+        if (tr != null && tr.isShown()) w.point(tr, L.t("Translate"), L.t("Into another language"));
+        if (mic != null && mic.isShown()) w.point(mic, L.t("Dictate"), L.t("Talk instead of typing"));
+        tips.add(w);
+
+        // 2 · the smart bubble and its three modes (slid fully out while it's explained)
+        boolean hasAsk = ask != null && ask.view() != null && ask.view().isShown();
+        if (hasAsk) {
+            String mode = prefs.askMode();
+            String tap = "translate".equals(mode) ? L.t("Say anything, get it in") + " " + learning
+                    : "general".equals(mode) ? L.t("Ask any quick question")
+                    : L.t("Ask “how do you say… in") + " " + learning + "?” " + L.t("or any quick question");
+            tips.add(new TipOverlay.Tip(ask.view(), L.t("Your smart bubble"), L.t("Always waiting at the edge of your screen."))
+                    .point(ask.view(), L.t("Tap and talk"), tap)
+                    .list(L.t("Three modes. Its face shows which one is on."),
+                            new TipOverlay.Item(R.drawable.ic_globe, L.t("Translate only"), L.t("Say anything, get it in") + " " + learning),
+                            new TipOverlay.Item(R.drawable.ic_smile, L.t("Mostly translate"), L.t("Translates, and answers questions about words")),
+                            new TipOverlay.Item(R.drawable.ic_ask, L.t("Ask anything"), L.t("Quick answers to any question")))
+                    .onShow(() -> { if (ask != null) ask.peek(); }));
         }
-        TipOverlay ov = new TipOverlay(this, tips, this::closePopup);
+
+        // 3 · hold the writing bubble   4 · hold the smart bubble
+        tips.add(new TipOverlay.Tip(bubble, L.t("Press and hold"), null)
+                .point(bubble, L.t("Hold me"), L.t("Last dictations") + "\n" + L.t("Settings"))
+                .onShow(() -> { if (ask != null) ask.unpeek(); }));
+        if (hasAsk) tips.add(new TipOverlay.Tip(ask.view(), L.t("Press and hold"), null)
+                .point(ask.view(), L.t("Hold me"), L.t("Change the bubble function") + "\n" + L.t("Review") + " " + learning + "\n" + L.t("Settings"))
+                .onShow(() -> { if (ask != null) ask.peek(); }));
+
+        TipOverlay ov = new TipOverlay(this, tips, () -> { if (ask != null) ask.unpeek(); closePopup(); });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,

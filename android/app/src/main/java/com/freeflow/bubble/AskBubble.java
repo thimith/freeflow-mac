@@ -253,6 +253,12 @@ final class AskBubble {
     }
 
     /** In use: fully out, solid. */
+    /** Slide fully out for a moment (first-run tips) without changing whether it's "awake". */
+    void peek() { root.animate().cancel(); root.animate().translationX(0).alpha(1f).setDuration(180).start(); }
+
+    /** Back to how it was before peek(). */
+    void unpeek() { if (!awake) sleep(true); }
+
     void wake() {
         awake = true;
         root.animate().translationX(0).alpha(1f).setDuration(140).start();

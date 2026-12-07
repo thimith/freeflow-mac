@@ -271,7 +271,11 @@ public class MainActivity extends Activity {
         LinearLayout lv = hrow();
         lv.setGravity(Gravity.CENTER_VERTICAL);
         lv.setPadding(0, dp(6), 0, 0);
-        lv.addView(text(L.t("My level"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
+        LinearLayout lvOuter = hrow();   // the label stays put; only the levels scroll sideways
+        lvOuter.setGravity(Gravity.CENTER_VERTICAL);
+        lvOuter.setPadding(0, dp(6), 0, 0);
+        lvOuter.addView(text(L.t("My level"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
+        lv.setPadding(0, 0, 0, 0);
         java.util.List<TextView> lvPills = new java.util.ArrayList<>();
         for (String lvl : Learn.LEVELS) {
             TextView lp2 = pill(lvl, lvl.equals(prefs.learnLevel()), null);
@@ -283,7 +287,8 @@ public class MainActivity extends Activity {
             ll.setMarginEnd(dp(4));
             lv.addView(lp2, ll);
         }
-        ak.addView(scroll(lv));
+        lvOuter.addView(scroll(lv), new LinearLayout.LayoutParams(0, -2, 1));
+        ak.addView(lvOuter);
         LinearLayout mx = hrow();
         mx.setGravity(Gravity.CENTER_VERTICAL);
         mx.setPadding(0, dp(6), 0, 0);
@@ -311,7 +316,7 @@ public class MainActivity extends Activity {
         ak.addView(akr);
 
         // ── bubble
-        LinearLayout bub = card(root, "🫧", "Writing bubble", "Tap a button to use it · drag to move it");
+        LinearLayout bub = card(root, "🫧", "Writing bubble", null);
         bub.addView(toggle("Only while typing", "Show the bubble only when the keyboard is open", prefs.onlyWithKeyboard(), BLUE,
                 v -> { prefs.onlyWithKeyboard(v); FlowService.reload(); }));
         bub.addView(toggle("Large bubble", "Bigger buttons, easier to hit", prefs.largeBubble(), BLUE,

@@ -96,6 +96,14 @@ public final class L {
         add("Writing bubble", "Bulle d'écriture", "Burbuja de escritura");
         add("Export, restore, check", "Exporter, restaurer, vérifier", "Exportar, restaurar, revisar");
         add("Translate only: say anything, get it in the language you're learning.\nMostly translate: translates, and answers if you ask about a word.\nAsk anything: quick answers to any question.", "Traduire seulement : dites n'importe quoi, obtenez-le dans la langue que vous apprenez.\nSurtout traduire : traduit, et répond si vous posez une question sur un mot.\nTout demander : des réponses rapides à toute question.", "Solo traducir: di cualquier cosa y recíbela en el idioma que aprendes.\nSobre todo traducir: traduce, y responde si preguntas por una palabra.\nPregunta lo que sea: respuestas rápidas a cualquier pregunta.");
+        add("Match", "Associer", "Emparejar");
+        add("Link each word to its meaning.", "Reliez chaque mot à son sens.", "Une cada palabra con su significado.");
+        add("Sound off", "Son coupé", "Sonido apagado");
+        add("Sound on", "Son activé", "Sonido activado");
+        add("Tap + to add a word to My words.", "Touchez + pour ajouter un mot à Mes mots.", "Toca + para añadir una palabra a Mis palabras.");
+        add("Add all", "Tout ajouter", "Añadir todas");
+        add("In My words", "Dans Mes mots", "En Mis palabras");
+        add("Hold to unblur", "Maintenez pour rendre net", "Mantén para enfocar");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

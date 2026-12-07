@@ -238,7 +238,11 @@ public final class Groq {
         return sanitize(chat(prefs, sys, text), text);
     }
 
+    /** The last Improve's "what changed" in a few words (e.g. "More formal"), or "". */
+    public static volatile String lastChange = "";
+
     public static String voiceEdit(Prefs prefs, String instruction, String text) throws Exception {
+        lastChange = "";
         String sys;
         String user;
         if (text == null || text.trim().isEmpty()) {
@@ -247,12 +251,28 @@ public final class Groq {
                     + "Output ONLY that text, no preamble or quotes. Reply in the language of the request unless told otherwise.";
             user = instruction;
         } else {
-            sys = "You are a text-editing assistant built into the user's phone. Apply the user's spoken instruction to their text "
-                    + "and output ONLY the resulting text, which will replace it. No preamble, quotes or explanations. "
-                    + "Keep the original language unless the instruction asks for another one.";
+            sys = "You are a text-editing assistant built into the user's phone. Apply the user's spoken instruction to their text. "
+                    + "Reply in exactly this form:\nCHANGE: <what you changed, under 5 words, in " + Langs.spokenName(prefs.primaryLanguage())
+                    + ", e.g. \"More formal\", \"Shorter, friendlier\", \"Translated to Spanish\", \"Fixed spelling\", \"No change\">\n---\n"
+                    + "<the resulting text, which will replace theirs>\n"
+                    + "No other preamble, quotes or explanations. Keep the original language unless the instruction asks for another one.";
             user = "Instruction: " + instruction + "\n\n<text>\n" + text + "\n</text>";
         }
-        String out = sanitize(chat(prefs, sys, user), user);
+        String raw = chat(prefs, sys, user);
+        // pull off the short "what changed" line, if the model gave one
+        lastChange = "";
+        String trimmed = raw.trim();
+        if (trimmed.toUpperCase(java.util.Locale.ROOT).startsWith("CHANGE:")) {
+            int nl = trimmed.indexOf('\n');
+            String head = nl < 0 ? trimmed : trimmed.substring(0, nl);
+            lastChange = head.substring(7).trim().replace("\"", "");
+            String[] w = lastChange.split("\\s+");
+            if (w.length > 6) lastChange = "";   // too long to be a summary: skip it
+            trimmed = nl < 0 ? "" : trimmed.substring(nl + 1).trim();
+            if (trimmed.startsWith("---")) trimmed = trimmed.substring(3).trim();
+            raw = trimmed;
+        }
+        String out = sanitize(raw, user);
         if (out.isEmpty()) throw new GroqException("The AI returned nothing");
         return out;
     }

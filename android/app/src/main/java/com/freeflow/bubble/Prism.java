@@ -28,8 +28,8 @@ final class Prism {
             "  float e = 1.5 * px;\n" +
             "  float h = wave(p, t);\n" +
             "  float2 grad = float2(wave(p + float2(e, 0.0), t) - h, wave(p + float2(0.0, e), t) - h) / e;\n" +
-            "  float2 bend = grad * 60.0 * px * px * a;\n" +   // refraction through the ripples
-            "  float rad = 11.0 * px * a;\n" +                 // soft blur radius
+            "  float2 bend = grad * 80.0 * px * px * a;\n" +   // refraction through the ripples
+            "  float rad = 14.0 * px * a;\n" +                 // soft blur radius
             "  half4 acc = half4(0.0);\n" +
             "  float wsum = 0.0;\n" +
             "  for (int i = 0; i < 12; i++) {\n" +

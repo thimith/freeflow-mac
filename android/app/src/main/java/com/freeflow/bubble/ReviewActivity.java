@@ -702,7 +702,7 @@ public class ReviewActivity extends Activity {
         mask.setGravity(Gravity.CENTER);
         mask.setPadding(dp(10), dp(8), dp(10), dp(8));   // room for the ripples to spread
         hintBox.addView(mask, new LinearLayout.LayoutParams(-1, -2));
-        Prism pr = Prism.supported() ? new Prism(mask) : null;
+        Prism pr = Prism.supported() ? new Prism(hintBox) : null;   // the whole card goes under the water
         final Prism prism = pr != null && pr.ok() ? pr : null;
         if (prism == null) mask.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // the fallback blur needs software drawing
         TextView holdLbl = text(L.t("Hold to unblur"), 12, false, 0x99FFFFFF);
@@ -724,7 +724,7 @@ public class ReviewActivity extends Activity {
         Runnable tick = new Runnable() {
             @Override public void run() {
                 if (!holding[0] || revealed[0]) return;
-                clear[0] = Math.min(1f, clear[0] + 0.05f / 10f);   // every 50 ms → 10 s to clear
+                clear[0] = Math.min(1f, clear[0] + 0.05f / 5f);    // every 50 ms → 5 s to clear
                 applyBlur.run();
                 if (clear[0] < 1f) mask.postDelayed(this, 50);
             }

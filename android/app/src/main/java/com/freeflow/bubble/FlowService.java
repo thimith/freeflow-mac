@@ -809,7 +809,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     if (m == Mode.EDIT) {
                         rememberUndo(t);
                         ok = replaceWithRetry(t, out);
-                        if (ok) showUndo();
+                        if (ok) { showUndo(); showChangeChip(Groq.lastChange); }
                     } else { rememberUndo(t); ok = t.insert(this, out); }
                     if (ok && fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
                     else removeFxSoon();
@@ -1334,7 +1334,31 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (System.currentTimeMillis() - popupClosedAt < 350) return;   // this tap just closed it (outside-touch)
         if (!ready()) return;
         haptic(tr);
-        showMenu(false);
+        // leave out the language you're typing in (on-device detection, only when it's confident)
+        final String text = target == null ? "" : String.valueOf(target.selectedOrAll());
+        io.execute(() -> {
+            String base = detectLanguage(text);
+            h.post(() -> { typedBase = base; showMenu(false); });
+        });
+    }
+
+    /** The box's language ("en", "es"…) or null if unsure / too short. */
+    private String typedBase;
+
+    private String detectLanguage(String text) {
+        try {
+            String t = text == null ? "" : text.trim();
+            if (t.length() < 12) return null;
+            android.view.textclassifier.TextClassificationManager tcm = getSystemService(android.view.textclassifier.TextClassificationManager.class);
+            if (tcm == null) return null;
+            android.view.textclassifier.TextLanguage tl = tcm.getTextClassifier().detectLanguage(
+                    new android.view.textclassifier.TextLanguage.Request.Builder(t.length() > 600 ? t.substring(0, 600) : t).build());
+            if (tl.getLocaleHypothesisCount() == 0) return null;
+            android.icu.util.ULocale loc = tl.getLocale(0);
+            float conf = tl.getConfidenceScore(loc);
+            Diag.log("typed language: " + loc.getLanguage() + " (" + Math.round(conf * 100) + "%)");
+            return conf >= 0.7f ? loc.getLanguage() : null;
+        } catch (Throwable e) { return null; }
     }
 
     private void showMenu(boolean all) {
@@ -1366,7 +1390,11 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         } else {
             LinearLayout row = null;
             int n = 0;
-            for (String id : prefs.quickLangs()) {
+            java.util.List<String> ids = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.quickLangs()));
+            java.util.List<String> keep = new java.util.ArrayList<>();
+            for (String id : ids) if (typedBase == null || !id.split("-")[0].equals(typedBase)) keep.add(id);
+            if (!keep.isEmpty()) ids = keep;   // never leave the menu empty
+            for (String id : ids) {
                 Langs.Lang l = Langs.byId(id);
                 if (l == null) continue;
                 if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
@@ -1746,7 +1774,38 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         h.postDelayed(hideUndoTask, 6000);
     }
 
+    private View changeChip;
+
+    /** Above the Undo chip after Improve: what changed, in a few words ("More formal"). */
+    private void showChangeChip(String what) {
+        if (changeChip != null) { try { wm.removeView(changeChip); } catch (Exception ignored) { } changeChip = null; }
+        if (what == null || what.trim().isEmpty() || undoChip == null) return;
+        TextView chip = new TextView(this);
+        chip.setText(what.trim());
+        Icons.lead(chip, R.drawable.ic_improve, 15);
+        chip.setTextColor(Color.WHITE);
+        chip.setTextSize(13);
+        chip.setPadding(dp(12), dp(6), dp(14), dp(6));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xF21E1E28);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), 0xB3FFFFFF);
+        chip.setBackground(g);
+        chip.setElevation(dp(8));
+        WindowManager.LayoutParams up = (WindowManager.LayoutParams) undoChip.getLayoutParams();
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = up.gravity;
+        p.x = up.x;
+        p.y = up.y - dp(40);
+        try { wm.addView(chip, p); changeChip = chip; } catch (Exception ignored) { }
+    }
+
     private void hideUndo() {
+        if (changeChip != null) { try { wm.removeView(changeChip); } catch (Exception ignored) { } changeChip = null; }
         h.removeCallbacks(hideUndoTask);
         if (undoChip == null) return;
         try { wm.removeView(undoChip); } catch (Exception ignored) { }

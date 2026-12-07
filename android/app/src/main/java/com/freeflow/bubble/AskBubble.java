@@ -471,9 +471,9 @@ final class AskBubble {
         hideTypeButton();
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(roundBtn(R.drawable.ic_school, L.t("Lessons"), v -> host.askOpenLessons()));
-        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         row.addView(roundBtn(R.drawable.ic_keyboard, L.t("Type it"), v -> host.askTypeInstead()));
+        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
+        row.addView(roundBtn(R.drawable.ic_school, L.t("Lessons"), v -> host.askOpenLessons()));
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         final android.widget.ImageView modeBtn = roundBtn(Icons.face(prefs.askMode()), L.t("Mode"), null);
         modeBtn.setOnClickListener(v -> {

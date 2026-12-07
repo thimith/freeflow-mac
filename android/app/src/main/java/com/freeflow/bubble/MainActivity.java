@@ -325,8 +325,7 @@ public class MainActivity extends Activity {
         LinearLayout bub = card(root, "🫧", "Writing bubble", null);
         bub.addView(toggle("Only while typing", "Show the bubble only when the keyboard is open", prefs.onlyWithKeyboard(), BLUE,
                 v -> { prefs.onlyWithKeyboard(v); FlowService.reload(); }));
-        bub.addView(toggle("Large bubble", "Bigger buttons, easier to hit", prefs.largeBubble(), BLUE,
-                v -> { prefs.largeBubble(v); FlowService.reload(); }));
+        bub.addView(sizeSlider());
 
         // ── theme
         LinearLayout th = card(root, "🎨", "Theme", null);
@@ -2280,6 +2279,47 @@ public class MainActivity extends Activity {
         e.setBackground(g);
         e.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return e;
+    }
+
+    /** Bubble size: a 3-stop slider (Small / Medium / Large), resizes the bubble straight away. */
+    private View sizeSlider() {
+        String[] names = {"Small", "Medium", "Large"};
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(10), 0, dp(6));
+        LinearLayout head = hrow();
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(text("Bubble size", 16, true, TEXT), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView val = text(names[prefs.bubbleSize()], 14, false, MUTED);
+        head.addView(val);
+        box.addView(head);
+        android.widget.SeekBar sb = new android.widget.SeekBar(this);
+        sb.setMax(2);
+        sb.setProgress(prefs.bubbleSize());
+        sb.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        sb.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+        sb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF55556A));
+        sb.setPadding(dp(10), dp(12), dp(10), dp(4));
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
+                if (!user || v == prefs.bubbleSize()) return;
+                prefs.bubbleSize(v);
+                val.setText(L.t(names[v]));
+                FlowService.reload();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+        });
+        box.addView(sb);
+        LinearLayout labels = hrow();
+        labels.setPadding(dp(4), 0, dp(4), 0);
+        for (int i = 0; i < 3; i++) {
+            TextView t = text(names[i], 12, false, MUTED);
+            t.setGravity(i == 0 ? Gravity.START : i == 2 ? Gravity.END : Gravity.CENTER_HORIZONTAL);
+            labels.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        box.addView(labels);
+        return box;
     }
 
     private View toggle(String title, String sub, boolean value, int accent, BoolCb cb) {

@@ -112,7 +112,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     /** Keep the ask bubble right above the 3-button bubble. */
     private void dockAsk() {
         if (ask == null || bubble == null) return;
-        int bw = bubble.getWidth() > 0 ? bubble.getWidth() : dp(prefs.largeBubble() ? 54 : 48);
+        int bw = bubble.getWidth() > 0 ? bubble.getWidth() : dp(prefs.bubbleBtnDp() + 8);
         ask.dockTo(lp.gravity, lp.x, lp.y, bw);
     }
 
@@ -189,7 +189,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private String builtSig;
 
     private String settingsSig() {
-        return prefs.featDictate() + "," + prefs.featImprove() + "," + prefs.translateEnabled() + "," + prefs.largeBubble()
+        return prefs.featDictate() + "," + prefs.featImprove() + "," + prefs.translateEnabled() + "," + prefs.bubbleSize()
                 + "," + prefs.theme() + "," + prefs.bubbleLeft() + "," + prefs.askBubble();
     }
 
@@ -357,7 +357,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     private void buildBubble() {
         theme = Theme.byId(prefs.theme());
-        int btn = dp(prefs.largeBubble() ? 46 : 40);   // every button the same size → slim capsule
+        int btn = dp(prefs.bubbleBtnDp());   // every button the same size → slim capsule
         bubble = new LinearLayout(this);
         bubble.setOrientation(LinearLayout.VERTICAL);
         bubble.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1265,7 +1265,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         RecordingStrip st = new RecordingStrip(this, theme, this::cancelDictation);
         st.setElevation(dp(10));
         // same height as a bubble button → the ✕ is exactly the size of the stop circle
-        int hgt = dp(prefs.largeBubble() ? 46 : 40) + RecordingStrip.extraHeight(theme, getResources().getDisplayMetrics().density);
+        int hgt = dp(prefs.bubbleBtnDp()) + RecordingStrip.extraHeight(theme, getResources().getDisplayMetrics().density);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(STRIP_W), hgt,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,

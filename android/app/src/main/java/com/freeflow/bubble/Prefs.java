@@ -83,6 +83,11 @@ public final class Prefs {
     public void onlyWithKeyboard(boolean v) { p.edit().putBoolean("onlyWithKeyboard", v).apply(); }
 
     public boolean largeBubble() { return p.getBoolean("largeBubble", false); }
+    /** Bubble size: 0 small, 1 medium (default), 2 large. Old "Large bubble" on → large. */
+    public int bubbleSize() { return p.getInt("bubbleSize", largeBubble() ? 2 : 1); }
+    public void bubbleSize(int v) { p.edit().putInt("bubbleSize", Math.max(0, Math.min(2, v))).apply(); }
+    /** Button size in dp for the current bubble size. */
+    public int bubbleBtnDp() { int s = bubbleSize(); return s == 0 ? 34 : s == 2 ? 46 : 40; }
     /** Admin: also receive test (beta) builds. Hidden — tap the version 7 times. */
     public boolean betaUpdates() { return p.getBoolean("betaUpdates", false); }
     public void betaUpdates(boolean v) { p.edit().putBoolean("betaUpdates", v).apply(); }

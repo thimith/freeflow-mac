@@ -238,7 +238,7 @@ final class AskBubble {
         holdScreen(true);
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
         st.setElevation(dp(10));
-        int sh = dp(prefs.largeBubble() ? 46 : 40) + RecordingStrip.extraHeight(theme, dp);   // same size as the dictation strip
+        int sh = dp(prefs.bubbleBtnDp()) + RecordingStrip.extraHeight(theme, dp);   // same size as the dictation strip
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W), sh,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -301,7 +301,7 @@ final class AskBubble {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
-        int sh = dp(prefs.largeBubble() ? 46 : 40);
+        int sh = dp(prefs.bubbleBtnDp());
         p.x = lp.x + size + dp(6);                              // lined up with the waveform…
         p.y = Math.max(0, lp.y + (size - sh) / 2 - dp(30));     // …just above it
         try { wm.addView(t, p); modeTag = t; } catch (Exception ignored) { }
@@ -547,7 +547,7 @@ final class AskBubble {
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
-        int sh = dp(prefs.largeBubble() ? 46 : 40);
+        int sh = dp(prefs.bubbleBtnDp());
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
         p.x = lp.x + size + dp(6);                    // same x and width as the waveform strip
         p.y = lp.y + (size - sh) / 2 + sh + dp(8);   // just under it

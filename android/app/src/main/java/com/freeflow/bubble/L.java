@@ -676,6 +676,10 @@ public final class L {
         add("Languages I speak",
                 "Langues que je parle",
                 "Idiomas que hablo");
+        add("Bubble size", "Taille de la bulle", "Tamaño de la burbuja");
+        add("Small", "Petite", "Pequeña");
+        add("Medium", "Moyenne", "Mediana");
+        add("Large", "Grande", "Grande");
         add("Large bubble",
                 "Grande bulle",
                 "Burbuja grande");

@@ -44,11 +44,18 @@ public class TipOverlay extends View {
         String listHeading;
         final List<Item> items = new ArrayList<>();
         Runnable onShow;
+        int preview;                        // a small drawn picture of what holding opens: PREVIEW_MENU / PREVIEW_SETTINGS
         public Tip(View lit, String heading, String headingSub) { this.lit = lit; this.heading = heading; this.headingSub = headingSub; }
         public Tip point(View anchor, String title, String sub) { pointers.add(new Pointer(anchor, title, sub)); return this; }
         public Tip list(String heading, Item... its) { listHeading = heading; for (Item i : its) items.add(i); return this; }
         public Tip onShow(Runnable r) { onShow = r; return this; }
+        public Tip preview(int kind) { preview = kind; return this; }
     }
+
+    public static final int PREVIEW_MENU = 1, PREVIEW_SETTINGS = 2;
+
+    /** How dark the screen around the lit bubble gets (setup's own calm page can use a lighter veil). */
+    public void setDim(int color) { dim.setColor(color); invalidate(); }
 
     private final List<Tip> tips;
     private final Runnable onDone;
@@ -108,6 +115,50 @@ public class TipOverlay extends View {
         while (at < tips.size() && !tips.get(at).lit.isShown()) at++;
         if (at >= tips.size()) { if (anim != null) anim.cancel(); onDone.run(); return; }
         show();
+    }
+
+    /** A mini card: the hold menu (last dictations + settings) or the top of the settings screen. Returns its bottom. */
+    private float drawPreview(Canvas c, int kind, float x, float y, int w) {
+        float h = 118 * dp, r = 12 * dp;
+        RectF card = new RectF(x, y, x + w, y + h);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setColor(kind == PREVIEW_MENU ? 0xF21C1A2B : 0xF20F0F17);
+        line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(1 * dp); line.setColor(0x55C8BEFF);
+        bar.setColor(0x33FFFFFF);
+        c.drawRoundRect(card, r, r, fill);
+        c.drawRoundRect(card, r, r, line);
+        TextPaint hp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        hp.setColor(Color.WHITE); hp.setFakeBoldText(true); hp.setTextSize(10.5f * dp);
+        float px = x + 10 * dp, py = y + 18 * dp, inner = w - 20 * dp;
+        if (kind == PREVIEW_MENU) {
+            c.drawText(L.t("Last dictations"), px, py, hp);
+            float[] ws = {0.92f, 0.7f, 0.82f};
+            for (int i = 0; i < ws.length; i++) {
+                float ry = py + 10 * dp + i * 19 * dp;
+                c.drawRoundRect(new RectF(px, ry, px + inner, ry + 15 * dp), 5 * dp, 5 * dp, bar);
+                Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG); txt.setColor(0x66FFFFFF);
+                c.drawRoundRect(new RectF(px + 6 * dp, ry + 6 * dp, px + 6 * dp + (inner - 12 * dp) * ws[i], ry + 9 * dp), 2 * dp, 2 * dp, txt);
+            }
+            float fy = y + h - 12 * dp;
+            Drawable cog = getContext().getDrawable(R.drawable.ic_settings);
+            if (cog != null) { cog = cog.mutate(); cog.setTint(0xCCFFFFFF); cog.setBounds((int) px, (int) (fy - 11 * dp), (int) (px + 13 * dp), (int) (fy + 2 * dp)); cog.draw(c); }
+            TextPaint sp2 = new TextPaint(hp); sp2.setFakeBoldText(false); sp2.setColor(0xCCFFFFFF);
+            c.drawText(L.t("Settings"), px + 17 * dp, fy, sp2);
+        } else {
+            c.drawText(L.t("Settings"), px, py, hp);
+            Paint on = new Paint(Paint.ANTI_ALIAS_FLAG); on.setColor(0xFF7C4DFF);
+            Paint knob = new Paint(Paint.ANTI_ALIAS_FLAG); knob.setColor(Color.WHITE);
+            for (int i = 0; i < 4; i++) {
+                float ry = py + 10 * dp + i * 21 * dp;
+                c.drawRoundRect(new RectF(px, ry, px + inner, ry + 17 * dp), 5 * dp, 5 * dp, bar);
+                Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG); txt.setColor(0x66FFFFFF);
+                c.drawRoundRect(new RectF(px + 6 * dp, ry + 7 * dp, px + inner * (0.45f + 0.1f * (i % 2)), ry + 10 * dp), 2 * dp, 2 * dp, txt);
+                RectF sw = new RectF(px + inner - 24 * dp, ry + 4 * dp, px + inner - 6 * dp, ry + 13 * dp);
+                c.drawRoundRect(sw, 5 * dp, 5 * dp, on);
+                c.drawCircle(sw.right - 4.5f * dp, sw.centerY(), 3.5f * dp, knob);
+            }
+        }
+        return y + h;
     }
 
     private RectF rectOf(View v, int[] me) {
@@ -199,6 +250,9 @@ public class TipOverlay extends View {
                 c.drawPath(head, arrow);
             }
         }
+
+        // a small picture of what holding opens, under the label
+        if (t.preview != 0) floor = drawPreview(c, t.preview, labelX, floor, labelW) + 12 * dp;
 
         // the list (e.g. the three modes), under the labels
         if (!t.items.isEmpty()) {

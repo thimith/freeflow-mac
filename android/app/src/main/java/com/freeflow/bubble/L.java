@@ -118,6 +118,8 @@ public final class L {
         add("Tap here…", "Touchez ici…", "Toca aquí…");
         add("Skip the tour", "Passer la visite", "Saltar el recorrido");
         add("Start the tour", "Commencer la visite", "Empezar el recorrido");
+        add("Always available", "Toujours disponible", "Siempre disponible");
+        add("Now try it: tap the mic and talk.", "Essayez : touchez le micro et parlez.", "Pruébalo: toca el micrófono y habla.");
         add("Learning", "J'apprends", "Aprendo");
         add("Beginner", "Débutant", "Principiante");
         add("Elementary", "Élémentaire", "Básico");

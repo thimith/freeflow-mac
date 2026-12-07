@@ -1722,9 +1722,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             String tap = "translate".equals(mode) ? L.t("Say anything, get it in") + " " + learning
                     : "general".equals(mode) ? L.t("Ask any quick question")
                     : L.t("Ask “how do you say… in") + " " + learning + "?” " + L.t("or any quick question");
-            tips.add(new TipOverlay.Tip(ask.view(), L.t("Your smart bubble"), L.t("Always waiting at the edge of your screen."))
+            tips.add(new TipOverlay.Tip(ask.view(), L.t("Your smart bubble"), L.t("Always available"))
                     .point(ask.view(), L.t("Tap and talk"), tap)
-                    .list(L.t("Three modes. Its face shows which one is on."),
+                    .list(null,
                             new TipOverlay.Item(R.drawable.ic_mode_translate, L.t("Translate only"), L.t("Say anything, get it in") + " " + learning),
                             new TipOverlay.Item(R.drawable.ic_mode_lean, L.t("Mostly translate"), L.t("Translates, and answers questions about words")),
                             new TipOverlay.Item(R.drawable.ic_mode_general, L.t("Assistant"), L.t("Quick answers to any question")))
@@ -1734,11 +1734,14 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         // 3 · hold the writing bubble   4 · hold the smart bubble
         tips.add(new TipOverlay.Tip(bubble, L.t("Press and hold"), null)
                 .point(bubble, L.t("Hold me"), L.t("Last dictations") + "\n" + L.t("Settings"))
+                .preview(TipOverlay.PREVIEW_MENU)
                 .onShow(() -> { if (ask != null) ask.unpeek(); }));
         if (hasAsk) tips.add(new TipOverlay.Tip(ask.view(), L.t("Press and hold"), null)
                 .point(ask.view(), L.t("Hold me"), L.t("Settings"))
+                .preview(TipOverlay.PREVIEW_SETTINGS)
                 .onShow(() -> { if (ask != null) ask.peek(); }));
 
+        final boolean inSetup = tourOn;
         TipOverlay ov = new TipOverlay(this, tips, () -> {
             if (ask != null) ask.unpeek();
             closePopup();
@@ -1752,6 +1755,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
+        if (inSetup) ov.setDim(0xB30A0A10);   // ~70% in setup: only the calm setup page is behind, so the box and keyboard show
         try { wm.addView(ov, p); popup = ov; }
         catch (Exception e) { Diag.error("tips", e); }
     }

@@ -1316,9 +1316,10 @@ public class MainActivity extends Activity {
 
     // ───────── first-run setup ─────────
 
-    // 0 welcome · 1 main language · 2 learning · 3 languages you speak · 4 mic · 5 accessibility · 6 battery · 7 key · 8 meet your bubbles (tour) · 9 done
-    private static final int STEPS = 10;
+    // 0 welcome · 1 main language · 2 learning · 3 languages you speak · 4 mic · 5 accessibility · 6 battery · 7 key · 8 meet your bubbles (tour, then try it)
+    private static final int STEPS = 9;
     private static final int TOUR = 8;
+    private boolean obTourDone, obFocusTry;   // last step: tour finished/skipped → it turns into "You're set" + try box
 
     // what the language steps have picked so far (saved when leaving "languages you speak")
     private String obMain;
@@ -1341,6 +1342,7 @@ public class MainActivity extends Activity {
         obSpeak.add(obMain);
         obTranslate = true;
         obVarPicked = false; obLvlPicked = false; obEdit = -1;
+        obTourDone = false; obFocusTry = false;
         prefs.theme(Theme.ALL[0].id);   // fresh setup (new install, restored backup, Run setup again): first theme in the list
     }
 
@@ -1460,7 +1462,6 @@ public class MainActivity extends Activity {
 
     private void showWizard() {
         if (wizardStep < 0) wizardStep = 0;
-        if (wizardStep == TOUR && !accessibilityOn()) wizardStep++;   // no bubbles yet: the tips come later, on their own
         if (wizardStep != TOUR) FlowService.tour(null);   // tips during setup only on the tour step
         LinearLayout frame = new LinearLayout(this);
         frame.setOrientation(LinearLayout.VERTICAL);
@@ -1597,43 +1598,43 @@ public class MainActivity extends Activity {
                 else nav.addView(pill("Skip for now", false, v -> next()));
                 break;
             }
-            case TOUR: {
-                // the tips need the real bubbles on screen, and the writing bubble only shows while typing:
-                // tapping this box brings up the keyboard + bubbles, and the tour starts by itself
-                LinearLayout col = narrowCol(body);
-                titleIcon(col, R.drawable.ic_touch, "Meet your bubbles", "Tap the box below. Your bubbles appear next to the keyboard and we'll show you what each button does.");
-                prefs.bubbleHintShown(false);
-                FlowService.tour(() -> runOnUiThread(() -> { if (wizardStep == TOUR) next(); }));
-                EditText box = field("Tap here…", "", false);
-                box.setOnFocusChangeListener((v, has) -> { if (has) FlowService.startTourSoon(); });
-                col.addView(spaced(box));
-                nav.addView(pill("Start the tour", true, v -> {
-                    box.requestFocus();
-                    ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(box, 0);
-                    FlowService.startTourSoon();
-                }));
-                nav.addView(pill("Skip the tour", false, v -> { FlowService.tour(null); next(); }));
-                break;
-            }
             default: {
-                prefs.onboarded(true);
-                WhatsNew.markSeen(prefs);   // fresh install: no "what's new" on top of the welcome
+                // last step. With the bubbles on (accessibility), it starts as "Meet your bubbles": tapping the box brings up
+                // the keyboard + bubbles and the tour runs over this page. After "Got it" the same page becomes "You're set"
+                // with the keyboard kept on the box, to try it right away. Without accessibility: straight to "You're set".
+                boolean touring = accessibilityOn() && !obTourDone;
                 LinearLayout col = narrowCol(body);
-                titleIcon(col, R.drawable.ic_party, "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
-                        : "Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.");
-                EditText tryIt = field("Tap here, then tap the mic and talk…", "", false);
-                tryIt.setMinLines(2);
-                tryIt.setGravity(Gravity.TOP | Gravity.START);
-                col.addView(spaced(tryIt));
-                nav.addView(pill("Open settings", true, v -> showMain()));
+                EditText box = field(touring ? "Tap here…" : "Tap here, then tap the mic and talk…", "", false);
+                box.setMinLines(2);
+                box.setGravity(Gravity.TOP | Gravity.START);
+                android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (touring) {
+                    titleIcon(col, R.drawable.ic_touch, "Meet your bubbles", "Tap the box below. Your bubbles appear next to the keyboard and we'll show you what each button does.");
+                    prefs.bubbleHintShown(false);
+                    FlowService.tour(() -> runOnUiThread(() -> { obTourDone = true; obFocusTry = true; if (wizardStep == TOUR) showWizard(); }));
+                    box.setOnFocusChangeListener((v, has) -> { if (has) FlowService.startTourSoon(); });
+                    col.addView(spaced(box));
+                    nav.addView(pill("Start the tour", true, v -> { box.requestFocus(); imm.showSoftInput(box, 0); FlowService.startTourSoon(); }));
+                    nav.addView(pill("Skip the tour", false, v -> {
+                        FlowService.tour(null);
+                        prefs.bubbleHintShown(true);   // skipped on purpose: don't pop the tips up on the try box
+                        obTourDone = true;
+                        showWizard();
+                    }));
+                } else {
+                    FlowService.tour(null);
+                    prefs.onboarded(true);
+                    WhatsNew.markSeen(prefs);   // fresh install: no "what's new" on top of the welcome
+                    titleIcon(col, R.drawable.ic_party, "You're set", setupComplete() ? "Now try it: tap the mic and talk."
+                            : "Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.");
+                    col.addView(spaced(box));
+                    if (obFocusTry) { obFocusTry = false; box.post(() -> { box.requestFocus(); imm.showSoftInput(box, 0); }); }
+                    nav.addView(pill("Done", true, v -> showMain()));
+                }
                 break;
             }
         }
-        if (wizardStep > 0 && wizardStep < STEPS - 1) nav.addView(pill("Back", false, v -> {
-            wizardStep--;
-            if (wizardStep == TOUR && !accessibilityOn()) wizardStep--;   // the tour was skipped on the way here
-            showWizard();
-        }));
+        if (wizardStep > 0 && wizardStep < STEPS - 1) nav.addView(pill("Back", false, v -> { wizardStep--; showWizard(); }));
         frame.addView(bottomBar(nav));
     }
 
@@ -1774,6 +1775,13 @@ public class MainActivity extends Activity {
         String curBase = obLearn == null ? "" : Dialects.byId(obLearn).base;
         java.util.List<Dialects.D> vars = new java.util.ArrayList<>();
         for (Dialects.D d : Dialects.ALL) if (d.base.equals(curBase)) vars.add(d);
+        // neutral (no country) first, then the countries A–Z by the name shown
+        java.text.Collator col = java.text.Collator.getInstance();
+        java.util.Collections.sort(vars, (a, b) -> {
+            boolean na = !a.id.contains("-"), nb = !b.id.contains("-");
+            if (na != nb) return na ? -1 : 1;
+            return col.compare(L.t(placeOf(a)), L.t(placeOf(b)));
+        });
         boolean multi = vars.size() > 1;
 
         // only the first unanswered question is open (or one the user tapped to change)

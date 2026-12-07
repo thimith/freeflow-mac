@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 /**
  * The full-screen learning page.
- *   Quiz  → My words (your saved translations) | Discover (10 new words a day, then quiz them)
+ *   Quiz  → My List (your saved translations) | Discover (10 new words a day, then quiz them)
  *   List  → your words side by side
  *   Grammar → verbs: pick the tenses, multiple-choice conjugation
  */
@@ -39,7 +39,7 @@ public class ReviewActivity extends Activity {
     private android.widget.ScrollView sv;
     private TextView tabQuiz, tabList, tabGrammar, segMine, segDiscover;
     private List<Word> words = new ArrayList<>();
-    /** 0 = My words, 1 = Discover (inside the Quiz tab). */
+    /** 0 = My List, 1 = Discover (inside the Quiz tab). */
     private int quizSub = 0;
     /** What the phone's back gesture does on this screen (null = leave). */
     private Runnable back;
@@ -58,14 +58,14 @@ public class ReviewActivity extends Activity {
     private TextView countTv;
     private int lastCount = -1;
 
-    /** "My words · 124" top right — ticks up (green pulse) the moment you add one. */
+    /** "My List · 124" top right — ticks up (green pulse) the moment you add one. */
     private void updateCount() {
         int n = words.size();
-        if (lastCount >= 0 && n > lastCount) confirm("✓  " + L.t("Added to My words") + "  ·  " + n, 0xFF4ADE80);
-        else if (lastCount >= 0 && n < lastCount && !screen.equals("list")) confirm(L.t("Removed from My words"), 0xFFFF8A8A);
+        if (lastCount >= 0 && n > lastCount) confirm("✓  " + L.t("Added to My List") + "  ·  " + n, 0xFF4ADE80);
+        else if (lastCount >= 0 && n < lastCount && !screen.equals("list")) confirm(L.t("Removed from My List"), 0xFFFF8A8A);
         lastCount = n;
         if (countTv == null) return;
-        countTv.setText(L.t("My words") + " · " + n);
+        countTv.setText(L.t("My List") + " · " + n);
         if (lastCount >= 0 && n != lastCount) {
             countTv.setTextColor(n > lastCount ? 0xFF4ADE80 : 0xFFFF8A8A);
             countTv.animate().cancel();
@@ -180,7 +180,7 @@ public class ReviewActivity extends Activity {
         tabs.addView(tabList);
         tabs.addView(tabGrammar);
 
-        // inside Quiz: My words | Discover
+        // inside Quiz: My List | Discover
         subBar = new LinearLayout(this);
         subBar.setPadding(dp(18), dp(8), dp(18), dp(0));
         LinearLayout seg = new LinearLayout(this);
@@ -189,7 +189,7 @@ public class ReviewActivity extends Activity {
         sg.setCornerRadius(dp(12));
         sg.setColor(Color.rgb(28, 28, 38));
         seg.setBackground(sg);
-        segMine = segBtn(L.t("My words"), v -> { quizSub = 0; showQuiz(); });
+        segMine = segBtn(L.t("My List"), v -> { quizSub = 0; showQuiz(); });
         segDiscover = segBtn(L.t("Discover"), v -> { quizSub = 1; showQuiz(); });
         seg.addView(segMine, new LinearLayout.LayoutParams(0, dp(36), 1));
         seg.addView(segDiscover, new LinearLayout.LayoutParams(0, dp(36), 1));
@@ -220,7 +220,7 @@ public class ReviewActivity extends Activity {
     private android.widget.FrameLayout root;
     private TextView chip;
 
-    /** A small floating confirmation ("✓ Added to My words · 125") that fades after ~2 s. */
+    /** A small floating confirmation ("✓ Added to My List · 125") that fades after ~2 s. */
     private void confirm(String msg, int color) {
         if (root == null) return;
         if (chip != null) root.removeView(chip);
@@ -260,7 +260,7 @@ public class ReviewActivity extends Activity {
         gPickerOpen = false; gSel = null;
         bottom.setVisibility(View.GONE);
         int n = words.size();
-        body.addView(tile(R.drawable.ic_review, L.t("Quiz my words"),
+        body.addView(tile(R.drawable.ic_review, L.t("Quiz my list"),
                 n == 0 ? L.t("No saved words yet") : n + " " + L.t(n == 1 ? "word" : "words"),
                 v -> { quizSub = 0; showQuiz(); }));
         Learn.DailySet ds0 = Learn.dailySet(c);
@@ -342,7 +342,7 @@ public class ReviewActivity extends Activity {
         showMine();
     }
 
-    /** My words: one of your saved words, answer hidden until you tap. */
+    /** My List: one of your saved words, answer hidden until you tap. */
     private void showMine() {
         clear();
         if (words.isEmpty()) { empty(); return; }
@@ -400,13 +400,21 @@ public class ReviewActivity extends Activity {
 
         LinearLayout row = revealAndRow(hidden, wd.target, extra);
         // Learned: full score, sits out of the quiz, stays in your list
-        TextView learned = pillBtn(L.t("Learned"), false, v -> {
+        final View promptView = prompt;
+        TextView learned = pillBtn(L.t("Learned"), false, null);
+        learned.setTextColor(0xFF4ADE80);
+        Icons.lead(learned, R.drawable.ic_savings, 18);
+        GradientDrawable lg = new GradientDrawable();
+        lg.setCornerRadius(dp(18));
+        lg.setColor(0x224ADE80);
+        lg.setStroke(dp(1), 0xFF4ADE80);
+        learned.setBackground(lg);
+        learned.setOnClickListener(v -> {
             wd.weight = 0;
             AskHistory.setWeight(c, wd.at, 0);
-            current = pickNext();
-            showMine();
+            v.setEnabled(false);
+            flyIntoBank(wd.target, promptView, learned, () -> { current = pickNext(); showMine(); });
         });
-        Icons.lead(learned, R.drawable.ic_check, 18);
         // show less: halves how often it comes up, and fills its score one step
         TextView less = pillBtn(L.t("Show less"), false, v -> {
             wd.weight = Math.max(0.02, wd.weight * 0.5);
@@ -417,6 +425,35 @@ public class ReviewActivity extends Activity {
         TextView next = pillBtn(L.t("Next"), true, v -> { current = pickNext(); showMine(); });
         Icons.trail(next, R.drawable.ic_forward, 18);
         equalRow(row, learned, less, next);
+    }
+
+    /** The word shrinks and flies into the Learned (piggy-bank) button, which bounces with a "+1". */
+    private void flyIntoBank(String word, View from, View bank, Runnable then) {
+        int[] r = new int[2], a = new int[2], b = new int[2];
+        root.getLocationInWindow(r);
+        from.getLocationInWindow(a);
+        bank.getLocationInWindow(b);
+        TextView fly = text(word, 24, true, 0xFF4ADE80);
+        fly.setElevation(dp(12));
+        root.addView(fly, new android.widget.FrameLayout.LayoutParams(-2, -2));
+        fly.setX(a[0] - r[0]);
+        fly.setY(a[1] - r[1]);
+        fly.measure(0, 0);
+        float tx = b[0] - r[0] + bank.getWidth() / 2f - fly.getMeasuredWidth() / 2f;
+        float ty = b[1] - r[1] + bank.getHeight() / 2f - fly.getMeasuredHeight() / 2f;
+        fly.animate().x(tx).y(ty).scaleX(0.15f).scaleY(0.15f).alpha(0.2f).setDuration(520)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
+                .withEndAction(() -> {
+                    root.removeView(fly);
+                    bank.animate().scaleX(1.18f).scaleY(1.18f).setDuration(110).withEndAction(() ->
+                            bank.animate().scaleX(1f).scaleY(1f).setDuration(160).start()).start();
+                    TextView plus = text("+1", 18, true, 0xFF4ADE80);
+                    root.addView(plus, new android.widget.FrameLayout.LayoutParams(-2, -2));
+                    plus.setX(b[0] - r[0] + bank.getWidth() / 2f - dp(10));
+                    plus.setY(b[1] - r[1] - dp(6));
+                    plus.animate().translationYBy(-dp(40)).alpha(0f).setDuration(650).withEndAction(() -> root.removeView(plus)).start();
+                    bank.postDelayed(then, 420);
+                }).start();
     }
 
     /** Three buttons, same width, small gaps. */
@@ -449,8 +486,10 @@ public class ReviewActivity extends Activity {
         hintBox.setBackground(mg);
         TextView mask = text(hidden, 20, true, Color.WHITE);
         mask.setGravity(Gravity.CENTER);
-        mask.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // the blur filter needs software drawing
+        mask.setPadding(dp(10), dp(8), dp(10), dp(8));   // room for the ripples to spread
+        if (!Prism.supported()) mask.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // the fallback blur needs software drawing
         hintBox.addView(mask, new LinearLayout.LayoutParams(-1, -2));
+        final Prism prism = Prism.supported() ? new Prism(mask) : null;
         TextView holdLbl = text(L.t("Hold to unblur"), 12, false, 0x99FFFFFF);
         holdLbl.setGravity(Gravity.CENTER);
         holdLbl.setPadding(0, dp(4), 0, 0);
@@ -461,6 +500,7 @@ public class ReviewActivity extends Activity {
         float[] clear = {0f};          // 0 = unreadable … 1 = sharp
         boolean[] revealed = {false}, holding = {false};
         Runnable applyBlur = () -> {
+            if (prism != null) { prism.amount(1f - clear[0]); return; }   // flowing prism shader (Android 13+)
             float r = maxBlur * (1f - clear[0]);
             mask.getPaint().setMaskFilter(r < 0.5f ? null : new android.graphics.BlurMaskFilter(r, android.graphics.BlurMaskFilter.Blur.NORMAL));
             mask.invalidate();
@@ -579,10 +619,40 @@ public class ReviewActivity extends Activity {
         sk.setPadding(dp(6), 0, dp(34), 0);
         head.addView(sk);
         body.addView(head);
+        // hide learned words (remembered)
+        boolean hide = getSharedPreferences("learn", MODE_PRIVATE).getBoolean("hideLearned", false);
+        int nLearned = 0;
+        for (Word w : words) if (w.weight <= 0) nLearned++;
+        if (nLearned > 0) {
+            LinearLayout hr = new LinearLayout(c);
+            hr.setGravity(Gravity.CENTER_VERTICAL);
+            hr.setPadding(0, 0, 0, dp(10));
+            hr.addView(text(L.t("Hide learned words") + "  (" + nLearned + ")", 14, false, 0xCCFFFFFF), new LinearLayout.LayoutParams(0, -2, 1));
+            android.widget.Switch sw = new android.widget.Switch(c);
+            sw.setChecked(hide);
+            sw.setOnCheckedChangeListener((bt, on) -> {
+                getSharedPreferences("learn", MODE_PRIVATE).edit().putBoolean("hideLearned", on).apply();
+                showList(true);
+            });
+            hr.addView(sw);
+            body.addView(hr, 1);
+        }
         List<Word> sorted = new ArrayList<>(words);
         sorted.sort((p, q) -> Long.compare(q.at, p.at));   // newest on top
         for (Word w : sorted) {
+            if (hide && w.weight <= 0) continue;
             LinearLayout r = row2(w.source, w.target, false);
+            if (w.weight <= 0) {
+                TextView tag = text(L.t("Learned"), 11, true, 0xFF4ADE80);
+                tag.setPadding(dp(7), dp(2), dp(7), dp(2));
+                GradientDrawable tg = new GradientDrawable();
+                tg.setCornerRadius(dp(8));
+                tg.setColor(0x224ADE80);
+                tag.setBackground(tg);
+                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+                tl.setMarginStart(dp(6));
+                r.addView(tag, tl);
+            }
             View bar = scoreBar(w.weight);
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
             bl.setMarginStart(dp(6));
@@ -829,7 +899,7 @@ public class ReviewActivity extends Activity {
             boolean have = false;
             String k = Learn.key(local.getText().toString());
             for (Word w : words) if (Learn.key(w.target).equals(k)) have = true;
-            go.setText(have ? L.t("Already in My words") : L.t("Add"));
+            go.setText(have ? L.t("Already in My List") : L.t("Add"));
             go.setAlpha(have ? 0.5f : 1f);
             go.setTag(have ? null : "add");
             if (!have) Icons.lead(go, R.drawable.ic_check, 18); else go.setCompoundDrawablesRelative(null, null, null, null);
@@ -846,7 +916,7 @@ public class ReviewActivity extends Activity {
             if (l.isEmpty()) return;
             Learn.addWord(c, prefs, l, fn == null ? "" : fn.getText().toString().trim(), meaning.getText().toString().trim(), g);
             reloadWords();
-            Toast.makeText(c, L.t("Added to My words"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, L.t("Added to My List"), Toast.LENGTH_SHORT).show();
             showAdd(ret);   // ready for the next one
         });
     }
@@ -958,7 +1028,8 @@ public class ReviewActivity extends Activity {
             r.addView(dot, l);
         }
         TextView t = text("  " + L.t(ROUND_NAMES[set.round]) + "  ·  " + set.queue.size() + " " + L.t("left"), 13, true, 0x99FFFFFF);
-        r.addView(t);
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(muteIcon());   // sound on/off, top right, out of the way
         body.addView(r);
         TextView help = text(L.t(ROUND_HELP[set.round]), 13, false, 0x66FFFFFF);
         help.setPadding(0, dp(4), 0, dp(14));
@@ -1011,7 +1082,7 @@ public class ReviewActivity extends Activity {
         });
         TextView next = pillBtn(L.t("Next"), true, v -> answered(idx, true));
         Icons.trail(next, R.drawable.ic_forward, 18);
-        equalRow(row, know, muteBtn(), next);
+        equalRow(row, know, myListBtn(w), next);
     }
 
     // Rounds 2 & 3 — four choices; the wrong ones are the other words of the set.
@@ -1064,7 +1135,7 @@ public class ReviewActivity extends Activity {
             body.postDelayed(() -> { if (tok == flowToken && screen.equals("discover")) answered(idx, false); }, 1600);
         });
         TextView blank = text("", 14, false, 0);
-        equalRow(row, skip, muteBtn(), blank);
+        equalRow(row, skip, myListBtn(w), blank);
         blank.setBackground(null);
     }
 
@@ -1087,6 +1158,47 @@ public class ReviewActivity extends Activity {
 
     /** Plays by itself unless you muted it (the 🔊 next to a word always plays). */
     private void autoSay(String t) { if (!muted()) say(t); }
+
+    /** Speaker / speaker-off as a small icon (round header, top right). */
+    private TextView muteIcon() {
+        TextView m = text("", 14, false, 0xCCFFFFFF);
+        m.setPadding(dp(10), dp(4), dp(2), dp(4));
+        Runnable paint = () -> {
+            Icons.only(m, muted() ? R.drawable.ic_volume_off : R.drawable.ic_volume, 22);
+            m.setContentDescription(L.t(muted() ? "Sound off" : "Sound on"));
+        };
+        paint.run();
+        m.setOnClickListener(v -> {
+            boolean now = !muted();
+            getSharedPreferences("learn", MODE_PRIVATE).edit().putBoolean("dwMute", now).apply();
+            if (now && tts != null) tts.stop();
+            paint.run();
+            confirm(L.t(now ? "Sound off" : "Sound on"), 0xFF7C4DFF);
+        });
+        return m;
+    }
+
+    /** "+ My List" ↔ "✓ My List" for a Daily word: adds it / takes it back, stays on the card. */
+    private TextView myListBtn(Learn.NewWord w) {
+        TextView b = pillBtn("", false, null);
+        Runnable paint = () -> {
+            boolean in = Learn.inMyWords(c, w);
+            b.setText((in ? "✓  " : "+  ") + L.t("My List"));
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(18));
+            g.setColor(in ? 0x224ADE80 : Color.rgb(48, 48, 58));
+            g.setStroke(dp(1), in ? 0xFF4ADE80 : 0x40FFFFFF);
+            b.setBackground(g);
+            b.setTextColor(in ? 0xFF4ADE80 : Color.WHITE);
+        };
+        paint.run();
+        b.setOnClickListener(v -> {
+            if (Learn.inMyWords(c, w)) Learn.removeFromMyWords(c, w); else Learn.keep(c, prefs, w);
+            reloadWords();
+            paint.run();
+        });
+        return b;
+    }
 
     /** Speaker / speaker-off, centred in the bottom bar. */
     private TextView muteBtn() {
@@ -1136,18 +1248,13 @@ public class ReviewActivity extends Activity {
             }
         });
         body.addView(mv, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout row = new LinearLayout(c);
-        row.setGravity(Gravity.CENTER);
-        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
-        TextView m = muteBtn();
-        m.setGravity(Gravity.CENTER);
-        row.addView(m, new LinearLayout.LayoutParams(dp(96), -1));
+        bottom.setVisibility(View.GONE);
     }
 
-    // Results — how each word went, and a + on each to add it to My words right away.
+    // Results — how each word went, and a + on each to add it to My List right away.
     private void showResults() {
         body.addView(text(L.t("Set done!"), 24, true, Color.WHITE));
-        TextView sub = text(L.t("Tap + to add a word to My words."), 14, false, 0x99FFFFFF);
+        TextView sub = text(L.t("Tap + to add a word to My List."), 14, false, 0x99FFFFFF);
         sub.setPadding(0, dp(4), 0, dp(14));
         body.addView(sub);
         List<Runnable> paints = new ArrayList<>();
@@ -1184,7 +1291,7 @@ public class ReviewActivity extends Activity {
                 plus.setBackground(g);
                 plus.setTextColor(in ? 0xFF4ADE80 : Color.WHITE);
                 Icons.only(plus, in ? R.drawable.ic_check : R.drawable.ic_add, 22);
-                plus.setContentDescription(L.t(in ? "In My words" : "Add to My words"));
+                plus.setContentDescription(L.t(in ? "In My List" : "Add to My List"));
             };
             paint.run();
             paints.add(paint);

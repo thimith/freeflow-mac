@@ -28,7 +28,7 @@ import java.util.Locale;
 final class AskBubble {
     interface Host {
         void askTap(); void askCancel();
-        /** Add (true) or take back (false) the answer on the card; returns whether it's now in My words. */
+        /** Add (true) or take back (false) the answer on the card; returns whether it's now in My List. */
         boolean askSave(boolean add);
         void askTypeInstead();
         void askText(String q);
@@ -342,7 +342,7 @@ final class AskBubble {
         row.addView(action(R.drawable.ic_volume, v -> speak()));
         row.addView(action(R.drawable.ic_copy, v -> copy()));
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        // only kept if you ask: "+ Add to My words" (turns into "✓ In My words"; tap again to take it back)
+        // only kept if you ask: "+ Add to My List" (turns into "✓ In My List"; tap again to take it back)
         saveBtn = new TextView(c);
         saveBtn.setTextColor(Color.WHITE);
         saveBtn.setTextSize(12);
@@ -411,7 +411,7 @@ final class AskBubble {
     private void paintSave(boolean in) {
         saved = in;
         if (saveBtn == null) return;
-        saveBtn.setText(in ? "✓  " + L.t("In My words") : "+  " + L.t("Add to My words"));
+        saveBtn.setText(in ? "✓  " + L.t("My List") : "+  " + L.t("My List"));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(12));
         g.setColor(in ? 0x334ADE80 : Color.rgb(60, 54, 80));
@@ -420,7 +420,7 @@ final class AskBubble {
         saveBtn.setTextColor(in ? 0xFF4ADE80 : Color.WHITE);
     }
 
-    /** Translations can go into My words; other answers just get Close. */
+    /** Translations can go into My List; other answers just get Close. */
     void canSave(boolean yes) {
         if (saveBtn == null) return;
         paintSave(false);

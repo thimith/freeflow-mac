@@ -887,7 +887,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     // ───────── ask bubble ─────────
 
-    // The answer on the card is only kept if you tap "Add to My words".
+    // The answer on the card is only kept if you tap "Add to My List".
     private int pendingJob = -1;
     private String pendingQ, pendingA, pendingCtx, pendingLang;
     private boolean pendingSaved;
@@ -978,7 +978,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         });
     }
 
-    /** Spoken or typed: get the answer, show it, and get it ready to add to My words. Runs off the main thread. */
+    /** Spoken or typed: get the answer, show it, and get it ready to add to My List. Runs off the main thread. */
     private void askAnswer(AskBubble a, String q, int my, long t0) {
         try {
             Groq.Quick r = Groq.askQuick(prefs, q);

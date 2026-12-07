@@ -19,7 +19,7 @@ public final class L {
         add("All verbs", "Tous les verbes", "Todos los verbos");
         add("Irregular only", "Irréguliers seulement", "Solo irregulares");
         add("Home", "Accueil", "Inicio");
-        add("Quiz my words", "Quiz sur mes mots", "Quiz de mis palabras");
+        add("Quiz my list", "Quiz sur ma liste", "Quiz de mi lista");
         add("No saved words yet", "Pas encore de mots", "Aún no hay palabras");
         add("10 new words a day", "10 nouveaux mots par jour", "10 palabras nuevas al día");
         add("Today", "Aujourd'hui", "Hoy");
@@ -40,8 +40,8 @@ public final class L {
         add("Translating…", "Traduction…", "Traduciendo…");
         add("Couldn't translate it right now. Check your connection and try again.", "Impossible de traduire pour l'instant. Vérifiez la connexion et réessayez.", "No se pudo traducir ahora. Revisa la conexión e inténtalo de nuevo.");
         add("You can fix either side before adding.", "Vous pouvez corriger les deux côtés avant d'ajouter.", "Puedes corregir cualquiera de los dos antes de añadir.");
-        add("Already in My words", "Déjà dans Mes mots", "Ya está en Mis palabras");
-        add("Added to My words", "Ajouté à Mes mots", "Añadida a Mis palabras");
+        add("Already in My List", "Déjà dans Ma liste", "Ya está en Mi lista");
+        add("Added to My List", "Ajouté à Ma liste", "Añadida a Mi lista");
         add("No examples saved for this word yet.", "Pas encore d'exemples pour ce mot.", "Aún no hay ejemplos para esta palabra.");
         add("Get examples", "Obtenir des exemples", "Ver ejemplos");
         add("Listen", "Écouter", "Escuchar");
@@ -83,12 +83,12 @@ public final class L {
         add("Set done!", "Série terminée !", "¡Serie terminada!");
         add("Tick the words you want to keep practising.", "Cochez les mots que vous voulez continuer à pratiquer.", "Marca las palabras que quieres seguir practicando.");
         add("Added", "Ajouté", "Añadidas");
-        add("Add to My words", "Ajouter à Mes mots", "Añadir a Mis palabras");
+        add("Add to My List", "Ajouter à Ma liste", "Añadir a Mi lista");
         add("Another set", "Une autre série", "Otra serie");
         add("Daily words", "Mots du jour", "Palabras del día");
         add("6 new words, 4 rounds", "6 nouveaux mots, 4 manches", "6 palabras nuevas, 4 rondas");
         add("Set done", "Série terminée", "Serie terminada");
-        add("Removed from My words", "Retiré de Mes mots", "Quitada de Mis palabras");
+        add("Removed from My List", "Retiré de Ma liste", "Quitada de Mi lista");
         add("Tip: hold the bubble for your last dictations and settings. Drag it to move it.", "Astuce : maintenez la bulle pour vos dernières dictées et les réglages. Glissez-la pour la déplacer.", "Consejo: mantén la burbuja para tus últimos dictados y los ajustes. Arrástrala para moverla.");
         add("Hold the smart bubble to switch modes, review your Spanish and open settings.", "Maintenez la bulle intelligente pour changer de mode, réviser votre espagnol et ouvrir les réglages.", "Mantén la burbuja inteligente para cambiar de modo, repasar tu español y abrir los ajustes.");
         add("Press and hold", "Appui long", "Mantén pulsado");
@@ -100,9 +100,9 @@ public final class L {
         add("Link each word to its meaning.", "Reliez chaque mot à son sens.", "Une cada palabra con su significado.");
         add("Sound off", "Son coupé", "Sonido apagado");
         add("Sound on", "Son activé", "Sonido activado");
-        add("Tap + to add a word to My words.", "Touchez + pour ajouter un mot à Mes mots.", "Toca + para añadir una palabra a Mis palabras.");
+        add("Tap + to add a word to My List.", "Touchez + pour ajouter un mot à Ma liste.", "Toca + para añadir una palabra a Mi lista.");
         add("Add all", "Tout ajouter", "Añadir todas");
-        add("In My words", "Dans Mes mots", "En Mis palabras");
+        add("In My List", "Dans Ma liste", "En Mi lista");
         add("Hold to unblur", "Maintenez pour rendre net", "Mantén para enfocar");
         add("Hold me", "Maintenez-moi", "Mantenme");
         add("Change the bubble function", "Changer la fonction de la bulle", "Cambiar la función de la burbuja");
@@ -152,6 +152,7 @@ public final class L {
         add("Type your question", "Tapez votre question", "Escribe tu pregunta");
         add("e.g. how do you say “I'm running late”?", "ex. comment dit-on « je suis en retard » ?", "p. ej. ¿cómo se dice “voy tarde”?");
         add("Ask", "Demander", "Preguntar");
+        add("Hide learned words", "Masquer les mots appris", "Ocultar palabras aprendidas");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");
@@ -642,9 +643,9 @@ public final class L {
         add("More bubble options",
                 "Plus d'options de bulle",
                 "Más opciones de la burbuja");
-        add("My words",
-                "Mes mots",
-                "Mis palabras");
+        add("My List",
+                "Ma liste",
+                "Mi lista");
         add("Names and places, spelled your way",
                 "Noms et lieux, écrits à votre façon",
                 "Nombres y lugares, escritos a tu manera");

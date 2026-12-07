@@ -386,7 +386,7 @@ public class MainActivity extends Activity {
         ai.addView(toggle("AI cleanup", "Removes ums, applies self-corrections (“3pm, no actually 4pm” → 4pm), fixes punctuation",
                 prefs.aiCleanup(), PURPLE, prefs::aiCleanup));
 
-        LinearLayout words = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "My words", "Names and places, spelled your way");
+        LinearLayout words = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "My List", "Names and places, spelled your way");
         dictCards.clear();
         dictCards.add((View) ai.getParent());
         dictCards.add((View) words.getParent());

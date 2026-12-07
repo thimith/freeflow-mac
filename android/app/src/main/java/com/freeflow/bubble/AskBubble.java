@@ -66,7 +66,7 @@ final class AskBubble {
     AskBubble(Context c, WindowManager wm, Prefs prefs, Theme theme, Host host) {
         this.c = c; this.wm = wm; this.prefs = prefs; this.host = host; this.theme = theme;
         dp = c.getResources().getDisplayMetrics().density;
-        size = dp(46);
+        size = dp(prefs.bubbleBtnDp() + 6);   // 40 / 46 / 52 dp, follows Bubble size
         btn = new BubbleButton(c, BubbleButton.Kind.TRANSLATE, theme);
         root = new FrameLayout(c);
         GradientDrawable g = new GradientDrawable();
@@ -556,7 +556,9 @@ final class AskBubble {
 
     private android.widget.ImageView roundBtn(int icon, String label, View.OnClickListener l) {
         android.widget.ImageView v = Icons.view(c, icon, 20, Color.WHITE);
-        v.setPadding(dp(8), dp(8), dp(8), dp(8));
+        int rb = prefs.bubbleBtnDp() - 4;            // 30 / 36 / 42 dp
+        int pad = (rb - 20) / 2;
+        v.setPadding(dp(pad), dp(pad), dp(pad), dp(pad));
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(0xF01E1E28);
@@ -564,7 +566,7 @@ final class AskBubble {
         v.setBackground(g);
         v.setContentDescription(label);
         v.setOnClickListener(l);
-        v.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(rb), dp(rb)));
         return v;
     }
 

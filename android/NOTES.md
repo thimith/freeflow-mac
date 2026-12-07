@@ -73,7 +73,7 @@ Read this first in a new session. It's the state of the Android app and how Thie
 
 - **Full-screen effects** switch (Theme card): off by default, only shown for themes with `Theme.fullFx` (Bubblegum, Matrix; set it for new themes with a full-screen effect), text from `Theme.fullFxBlurb()`.
 
-- **Bubble size** (Writing bubble card): 3-stop slider Small/Medium/Large = 34/40/46 dp buttons (`Prefs.bubbleSize()`, `bubbleBtnDp()`), default Medium; old "Large bubble" on → Large.
+- **Bubble size** (Writing bubble card): 3-stop slider Small/Medium/Large = 34/40/46 dp buttons (`Prefs.bubbleSize()`, `bubbleBtnDp()`), default Medium; old "Large bubble" on → Large. Smart bubble follows it (40/46/52 dp, its 3 buttons 30/36/42). Slider track = `MainActivity.StepTrack` (dots at the stops).
 
 ## Ideas discussed but not built
 

@@ -2289,6 +2289,33 @@ public class MainActivity extends Activity {
         return e;
     }
 
+    /** Slider track with a dot at every stop; the filled part and the dots it reaches are in the accent colour. */
+    static final class StepTrack extends android.graphics.drawable.Drawable {
+        private final int stops, on, off;
+        private final float line, r;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        StepTrack(int stops, int on, int off, float line, float dotRadius) { this.stops = stops; this.on = on; this.off = off; this.line = line; this.r = dotRadius; }
+        @Override public void draw(android.graphics.Canvas cv) {
+            android.graphics.Rect b = getBounds();
+            float cy = b.exactCenterY(), frac = getLevel() / 10000f, xFill = b.left + b.width() * frac;
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeWidth(line);
+            paint.setColor(off);
+            cv.drawLine(b.left, cy, b.right, cy, paint);
+            paint.setColor(on);
+            if (xFill > b.left) cv.drawLine(b.left, cy, xFill, cy, paint);
+            for (int i = 0; i < stops; i++) {
+                float f = stops == 1 ? 0 : i / (float) (stops - 1);
+                paint.setColor(f <= frac + 0.001f ? on : off);
+                cv.drawCircle(b.left + b.width() * f, cy, r, paint);
+            }
+        }
+        @Override protected boolean onLevelChange(int level) { invalidateSelf(); return true; }
+        @Override public void setAlpha(int a) { paint.setAlpha(a); }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { paint.setColorFilter(f); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     /** Bubble size: a 3-stop slider (Small / Medium / Large), resizes the bubble straight away. */
     private View sizeSlider() {
         String[] names = {"Small", "Medium", "Large"};
@@ -2304,9 +2331,9 @@ public class MainActivity extends Activity {
         android.widget.SeekBar sb = new android.widget.SeekBar(this);
         sb.setMax(2);
         sb.setProgress(prefs.bubbleSize());
-        sb.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        sb.setProgressDrawable(new StepTrack(3, BLUE, 0xFF55556A, dp(4), dp(4)));
+        sb.setSplitTrack(false);
         sb.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
-        sb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF55556A));
         sb.setPadding(dp(10), dp(12), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {

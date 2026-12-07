@@ -536,12 +536,24 @@ public class ReviewActivity extends Activity {
         bottom.setVisibility(View.GONE);
         if (words.isEmpty()) { bottom.setVisibility(View.VISIBLE); empty(); return; }
         Dialects.D d = Dialects.byId(prefs.learnDialect());
+        LinearLayout top = new LinearLayout(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
         TextView addBtn = pillBtn("+ " + L.t("Add a word"), true, v -> showAdd(() -> showList(false)));
         addBtn.setGravity(Gravity.CENTER);
         addBtn.setPadding(dp(12), dp(11), dp(12), dp(11));
+        top.addView(addBtn, new LinearLayout.LayoutParams(0, -2, 1));
+        // export, restore and "check my words" live in the settings' word list
+        TextView more = pillBtn("⋯", false, v -> startActivity(new android.content.Intent(c, MainActivity.class)
+                .putExtra("open_translations", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)));
+        more.setGravity(Gravity.CENTER);
+        more.setContentDescription(L.t("Export, restore, check"));
+        more.setPadding(dp(16), dp(11), dp(16), dp(11));
+        LinearLayout.LayoutParams mol = new LinearLayout.LayoutParams(-2, -2);
+        mol.setMarginStart(dp(8));
+        top.addView(more, mol);
         LinearLayout.LayoutParams abl = new LinearLayout.LayoutParams(-1, -2);
         abl.bottomMargin = dp(14);
-        body.addView(addBtn, abl);
+        body.addView(top, abl);
         LinearLayout head = row2(L.t("You said"), L.t(d.baseName), true);
         TextView sk = text(L.t("Known"), 13, false, 0x99FFFFFF);
         sk.setPadding(dp(6), 0, dp(34), 0);

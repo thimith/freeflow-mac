@@ -1514,7 +1514,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         Diag.log("showing long-press tips");
         prefs.bubbleHintShown(true);
-        View main = tipCard(L.t("Tip: hold the bubble for your last dictations and settings. Drag it to move it."));
+        View main = tipCard(L.t("Hold the writing bubble for your last dictations and settings. Drag it to move it."));
         popup = placeTip(main, bubble);
         if (ask != null && ask.view() != null && ask.view().isShown())
             popup2 = placeTip(tipCard(L.t("Hold the smart bubble to switch modes, review your Spanish and open settings.")), ask.view());

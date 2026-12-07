@@ -76,6 +76,10 @@ public class MainActivity extends Activity {
             if (a != null) h.postDelayed(() -> installHere(a), 300);
             else Updates.check(this, x -> h.post(() -> { if (x != null) { Updates.remember(this, x); installHere(x); } else toast("You're up to date"); }));
         }
+        if (i.getBooleanExtra("open_translations", false)) {
+            i.removeExtra("open_translations");
+            h.postDelayed(this::showAskHistory, 300);
+        }
         if (i.getBooleanExtra("report_bug", false)) {
             i.removeExtra("report_bug");
             h.postDelayed(this::reportBug, 300);
@@ -123,6 +127,9 @@ public class MainActivity extends Activity {
     private final java.util.List<View> dictCards = new java.util.ArrayList<>();
     private final java.util.List<android.widget.ImageView> faces = new java.util.ArrayList<>();
     private final java.util.Map<String, View> featIcons = new java.util.HashMap<>();
+
+    /** "Spanish 🇨🇴" — the flag stands for the region, so it fits on one line. */
+    private String shortDialect(Dialects.D d) { return L.t(d.baseName) + (d.flag.isEmpty() ? "" : "  " + d.flag); }
 
     private String modeText() {
         return prefs.askMode().equals("translate") ? "Only translates — whatever you say gets translated, no questions answered."
@@ -209,9 +216,7 @@ public class MainActivity extends Activity {
         voiceCard = (View) voice.getParent();
 
         // ── ask bubble (instant translator + quick questions)
-        LinearLayout ak = card(root,
-                smileIcon(), "Smart bubble", "A small bubble that's always there: tap, ask, get the answer");
-        info(ak, "Half-hidden at the edge of the screen. Ask “how do you say judgment in Spanish?” or any quick question. Drag it to move it.");
+        LinearLayout ak = card(root, smileIcon(), "Smart bubble", "Translate only: say anything, get it in the language you're learning.\nMostly translate: translates, and answers if you ask about a word.\nAsk anything: quick answers to any question.");
         ak.addView(label("What the bubble does"));
         LinearLayout modes = new LinearLayout(this);
         modes.setOrientation(LinearLayout.VERTICAL);
@@ -236,13 +241,16 @@ public class MainActivity extends Activity {
             modePills.add(mp);
         }
         ak.addView(modes);
-        info(ak, modeText());
-        LinearLayout akInfo = (LinearLayout) ak.getTag();
-        modeInfo = (TextView) akInfo.getChildAt(akInfo.getChildCount() - 1);
+        modeInfo = null;
 
         akCard = (View) ak.getParent();
+        View divider = new View(this);
+        divider.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams dvl = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        dvl.topMargin = dp(10);
+        dvl.bottomMargin = dp(4);
+        ak.addView(divider, dvl);
         ak.addView(label("Lessons"));
-        info(ak, "Lessons use one pair: your language and the one you're learning. Answers come the way locals say it, with the neutral version underneath.");
         LinearLayout ml = hrow();
         ml.setGravity(Gravity.CENTER_VERTICAL);
         ml.setPadding(0, dp(6), 0, 0);
@@ -251,6 +259,14 @@ public class MainActivity extends Activity {
         mainPill.setOnClickListener(v -> pickMainLanguage(mainPill));
         ml.addView(mainPill);
         ak.addView(ml);
+        LinearLayout dl = hrow();
+        dl.setGravity(Gravity.CENTER_VERTICAL);
+        dl.setPadding(0, dp(6), 0, 0);
+        dl.addView(text(L.t("I'm learning"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
+        TextView dialectPill = pill(shortDialect(Dialects.byId(prefs.learnDialect())) + "  ▾", true, null);
+        dialectPill.setOnClickListener(v -> pickDialect(dialectPill));
+        dl.addView(dialectPill);
+        ak.addView(dl);
         // level + how much of the quiz is your own words
         LinearLayout lv = hrow();
         lv.setGravity(Gravity.CENTER_VERTICAL);
@@ -286,30 +302,23 @@ public class MainActivity extends Activity {
             mx.addView(mp2, ll);
         }
         // (quiz mix hidden for now: Discover keeps its own quiz, so the main quiz is just your list)
-        LinearLayout dl = hrow();
-        dl.setGravity(Gravity.CENTER_VERTICAL);
-        dl.setPadding(0, dp(6), 0, 0);
-        dl.addView(text(L.t("I'm learning"), 14, false, MUTED), new LinearLayout.LayoutParams(dp(120), -2));
-        TextView dialectPill = pill(Dialects.byId(prefs.learnDialect()).chip() + "  ▾", true, null);
-        dialectPill.setOnClickListener(v -> pickDialect(dialectPill));
-        dl.addView(dialectPill);
-        ak.addView(dl);
         LinearLayout akr = hrow();
-        akr.setPadding(0, dp(8), 0, 0);
-        TextView mt = pill("My translations", false, v -> showAskHistory());
+        akr.setPadding(0, dp(10), 0, 0);
+        TextView mt = pill(L.t("Review") + " " + L.t(Dialects.byId(prefs.learnDialect()).baseName), true, v ->
+                startActivity(new Intent(this, ReviewActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)));
         Icons.lead(mt, R.drawable.ic_review, 18);
         akr.addView(mt);
         ak.addView(akr);
 
         // ── bubble
-        LinearLayout bub = card(root, "🫧", "Bubble", "Tap a button to use it · drag to move it");
+        LinearLayout bub = card(root, "🫧", "Writing bubble", "Tap a button to use it · drag to move it");
         bub.addView(toggle("Only while typing", "Show the bubble only when the keyboard is open", prefs.onlyWithKeyboard(), BLUE,
                 v -> { prefs.onlyWithKeyboard(v); FlowService.reload(); }));
         bub.addView(toggle("Large bubble", "Bigger buttons, easier to hit", prefs.largeBubble(), BLUE,
                 v -> { prefs.largeBubble(v); FlowService.reload(); }));
 
         // ── theme
-        LinearLayout th = card(root, "🎨", "Theme", "Pick a look for the bubble");
+        LinearLayout th = card(root, "🎨", "Theme", null);
         themeList = new LinearLayout(this);
         themeList.setOrientation(LinearLayout.VERTICAL);
         th.addView(themeList);
@@ -334,7 +343,7 @@ public class MainActivity extends Activity {
         key.addView(scroll(keyBtns));
 
         // ── try it
-        LinearLayout tryCard = card(root, "✍️", "Try it", "Tap the box, then use the bubble");
+        LinearLayout tryCard = card(root, "✍️", "Try it", null);
         EditText tryIt = field("Say something…", "", false);
         tryIt.setMinLines(3);
         tryIt.setGravity(Gravity.TOP | Gravity.START);
@@ -643,7 +652,7 @@ public class MainActivity extends Activity {
                 .setTitle(L.t("Language I'm learning"))
                 .setSingleChoiceItems(names, cur, (d, w) -> {
                     prefs.learnDialect(Dialects.ALL[w].id);
-                    pillView.setText(Dialects.ALL[w].chip() + "  ▾");
+                    pillView.setText(shortDialect(Dialects.ALL[w]) + "  ▾");
                     d.dismiss();
                 })
                 .setNegativeButton(L.t("Cancel"), null)

@@ -571,14 +571,20 @@ final class AskBubble {
 
     // ───────── tap / drag ─────────
 
+
     private class Drag implements View.OnTouchListener {
         float downX, downY; int startY; boolean dragging, held;
-        final int slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        // a finger wobbles while it holds: only a real move (~16 dp) counts as a drag
+        final int slop = Math.max(ViewConfiguration.get(c).getScaledTouchSlop(), dp(16));
         final Runnable hold = () -> {
             if (dragging) return;
             held = true;
             root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            showModeMenu();
+            if (Math.abs(root.getTranslationX()) > 1 || root.getAlpha() < 0.99f) {
+                // tucked half off the edge: slide fully out first, then open the options
+                root.animate().cancel();
+                root.animate().translationX(0).alpha(1f).setDuration(160).withEndAction(() -> showModeMenu()).start();
+            } else showModeMenu();
         };
 
         @Override public boolean onTouch(View v, MotionEvent e) {

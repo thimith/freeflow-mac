@@ -92,6 +92,10 @@ public final class L {
         add("Tip: hold the bubble for your last dictations and settings. Drag it to move it.", "Astuce : maintenez la bulle pour vos dernières dictées et les réglages. Glissez-la pour la déplacer.", "Consejo: mantén la burbuja para tus últimos dictados y los ajustes. Arrástrala para moverla.");
         add("Hold the smart bubble to switch modes, review your Spanish and open settings.", "Maintenez la bulle intelligente pour changer de mode, réviser votre espagnol et ouvrir les réglages.", "Mantén la burbuja inteligente para cambiar de modo, repasar tu español y abrir los ajustes.");
         add("Press and hold", "Appui long", "Mantén pulsado");
+        add("Hold the writing bubble for your last dictations and settings. Drag it to move it.", "Maintenez la bulle d'écriture pour vos dernières dictées et les réglages. Glissez-la pour la déplacer.", "Mantén la burbuja de escritura para tus últimos dictados y los ajustes. Arrástrala para moverla.");
+        add("Writing bubble", "Bulle d'écriture", "Burbuja de escritura");
+        add("Export, restore, check", "Exporter, restaurer, vérifier", "Exportar, restaurar, revisar");
+        add("Translate only: say anything, get it in the language you're learning.\nMostly translate: translates, and answers if you ask about a word.\nAsk anything: quick answers to any question.", "Traduire seulement : dites n'importe quoi, obtenez-le dans la langue que vous apprenez.\nSurtout traduire : traduit, et répond si vous posez une question sur un mot.\nTout demander : des réponses rapides à toute question.", "Solo traducir: di cualquier cosa y recíbela en el idioma que aprendes.\nSobre todo traducir: traduce, y responde si preguntas por una palabra.\nPregunta lo que sea: respuestas rápidas a cualquier pregunta.");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

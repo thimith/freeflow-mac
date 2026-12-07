@@ -12,7 +12,7 @@ public class ReportTileService extends TileService {
     public void onStartListening() {
         Tile t = getQsTile();
         if (t == null) return;
-        t.setLabel(L.t("VoxFlow report"));
+        t.setLabel(L.t("YaVoz report"));
         t.setState(Tile.STATE_INACTIVE);
         t.updateTile();
     }

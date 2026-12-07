@@ -11,7 +11,7 @@ import org.json.JSONObject;
 
 /**
  * Settings Thierry can change for everyone without a new version: edit remote/android.json on GitHub,
- * phones pick it up next time VoxFlow opens (checked at most every few hours). Anything missing → built-in value.
+ * phones pick it up next time YaVoz opens (checked at most every few hours). Anything missing → built-in value.
  */
 public final class Remote {
     private Remote() { }

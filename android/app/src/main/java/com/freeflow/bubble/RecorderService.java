@@ -23,7 +23,7 @@ public class RecorderService extends Service {
         ensureChannel(this);
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .setContentTitle("VoxFlow is listening")
+                .setContentTitle("YaVoz is listening")
                 .setContentText("Tap the bubble again to finish")
                 .setOngoing(true)
                 .build();
@@ -56,7 +56,7 @@ public class RecorderService extends Service {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Recording", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("Shown while VoxFlow is listening");
+            ch.setDescription("Shown while YaVoz is listening");
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }

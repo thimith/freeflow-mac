@@ -12,7 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * "Add to VoxFlow words" in the text-selection menu of any app.
+ * "Add to YaVoz words" in the text-selection menu of any app.
  * Select what dictation got wrong ("in Vigado"), type what it should be ("Envigado") → saved as a fix,
  * and the selection is corrected in place when the box allows it. Leave it empty to just learn the spelling.
  */
@@ -44,7 +44,7 @@ public class AddWordActivity extends Activity {
         box.addView(right);
 
         AlertDialog dlg = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Add to VoxFlow words")
+                .setTitle("Add to YaVoz words")
                 .setView(box)
                 .setPositiveButton("Save", (d, w) -> {
                     String fix = right.getText().toString().trim();

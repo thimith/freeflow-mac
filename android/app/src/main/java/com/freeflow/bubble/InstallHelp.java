@@ -23,7 +23,7 @@ final class InstallHelp {
 
     /** Steps for this phone, already translated. */
     static String steps() {
-        String unknown = L.t("Make sure VoxFlow is allowed to install apps: Settings → Apps → VoxFlow → Install unknown apps → On.");
+        String unknown = L.t("Make sure YaVoz is allowed to install apps: Settings → Apps → YaVoz → Install unknown apps → On.");
         String protect = L.t("If Google Play Protect warns you, tap \"More details\" → \"Install anyway\".");
         switch (brand()) {
             case "samsung":

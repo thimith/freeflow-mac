@@ -196,13 +196,13 @@ public class MainActivity extends Activity {
             setup.addView(checklist);
         }
 
-        // ── features: what VoxFlow does for you (everything below follows these)
+        // ── features: what YaVoz does for you (everything below follows these)
         LinearLayout feat = card(root, "🎛️", "Features", "Switch off what you don't use — its button and settings disappear");
         feat.addView(featurePanel());
 
         // ── languages: the ones you speak are also the ones you translate between
         LinearLayout voice = card(root,
-                iconOf(BubbleButton.Kind.TRANSLATE), "Languages", "The languages you speak — VoxFlow follows you between them, and translates between them");
+                iconOf(BubbleButton.Kind.TRANSLATE), "Languages", "The languages you speak — YaVoz follows you between them, and translates between them");
         voice.addView(label("Languages I speak"));
         myLangChips = hrow();
         myLangChips.setTag("settings");   // compact: only your languages + a "+" button
@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
         tryCard.addView(tryIt);
 
         // ── share
-        LinearLayout shr = card(root, "💌", "Share VoxFlow", null);
+        LinearLayout shr = card(root, "💌", "Share YaVoz", null);
         shr.addView(note(L.t("Know someone who'd like it? Send them the download page.")));
         LinearLayout shRow = hrow();
         shRow.setPadding(0, dp(10), 0, 0);
@@ -403,7 +403,7 @@ public class MainActivity extends Activity {
         dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         dict.addTextChangedListener(new Watcher(prefs::dictionary));
         words.addView(dict);
-        info(words, ("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to VoxFlow words” from the menu."));
+        info(words, ("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to YaVoz words” from the menu."));
 
         LinearLayout codes = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "Code words", "Say a phrase, get your text");
         dictCards.add((View) codes.getParent());
@@ -444,7 +444,7 @@ public class MainActivity extends Activity {
         dgb.setPadding(0, dp(8), 0, 0);
         dgb.addView(pill("Copy", true, v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("VoxFlow diagnostics", "VoxFlow v" + versionName() + "\n" + Diag.read(this)));
+            cm.setPrimaryClip(ClipData.newPlainText("YaVoz diagnostics", "YaVoz v" + versionName() + "\n" + Diag.read(this)));
             toast(L.t("Copied"));
         }));
         dgb.addView(pill("Report a bug", false, v -> reportBug()));
@@ -469,7 +469,7 @@ public class MainActivity extends Activity {
         root.addView(again);
 
         applySections();
-        TextView ver = note("VoxFlow v" + versionName() + (prefs.betaUpdates() ? "  ·  beta updates on" : ""));
+        TextView ver = note("YaVoz v" + versionName() + (prefs.betaUpdates() ? "  ·  beta updates on" : ""));
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(20), 0, dp(8));
         // hidden admin switch: tap the version 7 times → also receive test builds
@@ -551,8 +551,8 @@ public class MainActivity extends Activity {
 
     private void startInstall(Updates.Available a, TextView status, android.widget.ProgressBar bar) {
         if (!getPackageManager().canRequestPackageInstalls()) {
-            // one time only: let VoxFlow install its own updates
-            toast("Allow VoxFlow, then come back and tap Install again");
+            // one time only: let YaVoz install its own updates
+            toast("Allow YaVoz, then come back and tap Install again");
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
             } catch (Exception e) { appInfo(); }
@@ -622,7 +622,7 @@ public class MainActivity extends Activity {
             android.content.SharedPreferences sp = getSharedPreferences("remote", MODE_PRIVATE);
             if (sp.getInt("announcementSeen", 0) >= id) return;
             new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("VoxFlow")
+                    .setTitle("YaVoz")
                     .setMessage(text)
                     .setPositiveButton(L.t("Got it"), (d, w) -> sp.edit().putInt("announcementSeen", id).apply())
                     .setOnCancelListener(d -> sp.edit().putInt("announcementSeen", id).apply())
@@ -646,7 +646,7 @@ public class MainActivity extends Activity {
         super.onResume();
         FlowService.syncWithSettings();   // bubbles on screen always match these settings
         if (usedLine != null) usedLine.setText(usedText());
-        // coming back to VoxFlow: look for updates again (at most every 15 min)
+        // coming back to YaVoz: look for updates again (at most every 15 min)
         if (wizardStep < 0 && updHolder != null && System.currentTimeMillis() - lastUpdateCheck > 15 * 60_000L) checkUpdatesNow(false);
         if (wizardStep >= 0) {
             // came back from Settings: move on by itself if that step is now done
@@ -655,7 +655,7 @@ public class MainActivity extends Activity {
             return;
         }
         buildChecklist();
-        // "Add to VoxFlow words" from another app may have changed the list
+        // "Add to YaVoz words" from another app may have changed the list
         if (dict != null && !dict.getText().toString().equals(prefs.dictionary())) dict.setText(prefs.dictionary());
     }
 
@@ -746,7 +746,7 @@ public class MainActivity extends Activity {
 
     private void copyText(String t) {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", t));
+        cm.setPrimaryClip(ClipData.newPlainText("YaVoz", t));
         toast("Copied");
     }
 
@@ -764,7 +764,7 @@ public class MainActivity extends Activity {
         }
         try {
             android.content.ContentValues cv = new android.content.ContentValues();
-            String name = "VoxFlow translations " + new java.text.SimpleDateFormat("yyyy-MM-dd HHmm", java.util.Locale.US).format(new java.util.Date()) + ".csv";
+            String name = "YaVoz translations " + new java.text.SimpleDateFormat("yyyy-MM-dd HHmm", java.util.Locale.US).format(new java.util.Date()) + ".csv";
             cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
             cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/csv");
             cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
@@ -776,7 +776,7 @@ public class MainActivity extends Activity {
             toast(L.t("Saved to Downloads"));
             Intent share = new Intent(Intent.ACTION_SEND).setType("text/csv")
                     .putExtra(Intent.EXTRA_STREAM, uri)
-                    .putExtra(Intent.EXTRA_SUBJECT, "VoxFlow translations")
+                    .putExtra(Intent.EXTRA_SUBJECT, "YaVoz translations")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(share, L.t("Export")));
         } catch (Exception e) {
@@ -872,7 +872,7 @@ public class MainActivity extends Activity {
     static final String SHARE_PAGE = "https://thimith.github.io/voxflow/";
 
     private void shareApp() {
-        String msg = L.t("Try VoxFlow — talk instead of typing, in any app. Free. Get it here:") + "\n" + SHARE_PAGE;
+        String msg = L.t("Try YaVoz — talk instead of typing, in any app. Free. Get it here:") + "\n" + SHARE_PAGE;
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg);
         Diag.log("share app");
         try { startActivity(Intent.createChooser(i, L.t("Share with a friend"))); } catch (Exception e) { toast("Couldn't open sharing"); }
@@ -899,7 +899,7 @@ public class MainActivity extends Activity {
         round.setCornerRadius(dp(10));
         icon.setBackground(round);
         top.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView name = text("VoxFlow", 19, true, TEXT);
+        TextView name = text("YaVoz", 19, true, TEXT);
         name.setPadding(dp(10), 0, 0, 0);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         if (withSupport) {
@@ -969,7 +969,7 @@ public class MainActivity extends Activity {
         boolean keyOk = !prefs.groqKey().isEmpty();
 
         checklist.addView(step(micOk && notifOk, "Microphone & notifications", "Allow", v -> askMicAndNotifications()));
-        checklist.addView(step(a11y, "Turn on VoxFlow in Accessibility", "Open", v -> openAccessibility()));
+        checklist.addView(step(a11y, "Turn on YaVoz in Accessibility", "Open", v -> openAccessibility()));
         if (!a11y) checklist.addView(accessibilityHelp());
         checklist.addView(step(battery, "Run in the background", "Allow", v -> askBattery()));
         checklist.addView(step(keyOk, "Groq key added", null, null));
@@ -1257,18 +1257,18 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    /** Puts the "VoxFlow report" tile in the quick-settings panel (Android 13+ asks; older: how to add it). */
+    /** Puts the "YaVoz report" tile in the quick-settings panel (Android 13+ asks; older: how to add it). */
     private void addReportTile() {
         if (Build.VERSION.SDK_INT >= 33) {
             try {
                 android.app.StatusBarManager sbm = getSystemService(android.app.StatusBarManager.class);
-                sbm.requestAddTileService(new ComponentName(this, ReportTileService.class), L.t("VoxFlow report"),
+                sbm.requestAddTileService(new ComponentName(this, ReportTileService.class), L.t("YaVoz report"),
                         android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_dialog_email),
                         getMainExecutor(), r -> h.post(() -> toast(r == 1 || r == 2 ? "Added — pull down your quick settings to find it" : "Not added")));
                 return;
             } catch (Exception e) { Diag.error("add tile", e); }
         }
-        toast("Pull down quick settings → ✏️ edit → drag “VoxFlow report” into your tiles");
+        toast("Pull down quick settings → ✏️ edit → drag “YaVoz report” into your tiles");
     }
 
     // ───────── bug report ─────────
@@ -1279,13 +1279,13 @@ public class MainActivity extends Activity {
     private void reportBug() {
         String body = L.t("What happened? (what you did, what you expected, which app you were in)") + "\n\n\n\n"
                 + "──────────\n"
-                + "VoxFlow v" + versionName() + "\n"
+                + "YaVoz v" + versionName() + "\n"
                 + "Phone: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                 + "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
                 + "Language: " + java.util.Locale.getDefault() + "\n"
                 + "Accessibility on: " + accessibilityOn() + " · Key set: " + keyOk() + " · Translate button: " + prefs.translateEnabled() + "\n\n"
                 + "Diagnostics:\n" + lastLines(Diag.read(this), 150);
-        String subject = "VoxFlow bug report (v" + versionName() + ")";
+        String subject = "YaVoz bug report (v" + versionName() + ")";
         Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
         i.putExtra(Intent.EXTRA_EMAIL, new String[]{SUPPORT_EMAIL});
         i.putExtra(Intent.EXTRA_SUBJECT, subject);
@@ -1295,7 +1295,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             // no email app: copy everything so it can be pasted anywhere
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("VoxFlow bug report", SUPPORT_EMAIL + "\n" + subject + "\n\n" + body));
+            cm.setPrimaryClip(ClipData.newPlainText("YaVoz bug report", SUPPORT_EMAIL + "\n" + subject + "\n\n" + body));
             toast(L.t("No email app found — the report is copied. Paste it in a message to ") + SUPPORT_EMAIL);
         }
     }
@@ -1415,7 +1415,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) { appInfo(); }
     }
 
-    /** Opens Accessibility settings, asking Android to scroll to / highlight VoxFlow where it supports that. */
+    /** Opens Accessibility settings, asking Android to scroll to / highlight YaVoz where it supports that. */
     private void openAccessibility() {
         Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
         String comp = new ComponentName(this, FlowService.class).flattenToString();
@@ -1433,13 +1433,13 @@ public class MainActivity extends Activity {
         box.setPadding(0, dp(4), 0, dp(4));
         String m = Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT);
         String where;
-        if (m.contains("samsung")) where = "Accessibility → Installed apps (or “Installed services”) → VoxFlow";
-        else if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) where = "Settings → Additional settings → Accessibility → Downloaded apps → VoxFlow";
-        else if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) where = "Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → VoxFlow";
-        else if (m.contains("huawei") || m.contains("honor")) where = "Settings → Accessibility features → Accessibility → VoxFlow";
-        else if (m.contains("motorola")) where = "Accessibility → scroll to “Downloaded apps” or “Installed services” → VoxFlow";
-        else where = "Accessibility → Downloaded apps (sometimes “Installed services”) → VoxFlow";
-        box.addView(text("Can't find VoxFlow in the list?", 14, true, TEXT));
+        if (m.contains("samsung")) where = "Accessibility → Installed apps (or “Installed services”) → YaVoz";
+        else if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) where = "Settings → Additional settings → Accessibility → Downloaded apps → YaVoz";
+        else if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) where = "Settings → Additional settings (or System settings) → Accessibility → Downloaded apps → YaVoz";
+        else if (m.contains("huawei") || m.contains("honor")) where = "Settings → Accessibility features → Accessibility → YaVoz";
+        else if (m.contains("motorola")) where = "Accessibility → scroll to “Downloaded apps” or “Installed services” → YaVoz";
+        else where = "Accessibility → Downloaded apps (sometimes “Installed services”) → YaVoz";
+        box.addView(text("Can't find YaVoz in the list?", 14, true, TEXT));
         box.addView(note(L.t("On your phone: ") + L.t(where) + L.t(". It's never in the main list — always under the downloaded / installed section, usually near the bottom.")));
         box.addView(text("Switch greyed out, or a “Restricted setting” message?", 14, true, TEXT));
         box.addView(note("Android does that for apps installed outside the Play Store. Tap App info below → ⋮ (top right) → “Allow restricted settings” "
@@ -1501,7 +1501,7 @@ public class MainActivity extends Activity {
                 round.setCornerRadius(dp(24));
                 icon.setBackground(round);
                 w.addView(icon, new LinearLayout.LayoutParams(dp(72), dp(72)));
-                TextView nm = text("VoxFlow", 28, true, TEXT);
+                TextView nm = text("YaVoz", 28, true, TEXT);
                 nm.setPadding(0, dp(14), 0, dp(4));
                 w.addView(nm);
                 w.addView(text("A faster way to speak.", 17, false, TEXT));
@@ -1525,13 +1525,13 @@ public class MainActivity extends Activity {
                 break;
             }
             case 4: {
-                titleIcon(body, R.drawable.ic_mic, "Microphone", "So VoxFlow can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
+                titleIcon(body, R.drawable.ic_mic, "Microphone", "So YaVoz can hear you when you tap the mic. It only listens while the bubble shows it's recording.");
                 if (micAndNotifOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else nav.addView(pill("Allow", true, v -> askMicAndNotifications()));
                 break;
             }
             case 5: {
-                titleIcon(body, R.drawable.ic_accessibility, "Turn on the bubble", "Turn on VoxFlow in your phone's Accessibility settings, then come back here.");
+                titleIcon(body, R.drawable.ic_accessibility, "Turn on the bubble", "Turn on YaVoz in your phone's Accessibility settings, then come back here.");
                 if (accessibilityOn()) { body.addView(ok("Turned on")); nav.addView(pill("Next", true, v -> next())); }
                 else {
                     // everything else (what it means, where to find it, the greyed-out fix) is one tap away
@@ -1555,7 +1555,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 6: {
-                titleIcon(body, R.drawable.ic_battery, "Keep it running", "Stops your phone from putting the bubble to sleep. VoxFlow uses almost no battery when you're not dictating.");
+                titleIcon(body, R.drawable.ic_battery, "Keep it running", "Stops your phone from putting the bubble to sleep. YaVoz uses almost no battery when you're not dictating.");
                 if (batteryOk()) { body.addView(ok("Allowed")); nav.addView(pill("Next", true, v -> next())); }
                 else {
                     nav.addView(pill("Allow", true, v -> askBattery()));
@@ -1564,7 +1564,7 @@ public class MainActivity extends Activity {
                 break;
             }
             case 7: {
-                titleIcon(body, R.drawable.ic_key, "Your free voice key", "VoxFlow uses Groq to turn your voice into text. It's free — you just need a key.");
+                titleIcon(body, R.drawable.ic_key, "Your free voice key", "YaVoz uses Groq to turn your voice into text. It's free — you just need a key.");
                 body.addView(note("1. Tap “Get a free key” and sign in (Google works).\n2. Tap “Create API Key”, give it any name, and copy it.\n3. Come back and tap “Paste”."));
                 EditText kf = field("gsk_…", prefs.groqKey(), true);
                 kf.addTextChangedListener(new Watcher(t -> { prefs.groqKey(t.trim()); }));
@@ -1802,7 +1802,7 @@ public class MainActivity extends Activity {
     }
 
     private void obSpeakStep(LinearLayout body, LinearLayout nav) {
-        titleIcon(body, R.drawable.ic_mic, "Which languages will you speak to VoxFlow?", "The writing bubble only listens for these, so it doesn't mishear.");
+        titleIcon(body, R.drawable.ic_mic, "Which languages will you speak to YaVoz?", "The writing bubble only listens for these, so it doesn't mishear.");
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, dp(10), 0, 0);
@@ -1876,13 +1876,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(14);
         c.setLayoutParams(lp);
-        c.addView(text("VoxFlow uses Accessibility only to:", 14, true, TEXT));
+        c.addView(text("YaVoz uses Accessibility only to:", 14, true, TEXT));
         c.addView(note("•  notice when you tap into a text box, so the bubble can appear\n"
                 + "•  type the words you dictate into that box\n"
                 + "•  read the text in that box only when you tap ✨ or 文A, to rewrite or translate it"));
         c.addView(text("It never:", 14, true, TEXT));
         c.addView(note("•  reads password fields\n•  collects anything while you're not using the bubble\n•  taps or acts in apps on its own"));
-        c.addView(note("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by VoxFlow."));
+        c.addView(note("What you dictate (and the text you ask to rewrite or translate) is sent to Groq to process, and isn't stored by YaVoz."));
         return c;
     }
 

@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
-        android:label="VoxFlow"
+        android:label="YaVoz"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="true"
@@ -29,7 +29,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Invisible: briefly brings VoxFlow to the front when Android blocks the mic for background apps -->
+        <!-- Invisible: briefly brings YaVoz to the front when Android blocks the mic for background apps -->
         <activity
             android:name=".ReviewActivity"
             android:exported="false"
@@ -48,11 +48,11 @@
 
         <receiver android:name=".UpdateReceiver" android:exported="false" />
 
-        <!-- quick-settings tile: "VoxFlow report" -->
+        <!-- quick-settings tile: "YaVoz report" -->
         <service
             android:name=".ReportTileService"
             android:exported="true"
-            android:label="VoxFlow report"
+            android:label="YaVoz report"
             android:icon="@android:drawable/ic_dialog_email"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -60,11 +60,11 @@
             </intent-filter>
         </service>
 
-        <!-- "Add to VoxFlow words" in the text-selection menu (Copy / Paste / … ) of other apps -->
+        <!-- "Add to YaVoz words" in the text-selection menu (Copy / Paste / … ) of other apps -->
         <activity
             android:name=".AddWordActivity"
             android:exported="true"
-            android:label="Add to VoxFlow words"
+            android:label="Add to YaVoz words"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
@@ -79,7 +79,7 @@
         <service
             android:name=".FlowService"
             android:exported="true"
-            android:label="VoxFlow"
+            android:label="YaVoz"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

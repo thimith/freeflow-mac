@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_description">Shows the VoxFlow voice bubble next to text fields and types your dictation and translations into them. VoxFlow only reads the text field you are typing in, and only when you tap the bubble.</string>
+    <string name="a11y_description">Shows the YaVoz voice bubble next to text fields and types your dictation and translations into them. YaVoz only reads the text field you are typing in, and only when you tap the bubble.</string>
 </resources>

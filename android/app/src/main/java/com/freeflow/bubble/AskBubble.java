@@ -349,7 +349,7 @@ final class AskBubble {
                 if (awakeLock == null) {
                     android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
                     awakeLock = pm.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
-                            | android.os.PowerManager.ON_AFTER_RELEASE, "VoxFlow:askCard");
+                            | android.os.PowerManager.ON_AFTER_RELEASE, "YaVoz:askCard");
                     awakeLock.setReferenceCounted(false);
                 }
                 awakeLock.acquire(60_000);   // a minute at most, released as soon as the card closes
@@ -797,7 +797,7 @@ final class AskBubble {
     private void copy() {
         if (lastAnswer.isEmpty()) return;
         ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", lastAnswer));
+        cm.setPrimaryClip(ClipData.newPlainText("YaVoz", lastAnswer));
         android.widget.Toast.makeText(c, L.t("Copied"), android.widget.Toast.LENGTH_SHORT).show();
     }
 
@@ -929,7 +929,7 @@ final class AskBubble {
     // ───────── tap / drag ─────────
 
 
-    /** VoxFlow settings, scrolled to the Smart bubble section. */
+    /** YaVoz settings, scrolled to the Smart bubble section. */
     private void openSettings() {
         try {
             c.startActivity(new android.content.Intent(c, MainActivity.class).putExtra("open_smart_bubble", true)

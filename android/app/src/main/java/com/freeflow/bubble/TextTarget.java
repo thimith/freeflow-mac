@@ -162,7 +162,7 @@ public final class TextTarget {
         ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData before = null;
         try { before = cm.getPrimaryClip(); } catch (Exception ignored) { }
-        cm.setPrimaryClip(ClipData.newPlainText("VoxFlow", ins));
+        cm.setPrimaryClip(ClipData.newPlainText("YaVoz", ins));
         boolean ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE);
         // put back whatever you had copied, once the paste has gone through
         final ClipData restore = before;

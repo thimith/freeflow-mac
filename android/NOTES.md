@@ -1,4 +1,4 @@
-# VoxFlow (Android) — handoff notes
+# YaVoz (Android, formerly VoxFlow) — handoff notes
 
 Read this first in a new session. It's the state of the Android app and how Thierry likes to work.
 
@@ -35,6 +35,8 @@ Read this first in a new session. It's the state of the Android app and how Thie
 - Fonts (SIL OFL, `assets/fonts/`): **Fraunces** for big titles/words (≥20 sp bold), **Nunito** for everything else — via `Fonts.apply()` in the `text()` helpers.
 
 ## Names (use these everywhere)
+
+- **YaVoz** is the app name (renamed from VoxFlow on 7 Dec 2026; "ya" = now/already, "voz" = voice). Play listing title planned: "YaVoz: One-Tap Translator". Deliberately still VoxFlow: package `com.freeflow.bubble` (Play app ID still undecided), the backup folder/file `Downloads/VoxFlow/VoxFlow words backup.csv` (so restores keep working), the CI APK file name `VoxFlow-v*.apk` (download page / updater), the download page URL, and the old 1.00 rename line in `L.java`.
 
 - **Writing bubble** — the 3-button bubble next to the keyboard: Improve (wand), Translate (文A), Dictate (mic).
 - **Smart bubble** — the round bubble at the screen edge you talk to. Modes: **Translate only** (thin globe), **Mostly translate** (thin smile), **Assistant** (thin sparkles). Icons via `Icons.face(mode)`; mode ids `translate` / `lean` / `general`.
@@ -76,6 +78,5 @@ Read this first in a new session. It's the state of the Android app and how Thie
 - **Lottie** animations (welcome mascot, end-of-set celebration, waveform) — needs animation files; Thierry can pick them on lottiefiles.com and send links/files.
 - **Rive** animated face for the smart bubble (reacts while listening/thinking/answering).
 - Share message and download page still say "Free" — awaiting his yes to change.
-- Possible app rename for the language-learner focus (he dislikes lingo/lingua/ling; Vozly and Polyvox are taken).
 - **Play Store** prep: decide the app ID before publishing (it's permanent), back up the signing key (currently only in CI), a Play variant without the self-updater/coffee link, privacy policy, AAB build.
 - Discover/Daily words flowing into the main quiz over time (the old "quiz mix") — offered, no answer.

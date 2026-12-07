@@ -117,7 +117,7 @@ public final class Groq {
 
     private static Heard transcribeWith(Prefs prefs, File wav, String model, String lang) throws Exception {
         String key = requireKey(prefs);
-        String boundary = "VoxFlow" + UUID.randomUUID();
+        String boundary = "YaVoz" + UUID.randomUUID();
         final String prompt = Vocabulary.whisperPrompt(prefs);
         HttpURLConnection c = open(BASE + "/audio/transcriptions", key, 60_000);
         c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
@@ -467,7 +467,7 @@ public final class Groq {
 
     private static String requireKey(Prefs prefs) throws GroqException {
         String k = prefs.groqKey();
-        if (k.isEmpty()) throw new GroqException("Add your Groq API key in the VoxFlow app");
+        if (k.isEmpty()) throw new GroqException("Add your Groq API key in the YaVoz app");
         return k;
     }
 
@@ -492,7 +492,7 @@ public final class Groq {
             in.close();
         }
         String body = bo.toString("UTF-8");
-        if (code == 401) throw new GroqException("Groq key rejected — check it in the VoxFlow app");
+        if (code == 401) throw new GroqException("Groq key rejected — check it in the YaVoz app");
         if (code == 429) throw new GroqException("Groq rate limit — try again in a moment");
         String low = body.toLowerCase();
         if (code == 404 || low.contains("model_not_found") || low.contains("decommissioned")

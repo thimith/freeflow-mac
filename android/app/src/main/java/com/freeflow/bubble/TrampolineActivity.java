@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 
 /**
- * Invisible, closes itself immediately. Opening it makes VoxFlow a "foreground" app for an
+ * Invisible, closes itself immediately. Opening it makes YaVoz a "foreground" app for an
  * instant, which is what Android requires before it allows the microphone service to start.
  */
 public class TrampolineActivity extends Activity {

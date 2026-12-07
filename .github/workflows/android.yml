@@ -1,4 +1,4 @@
-name: Build VoxFlow (Android)
+name: Build YaVoz (Android)
 
 on:
   push:
@@ -80,6 +80,6 @@ jobs:
       - name: Publish release
         run: |
           gh release create "$FF_TAG" "VoxFlow-v$FF_VERSION.apk" \
-            --title "VoxFlow for Android $FF_VERSION" \
+            --title "YaVoz for Android $FF_VERSION" \
             --latest=false $FF_PRE \
-            --notes "Install the APK (allow installing from your browser/Files app when asked), open VoxFlow and follow the setup checklist."
+            --notes "Install the APK (allow installing from your browser/Files app when asked), open YaVoz and follow the setup checklist."

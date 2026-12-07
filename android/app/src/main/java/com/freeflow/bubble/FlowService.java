@@ -35,7 +35,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The heart of VoxFlow. Being an Accessibility service means Android itself keeps it
+ * The heart of YaVoz. Being an Accessibility service means Android itself keeps it
  * running (no battery-killer games), lets it draw the bubble over any app without extra
  * permissions, and lets it type into the focused field — so you keep Gboard as your keyboard.
  */
@@ -335,7 +335,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private void copyToClipboard(String s) {
         try {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("VoxFlow", s));
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("YaVoz", s));
         } catch (Exception ignored) { }
     }
 
@@ -654,12 +654,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private boolean ready(boolean needTextBox) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             openApp();
-            error("Allow the microphone in the VoxFlow app");
+            error("Allow the microphone in the YaVoz app");
             return false;
         }
         if (prefs.groqKey().isEmpty()) {
             openApp();
-            error("Add your Groq API key in the VoxFlow app");
+            error("Add your Groq API key in the YaVoz app");
             return false;
         }
         if (needTextBox && (target == null || !target.alive())) {
@@ -718,10 +718,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     /** RecorderService couldn't get the mic. */
     void onMicBlocked() {
-        if (boxRec) { boxFail("Android blocked the microphone — open VoxFlow once and try again"); return; }
+        if (boxRec) { boxFail("Android blocked the microphone — open YaVoz once and try again"); return; }
         if (!recording) return;
         if (!triedTrampoline) trampoline();
-        else onMicFailed("Android blocked the microphone — open VoxFlow once and try again");
+        else onMicFailed("Android blocked the microphone — open YaVoz once and try again");
     }
 
     void onMicFailed(String why) {
@@ -1619,7 +1619,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     private View updateCard;
 
-    /** "VoxFlow vX is ready · Update / Later" at the top of whatever app you're in. */
+    /** "YaVoz vX is ready · Update / Later" at the top of whatever app you're in. */
     private void maybeShowUpdateCard(Updates.Available a) {
         if (a == null || updateCard != null || recording || busy || popup != null || !shown) return;
         if (!Updates.shouldShowCard(this, a)) return;
@@ -1635,7 +1635,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         card.setBackground(bg);
         card.setElevation(dp(12));
         TextView t = new TextView(this);
-        t.setText("🆕  " + L.t("VoxFlow update ready") + " · v" + a.version);
+        t.setText("🆕  " + L.t("YaVoz update ready") + " · v" + a.version);
         t.setTextColor(Color.WHITE);
         t.setTextSize(14);
         card.addView(t, new LinearLayout.LayoutParams(0, -2, 1));

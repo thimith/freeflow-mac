@@ -12,29 +12,38 @@ import android.view.View;
  * Keeps gently flowing while it's on screen.
  */
 final class Prism {
+    // White only: the word is seen through moving water — slow ripples bend it, a soft blur melts it,
+    // and a faint shimmer catches where the ripples crest. As amt → 0 the water calms and the word surfaces.
     private static final String SRC =
             "uniform shader content;\n" +
             "uniform float t;\n" +
             "uniform float amt;\n" +
-            "uniform float px;\n" +   // 1 dp in pixels
+            "uniform float px;\n" +
+            "float wave(float2 p, float t) {\n" +
+            "  return sin(p.x * 0.045 / px + t * 1.3) * 0.6 + sin((p.x * 0.6 + p.y) * 0.06 / px - t * 1.7) * 0.4\n" +
+            "       + sin((p.y - p.x * 0.4) * 0.03 / px + t * 0.9) * 0.5;\n" +
+            "}\n" +
             "half4 main(float2 p) {\n" +
-            "  float a = amt * amt * (3.0 - 2.0 * amt);\n" +   // smoothstep: clears gently at the end
-            "  float wx = sin(p.y * 0.07 / px + t * 2.6) + 0.6 * sin(p.y * 0.023 / px - t * 1.5 + p.x * 0.015 / px);\n" +
-            "  float wy = cos(p.x * 0.05 / px + t * 2.1) + 0.6 * sin(p.x * 0.019 / px + t * 1.2);\n" +
-            "  float2 flow = float2(wx, wy) * 7.0 * px * a;\n" +
-            "  float ang = t * 0.9 + p.x * 0.006 / px;\n" +
-            "  float2 split = float2(cos(ang), sin(ang)) * 6.0 * px * a;\n" +
-            "  half r = 0.0; half g = 0.0; half b = 0.0; half al = 0.0;\n" +
-            "  for (int i = 0; i < 8; i++) {\n" +
+            "  float a = amt * amt * (3.0 - 2.0 * amt);\n" +
+            "  float e = 1.5 * px;\n" +
+            "  float h = wave(p, t);\n" +
+            "  float2 grad = float2(wave(p + float2(e, 0.0), t) - h, wave(p + float2(0.0, e), t) - h) / e;\n" +
+            "  float2 bend = grad * 60.0 * px * px * a;\n" +   // refraction through the ripples
+            "  float rad = 11.0 * px * a;\n" +                 // soft blur radius
+            "  half4 acc = half4(0.0);\n" +
+            "  float wsum = 0.0;\n" +
+            "  for (int i = 0; i < 12; i++) {\n" +
             "    float fi = float(i);\n" +
-            "    float s = fi * 0.785 + t * 1.3;\n" +
-            "    float2 o = float2(cos(s), sin(s)) * (16.0 * px * a) * (fi / 8.0);\n" +
-            "    half4 cr = content.eval(p + flow + o + split);\n" +
-            "    half4 cg = content.eval(p + flow + o);\n" +
-            "    half4 cb = content.eval(p + flow + o - split);\n" +
-            "    r += cr.r; g += cg.g; b += cb.b; al += max(cr.a, max(cg.a, cb.a));\n" +
+            "    float ang = fi * 2.39996 + t * 0.25;\n" +     // golden-angle spiral = smooth, round blur
+            "    float r = sqrt((fi + 0.5) / 12.0) * rad;\n" +
+            "    float w = 1.0 - (fi / 13.0);\n" +
+            "    acc += content.eval(p + bend + float2(cos(ang), sin(ang)) * r) * w;\n" +
+            "    wsum += w;\n" +
             "  }\n" +
-            "  return half4(r / 8.0, g / 8.0, b / 8.0, al / 8.0);\n" +
+            "  half4 col = acc / wsum;\n" +
+            "  float crest = clamp(h * 0.5 + 0.5, 0.0, 1.0);\n" +
+            "  float shimmer = pow(crest, 6.0) * 0.35 * a;\n" +   // light catching the crests, white
+            "  return half4(col.rgb + col.a * shimmer, col.a);\n" +
             "}\n";
 
     static boolean supported() { return Build.VERSION.SDK_INT >= 33; }

@@ -259,28 +259,163 @@ public class ReviewActivity extends Activity {
         gRight = 0; gTotal = 0;
         gPickerOpen = false; gSel = null;
         bottom.setVisibility(View.GONE);
-        int n = words.size();
-        body.addView(tile(R.drawable.ic_review, L.t("Quiz my list"),
-                n == 0 ? L.t("No saved words yet") : n + " " + L.t(n == 1 ? "word" : "words"),
-                v -> { quizSub = 0; showQuiz(); }));
-        Learn.DailySet ds0 = Learn.dailySet(c);
-        String ds = ds0 == null ? L.t("6 new words, 4 rounds")
-                : ds0.round >= 5 ? L.t("Set done") + "  ✓"
-                : L.t("Round") + " " + ds0.round + " / 4  ·  " + L.t(ROUND_NAMES[ds0.round]);
-        body.addView(tile(R.drawable.ic_rocket, L.t("Daily words"), ds, v -> showDiscover()));
-        body.addView(tile(R.drawable.ic_school, L.t("Verbs"), tenseSummary(), v -> showGrammar()));
-        body.addView(tile(R.drawable.ic_list, L.t("My list"), n == 0 ? L.t("No saved words yet") : L.t("All your words"), v -> showList()));
-        TextView add = pillBtn("+ " + L.t("Add a word"), false, v -> showAdd(this::showHome));
-        add.setGravity(Gravity.CENTER);
-        add.setPadding(dp(12), dp(12), dp(12), dp(12));
-        body.addView(add, new LinearLayout.LayoutParams(-1, -2));
-        int nm = Learn.mistakes(c).size();
-        if (nm > 0) {
-            TextView ms = text(L.t("Your mistakes") + " (" + nm + ")", 14, false, 0xB3FFFFFF);
-            ms.setPadding(dp(4), dp(14), 0, dp(6));
-            ms.setOnClickListener(v -> showMistakes(this::showHome));
-            body.addView(ms);
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        java.util.Locale loc = new java.util.Locale(d.base);
+
+        // date + streak
+        LinearLayout top = new LinearLayout(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        String date = new java.text.SimpleDateFormat(d.base.equals("es") ? "EEEE d 'de' MMMM" : "EEEE d MMMM", loc).format(new java.util.Date());
+        date = date.isEmpty() ? date : Character.toUpperCase(date.charAt(0)) + date.substring(1);
+        top.addView(text(date, 13, false, 0x8CFFFFFF), new LinearLayout.LayoutParams(0, -2, 1));
+        int streak = Learn.streak(c);
+        if (streak > 0) {
+            TextView st = text(String.valueOf(streak), 13, true, 0xFFFFB454);
+            Icons.lead(st, R.drawable.ic_flame, 16);
+            st.setPadding(dp(10), dp(4), dp(10), dp(4));
+            GradientDrawable sg = new GradientDrawable();
+            sg.setCornerRadius(dp(12));
+            sg.setColor(0x26FFB454);
+            st.setBackground(sg);
+            st.setContentDescription(streak + " " + L.t("days in a row"));
+            top.addView(st);
         }
+        body.addView(top);
+
+        // greeting, in the language you're learning
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        String hi;
+        switch (d.base) {
+            case "es": hi = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"; break;
+            case "fr": hi = hour < 18 ? "Bonjour" : "Bonsoir"; break;
+            case "pt": hi = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite"; break;
+            case "it": hi = hour < 18 ? "Buongiorno" : "Buonasera"; break;
+            case "de": hi = hour < 11 ? "Guten Morgen" : hour < 18 ? "Guten Tag" : "Guten Abend"; break;
+            default: hi = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+        }
+        TextView greet = text(hi, 32, true, Color.WHITE);
+        greet.setPadding(0, dp(6), 0, dp(18));
+        body.addView(greet);
+
+        // the one big card: carry on with today's words / start them / (done) quiz your list
+        int n = words.size();
+        int known = 0;
+        for (Word w : words) if (level(w.weight) >= 3) known++;
+        int pct = n == 0 ? 0 : Math.round(100f * known / n);
+        Learn.DailySet ds = Learn.dailySet(c);
+        String kicker, title, sub, cta;
+        int segDone = -1;
+        Runnable go;
+        if (ds != null && ds.round < 5) {
+            boolean started = ds.round > 1 || ds.queue.size() < ds.active().size();
+            kicker = L.t(started ? "Continue" : "Today") + "  ·  " + L.t("Daily words");
+            title = L.t(ROUND_NAMES[ds.round]);
+            sub = L.t("Round") + " " + ds.round + " / 4  ·  " + ds.queue.size() + " " + L.t("left");
+            cta = L.t(started ? "Keep going" : "Start");
+            segDone = ds.round;
+            go = this::showDiscover;
+        } else if (ds == null) {
+            kicker = L.t("Today") + "  ·  " + L.t("Daily words");
+            title = L.t("6 new words");
+            sub = L.t("4 rounds · about 5 minutes");
+            cta = L.t("Start");
+            segDone = 0;
+            go = this::showDiscover;
+        } else {
+            kicker = L.t("Done today") + "  ✓";
+            title = L.t("Quiz my list");
+            sub = n + " " + L.t(n == 1 ? "word" : "words") + "  ·  " + pct + "% " + L.t("known");
+            cta = L.t("Start quiz");
+            go = () -> { quizSub = 0; showQuiz(); };
+        }
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(18), dp(18));
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF2E2266, 0xFF1C1838});
+        cg.setCornerRadius(dp(24));
+        cg.setStroke(dp(1), 0x669D7BFF);
+        card.setBackground(cg);
+        card.addView(text(kicker.toUpperCase(java.util.Locale.ROOT), 12, true, 0xFFC8BEFF));
+        TextView ct = text(title, 26, true, Color.WHITE);
+        ct.setPadding(0, dp(4), 0, dp(2));
+        card.addView(ct);
+        card.addView(text(sub, 14, false, 0xB3FFFFFF));
+        if (segDone >= 0) {
+            LinearLayout segs = new LinearLayout(c);
+            segs.setPadding(0, dp(14), 0, 0);
+            for (int i = 1; i <= 4; i++) {
+                View sgv = new View(c);
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(dp(3));
+                g.setColor(i < segDone ? 0xFF4ADE80 : i == segDone ? 0xFF9D7BFF : 0x26FFFFFF);
+                sgv.setBackground(g);
+                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(6), 1);
+                if (i < 4) sl.setMarginEnd(dp(5));
+                segs.addView(sgv, sl);
+            }
+            card.addView(segs);
+        }
+        LinearLayout cr = new LinearLayout(c);
+        cr.setPadding(0, dp(16), 0, 0);
+        TextView cb = pillBtn(cta, true, v -> go.run());
+        Icons.trail(cb, R.drawable.ic_forward, 18);
+        cr.addView(cb);
+        card.addView(cr);
+        card.setOnClickListener(v -> go.run());
+        body.addView(card, new LinearLayout.LayoutParams(-1, -2));
+
+        // practise: a calm list
+        TextView ph = text(L.t("Practise").toUpperCase(java.util.Locale.ROOT), 12, true, 0x8CFFFFFF);
+        ph.setPadding(0, dp(24), 0, dp(4));
+        body.addView(ph);
+        if (ds != null && ds.round >= 5) {}   // Daily words already done: the card above is the quiz
+        else body.addView(homeRow(R.drawable.ic_review, 0xFF4ADE80, L.t("Quiz my list"),
+                n == 0 ? L.t("No saved words yet") : n + " " + L.t(n == 1 ? "word" : "words") + "  ·  " + pct + "% " + L.t("known"),
+                v -> { quizSub = 0; showQuiz(); }));
+        if (ds != null && ds.round >= 5) body.addView(homeRow(R.drawable.ic_rocket, 0xFFC8BEFF, L.t("Daily words"), L.t("Set done") + "  ✓  ·  " + L.t("Another set"), v -> generate()));
+        body.addView(homeRow(R.drawable.ic_school, 0xFFFFB454, L.t("Verbs"), tenseSummary(), v -> showGrammar()));
+        List<Word> newest = new ArrayList<>(words);
+        newest.sort((p, q) -> Long.compare(q.at, p.at));
+        body.addView(homeRow(R.drawable.ic_list, 0xCCFFFFFF, L.t("My List"),
+                newest.isEmpty() ? L.t("Add your first word") : L.t("Newest") + ": " + newest.get(0).target, v -> showList()));
+        body.addView(homeRow(R.drawable.ic_add, 0xCCFFFFFF, L.t("Add a word"), L.t("Type it in either language"), v -> showAdd(this::showHome)));
+        int nm = Learn.mistakes(c).size();
+        if (nm > 0) body.addView(homeRow(R.drawable.ic_warning, 0xFFFF8A8A, L.t("Your mistakes"), nm + " " + L.t("from your speaking"), v -> showMistakes(this::showHome)));
+    }
+
+    /** One calm row on the home page: tinted icon, title, one line, chevron. */
+    private View homeRow(int icon, int tint, String title, String sub, View.OnClickListener l) {
+        LinearLayout r = new LinearLayout(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(12), 0, dp(12));
+        TextView ic = text("", 14, false, tint);
+        Icons.only(ic, icon, 20);
+        ic.setGravity(Gravity.CENTER);
+        GradientDrawable ig = new GradientDrawable();
+        ig.setCornerRadius(dp(12));
+        ig.setColor((tint & 0x00FFFFFF) | 0x26000000);
+        ic.setBackground(ig);
+        r.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(14), 0, dp(8), 0);
+        col.addView(text(title, 16, true, Color.WHITE));
+        TextView st = text(sub, 13, false, 0x8CFFFFFF);
+        st.setSingleLine(true);
+        st.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(st);
+        r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView ch = text("", 14, false, 0x66FFFFFF);
+        Icons.only(ch, R.drawable.ic_forward, 18);
+        r.addView(ch);
+        r.setOnClickListener(l);
+        View line = new View(c);
+        line.setBackgroundColor(0x12FFFFFF);
+        LinearLayout wrap = new LinearLayout(c);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(r);
+        wrap.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        return wrap;
     }
 
     private View tile(int icon, String title, String sub, View.OnClickListener l) {
@@ -410,6 +545,7 @@ public class ReviewActivity extends Activity {
         lg.setStroke(dp(1), 0xFF4ADE80);
         learned.setBackground(lg);
         learned.setOnClickListener(v -> {
+            Learn.practiced(c);
             wd.weight = 0;
             AskHistory.setWeight(c, wd.at, 0);
             v.setEnabled(false);
@@ -422,9 +558,28 @@ public class ReviewActivity extends Activity {
             current = pickNext();
             showMine();
         });
-        TextView next = pillBtn(L.t("Next"), true, v -> { current = pickNext(); showMine(); });
+        TextView next = pillBtn(L.t("Next"), true, v -> { Learn.practiced(c); current = pickNext(); showMine(); });
         Icons.trail(next, R.drawable.ic_forward, 18);
         equalRow(row, learned, less, next);
+    }
+
+    /** Confetti burst from near the top, in the app's colours. */
+    private void celebrate() {
+        try {
+            nl.dionsegijn.konfetti.xml.KonfettiView kv = new nl.dionsegijn.konfetti.xml.KonfettiView(c);
+            root.addView(kv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            nl.dionsegijn.konfetti.core.Party party = new nl.dionsegijn.konfetti.core.PartyFactory(
+                    new nl.dionsegijn.konfetti.core.emitter.Emitter(300L, java.util.concurrent.TimeUnit.MILLISECONDS).max(140))
+                    .spread(360)
+                    .speed(10f)
+                    .maxSpeed(38f)
+                    .damping(0.9f)
+                    .colors(java.util.Arrays.asList(0xFF7C4DFF, 0xFF4ADE80, 0xFFC8BEFF, 0xFFFFC857, 0xFFFFFFFF))
+                    .position(new nl.dionsegijn.konfetti.core.Position.Relative(0.5, 0.25))
+                    .build();
+            kv.start(party);
+            kv.postDelayed(() -> root.removeView(kv), 4000);
+        } catch (Throwable e) { Diag.error("confetti", e); }
     }
 
     /** The word shrinks and flies into the Learned (piggy-bank) button, which bounces with a "+1". */
@@ -1046,6 +1201,7 @@ public class ReviewActivity extends Activity {
 
     /** Right → off the queue. Wrong → back to the end of this round. */
     private void answered(int idx, boolean right) {
+        Learn.practiced(c);
         if (!set.queue.isEmpty() && set.queue.get(0) == idx) set.queue.remove(0);
         if (!right) { set.miss[idx]++; set.queue.add(idx); }
         Learn.saveSet(c, set);
@@ -1254,7 +1410,10 @@ public class ReviewActivity extends Activity {
 
     // Results — how each word went, and a + on each to add it to My List right away.
     private void showResults() {
-        body.addView(text(L.t("Set done!"), 24, true, Color.WHITE));
+        boolean perfect = !set.active().isEmpty();
+        for (int i : set.active()) if (set.miss[i] > 0) perfect = false;
+        if (perfect && !set.saved) { celebrate(); set.saved = true; Learn.saveSet(c, set); }   // once per set
+        body.addView(text(L.t(perfect ? "Perfect set!" : "Set done!"), 24, true, Color.WHITE));
         TextView sub = text(L.t("Tap + to add a word to My List."), 14, false, 0x99FFFFFF);
         sub.setPadding(0, dp(4), 0, dp(14));
         body.addView(sub);
@@ -1439,6 +1598,7 @@ public class ReviewActivity extends Activity {
                 done[0] = true;
                 boolean right = o.equalsIgnoreCase(q.correct);
                 gTotal++;
+                Learn.practiced(c);
                 if (right) gRight++;
                 for (TextView ot : opts) {
                     boolean isCorrect = ot.getText().toString().equalsIgnoreCase(q.correct);
@@ -1798,7 +1958,7 @@ public class ReviewActivity extends Activity {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        Fonts.apply(t, size, bold);   // Fraunces for big titles, Nunito for the rest
         return t;
     }
 

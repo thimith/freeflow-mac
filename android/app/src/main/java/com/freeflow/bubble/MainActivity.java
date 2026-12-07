@@ -1909,7 +1909,7 @@ public class MainActivity extends Activity {
         t.setText(L.t(s));
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        Fonts.apply(t, size, bold);   // Fraunces for big titles, Nunito for the rest
         return t;
     }
 

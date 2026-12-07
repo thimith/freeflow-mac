@@ -38,3 +38,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // confetti for a perfect Daily words set
+    implementation 'nl.dionsegijn:konfetti-xml:2.0.4'
+}

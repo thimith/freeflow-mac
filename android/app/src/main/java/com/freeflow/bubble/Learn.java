@@ -42,6 +42,30 @@ final class Learn {
     }
 
     /** Today's pack (may be empty until generated). */
+    // ───────── streak: days in a row you practised ─────────
+
+    private static String day(long ms) { return new java.text.SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new java.util.Date(ms)); }
+
+    /** Call when you answer something in the lessons. */
+    static synchronized void practiced(Context c) {
+        String today = day(System.currentTimeMillis());
+        String days = sp(c).getString("days", "");
+        if (days.startsWith(today)) return;
+        String all = today + (days.isEmpty() ? "" : "," + days);
+        if (all.length() > 9 * 120) all = all.substring(0, 9 * 120);
+        sp(c).edit().putString("days", all).apply();
+    }
+
+    /** Days in a row, counting today if you've practised today, otherwise up to yesterday. */
+    static synchronized int streak(Context c) {
+        java.util.Set<String> set = new java.util.HashSet<>(java.util.Arrays.asList(sp(c).getString("days", "").split(",")));
+        long now = System.currentTimeMillis(), dayMs = 86_400_000L;
+        int n = 0;
+        long t = set.contains(day(now)) ? now : now - dayMs;
+        while (set.contains(day(t))) { n++; t -= dayMs; }
+        return n;
+    }
+
     /** Daily words come in sets of this many. */
     static final int SET_SIZE = 6;
 

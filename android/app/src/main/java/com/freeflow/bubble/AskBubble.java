@@ -178,6 +178,7 @@ final class AskBubble {
     }
 
     void remove() {
+        alive(false);
         closeModeMenu();
         dismissCard();
         hideStrip();
@@ -195,6 +196,33 @@ final class AskBubble {
         float a = docked ? 1f : 0.45f;
         if (animate) root.animate().translationX(tx).alpha(a).setDuration(220).start();
         else { root.setTranslationX(tx); root.setAlpha(a); }
+        alive(docked);   // tucked half away → still; fully visible → alive
+    }
+
+    // ───────── alive when fully out: the face gently breathes and wobbles ─────────
+
+    private android.animation.ValueAnimator life;
+
+    private void alive(boolean on) {
+        if (face == null) return;
+        if (!on) {
+            if (life != null) { life.cancel(); life = null; }
+            face.animate().scaleX(1f).scaleY(1f).rotation(0).translationY(0).setDuration(200).start();
+            return;
+        }
+        if (life != null) return;
+        life = android.animation.ValueAnimator.ofFloat(0f, (float) (2 * Math.PI));
+        life.setDuration(2600);
+        life.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        life.setInterpolator(new android.view.animation.LinearInterpolator());
+        life.addUpdateListener(an -> {
+            float t = (float) an.getAnimatedValue();
+            float s = 1f + 0.06f * (float) Math.sin(t);                 // breathe
+            face.setScaleX(s); face.setScaleY(s);
+            face.setRotation(7f * (float) Math.sin(t * 2 + 0.6f) * (float) Math.max(0, Math.sin(t)));   // a little wiggle on each breath
+            face.setTranslationY(-dp(1.5f) * (float) Math.sin(t));
+        });
+        life.start();
     }
 
     // ───────── waveform + stop while listening ─────────
@@ -263,13 +291,14 @@ final class AskBubble {
 
     /** In use: fully out, solid. */
     /** Slide fully out for a moment (first-run tips) without changing whether it's "awake". */
-    void peek() { root.animate().cancel(); root.animate().translationX(0).alpha(1f).setDuration(180).start(); }
+    void peek() { root.animate().cancel(); root.animate().translationX(0).alpha(1f).setDuration(180).start(); alive(true); }
 
     /** Back to how it was before peek(). */
     void unpeek() { if (!awake) sleep(true); }
 
     void wake() {
         awake = true;
+        alive(true);
         root.animate().translationX(0).alpha(1f).setDuration(140).start();
     }
 
@@ -318,7 +347,7 @@ final class AskBubble {
         mainTv.setText("…");
         mainTv.setTextColor(Color.WHITE);
         mainTv.setTextSize(26);
-        mainTv.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        mainTv.setTypeface(Fonts.title(c));
         mainTv.setPadding(0, dp(4), 0, dp(2));
         mainTv.setTextIsSelectable(false);
         box.addView(mainTv);

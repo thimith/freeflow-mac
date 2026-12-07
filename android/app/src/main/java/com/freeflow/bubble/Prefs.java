@@ -40,7 +40,7 @@ public final class Prefs {
     public int whatsNewSeen() { return p.getInt("whatsNewSeen", 0); }
     public void whatsNewSeen(int v) { p.edit().putInt("whatsNewSeen", v).apply(); }
 
-    /** Total time spent recording, and when to next ask for support (see {@link Support}). */
+    /** Total time spent recording (see {@link Support}). supportAskAt is no longer used. */
     public long recordedMs() { return p.getLong("recordedMs", 0); }
     public void recordedMs(long v) { p.edit().putLong("recordedMs", v).apply(); }
     public long supportAskAtMs() { return p.getLong("supportAskAt", 0); }

@@ -358,15 +358,15 @@ public class MainActivity extends Activity {
         tryIt.setGravity(Gravity.TOP | Gravity.START);
         tryCard.addView(tryIt);
 
-        // ── support
-        LinearLayout sup = card(root, "💜", "Support VoxFlow", null);
-        sup.addView(note(Support.message(this)));
-        LinearLayout amts = hrow();
-        amts.setPadding(0, dp(10), 0, 0);
-        TextView coffee = pill(L.t("Buy me a coffee"), true, v -> Support.donate(this, prefs));
-        Icons.lead(coffee, R.drawable.ic_coffee, 18);
-        amts.addView(coffee);
-        sup.addView(amts);
+        // ── share
+        LinearLayout shr = card(root, "💌", "Share VoxFlow", null);
+        shr.addView(note(L.t("Know someone who'd like it? Send them the download page.")));
+        LinearLayout shRow = hrow();
+        shRow.setPadding(0, dp(10), 0, 0);
+        TextView shareBtn = pill(L.t("Share with a friend"), true, v -> shareApp());
+        Icons.lead(shareBtn, R.drawable.ic_share, 18);
+        shRow.addView(shareBtn);
+        shr.addView(shRow);
 
         // ── advanced (collapsed)
         LinearLayout adv = new LinearLayout(this);
@@ -643,6 +643,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         FlowService.syncWithSettings();   // bubbles on screen always match these settings
+        if (usedLine != null) usedLine.setText(usedText());
         // coming back to VoxFlow: look for updates again (at most every 15 min)
         if (wizardStep < 0 && updHolder != null && System.currentTimeMillis() - lastUpdateCheck > 15 * 60_000L) checkUpdatesNow(false);
         if (wizardStep >= 0) {
@@ -875,7 +876,10 @@ public class MainActivity extends Activity {
         try { startActivity(Intent.createChooser(i, L.t("Share with a friend"))); } catch (Exception e) { toast("Couldn't open sharing"); }
     }
 
-    /** Compact header: icon + name (+ a small support button), then the three buttons in one row. */
+    private TextView usedLine;
+    private String usedText() { return "🎙️ " + Support.format(prefs.recordedMs()) + " " + L.t("transcribed so far"); }
+
+    /** Compact header: icon + name + transcription time (+ a Share button), then the three buttons in one row. */
     private View hero(boolean withSupport) {
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.VERTICAL);
@@ -897,35 +901,24 @@ public class MainActivity extends Activity {
         name.setPadding(dp(10), 0, 0, 0);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         if (withSupport) {
-            TextView sup = text(L.t("Support"), 13, true, TEXT);
-            Icons.lead(sup, R.drawable.ic_coffee, 16);
-            sup.setPadding(dp(12), dp(6), dp(12), dp(6));
-            GradientDrawable sb = new GradientDrawable();
-            sb.setCornerRadius(dp(16));
-            sb.setColor(0x33FFFFFF);
-            sb.setStroke(dp(1), 0x66FFFFFF);
-            sup.setBackground(sb);
-            sup.setOnClickListener(v -> Support.donate(this, prefs));
-            LinearLayout pills = new LinearLayout(this);
-            pills.setOrientation(LinearLayout.VERTICAL);
-            pills.setGravity(Gravity.END);
-            pills.addView(sup);
-            TextView share = text(L.t("Share with a friend"), 11, true, TEXT);
-            Icons.lead(share, R.drawable.ic_share, 14);
+            TextView share = text(L.t("Share with a friend"), 13, true, TEXT);
+            Icons.lead(share, R.drawable.ic_share, 16);
             share.setGravity(Gravity.CENTER);
-            share.setPadding(dp(10), dp(3), dp(10), dp(3));
+            share.setPadding(dp(12), dp(7), dp(12), dp(7));
             GradientDrawable shb = new GradientDrawable();
-            shb.setCornerRadius(dp(14));
-            shb.setColor(0x22FFFFFF);
-            shb.setStroke(dp(1), 0x55FFFFFF);
+            shb.setCornerRadius(dp(18));
+            shb.setColor(0x40FFFFFF);
+            shb.setStroke(dp(1), 0x88FFFFFF);
             share.setBackground(shb);
             share.setOnClickListener(v -> shareApp());
-            LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(-2, -2);
-            shl.topMargin = dp(5);
-            pills.addView(share, shl);
-            top.addView(pills);
+            top.addView(share);
         }
         h.addView(top);
+        if (withSupport) {
+            usedLine = text(usedText(), 13, false, 0xDDFFFFFF);
+            usedLine.setPadding(dp(2), dp(8), 0, 0);
+            h.addView(usedLine);
+        }
 
         legend = new LinearLayout(this);
         legend.setOrientation(LinearLayout.HORIZONTAL);

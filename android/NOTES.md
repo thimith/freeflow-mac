@@ -64,11 +64,12 @@ Read this first in a new session. It's the state of the Android app and how Thie
 - **Writing bubble**: Translate menu hides the language being typed (on-device detection, ≥70% confidence); Improve shows a short "what changed" chip above Undo.
 - **Setup wizard** (9 steps): welcome ("A faster way to speak." / "The setup takes 2 minutes."), main language, learning language + flag variant + level, languages you speak (Next saves the language answers; Translate button defaults on, switch off under Features), mic, accessibility, battery, Groq key, done. The "Your languages" summary page was removed (7 Dec 2026). First-run tips only after setup; their overlay dims the app ~88% and tip text has a dark halo.
 
+- **Settings header** (7 Dec 2026): no Support / Buy me a coffee anywhere any more (header pill, card and the 30-min pop-up are gone). Header shows a bigger **Share with a friend** button and "🎙️ X h Y min transcribed so far" (`Prefs.recordedMs`, counted by `Support.add` for every recording incl. the Type it box mic). Bottom card is **Share VoxFlow**.
+
 ## Ideas discussed but not built
 
 - **Lottie** animations (welcome mascot, end-of-set celebration, waveform) — needs animation files; Thierry can pick them on lottiefiles.com and send links/files.
 - **Rive** animated face for the smart bubble (reacts while listening/thinking/answering).
-- Support prompt timing (ask sooner, adjustable remotely) — offered, not approved.
 - Share message and download page still say "Free" — awaiting his yes to change.
 - Possible app rename for the language-learner focus (he dislikes lingo/lingua/ling; Vozly and Polyvox are taken).
 - **Play Store** prep: decide the app ID before publishing (it's permanent), back up the signing key (currently only in CI), a Play variant without the self-updater/coffee link, privacy policy, AAB build.

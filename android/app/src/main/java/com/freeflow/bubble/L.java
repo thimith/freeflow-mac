@@ -487,6 +487,9 @@ public final class L {
                 "Astuce : appuyez longuement sur la bulle pour ouvrir ses réglages. Faites-la glisser pour la déplacer.",
                 "Consejo: mantén pulsada la burbuja para abrir sus ajustes. Arrástrala para moverla.");
         add("Support VoxFlow", "Soutenir VoxFlow", "Apoyar VoxFlow");
+        add("Share VoxFlow", "Partager VoxFlow", "Compartir VoxFlow");
+        add("Know someone who'd like it? Send them the download page.", "Quelqu'un que ça pourrait aider ? Envoie-lui la page de téléchargement.", "¿Conoces a alguien a quien le gustaría? Envíale la página de descarga.");
+        add("transcribed so far", "transcrites jusqu'ici", "transcritos hasta ahora");
         add("Maybe later", "Plus tard", "Quizás más tarde");
         add("Hi, I'm Thierry 👋 I built VoxFlow to help people talk instead of type. If it makes your day easier and you feel like supporting it, any amount helps 🙏",
                 "Salut, moi c'est Thierry 👋 J'ai créé VoxFlow pour aider les gens à parler au lieu de taper. Si ça vous simplifie la vie et que vous avez envie de soutenir le projet, chaque montant compte 🙏",

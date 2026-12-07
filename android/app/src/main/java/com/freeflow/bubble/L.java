@@ -119,6 +119,12 @@ public final class L {
         add("Skip the tour", "Passer la visite", "Saltar el recorrido");
         add("Start the tour", "Commencer la visite", "Empezar el recorrido");
         add("Always available", "Toujours disponible", "Siempre disponible");
+        add("Get it in", "Obtenez-le en", "Recíbelo en");
+        add("While it listens", "Pendant qu'elle écoute", "Mientras escucha");
+        add("Three buttons under the waveform", "Trois boutons sous l'onde", "Tres botones bajo la onda");
+        add("Write instead of talking", "Écrire au lieu de parler", "Escribe en vez de hablar");
+        add("Your daily practice", "Votre pratique du jour", "Tu práctica diaria");
+        add("Translate, Mostly translate or Assistant", "Traduire, Surtout traduire ou Assistant", "Traducir, Sobre todo traducir o Asistente");
         add("Now try it: tap the mic and talk.", "Essayez : touchez le micro et parlez.", "Pruébalo: toca el micrófono y habla.");
         add("Learning", "J'apprends", "Aprendo");
         add("Beginner", "Débutant", "Principiante");

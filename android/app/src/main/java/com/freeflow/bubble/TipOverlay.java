@@ -44,18 +44,16 @@ public class TipOverlay extends View {
         String listHeading;
         final List<Item> items = new ArrayList<>();
         Runnable onShow;
-        int preview;                        // a small drawn picture of what holding opens: PREVIEW_MENU / PREVIEW_SETTINGS
+        int preview, previewIcon;           // a small drawn picture: PREVIEW_MENU (hold menu) / PREVIEW_BUTTONS (smart bubble's 3 buttons)
         public Tip(View lit, String heading, String headingSub) { this.lit = lit; this.heading = heading; this.headingSub = headingSub; }
         public Tip point(View anchor, String title, String sub) { pointers.add(new Pointer(anchor, title, sub)); return this; }
         public Tip list(String heading, Item... its) { listHeading = heading; for (Item i : its) items.add(i); return this; }
         public Tip onShow(Runnable r) { onShow = r; return this; }
         public Tip preview(int kind) { preview = kind; return this; }
+        public Tip preview(int kind, int icon) { preview = kind; previewIcon = icon; return this; }
     }
 
-    public static final int PREVIEW_MENU = 1, PREVIEW_SETTINGS = 2;
-
-    /** How dark the screen around the lit bubble gets (setup's own calm page can use a lighter veil). */
-    public void setDim(int color) { dim.setColor(color); invalidate(); }
+    public static final int PREVIEW_MENU = 1, PREVIEW_BUTTONS = 2;
 
     private final List<Tip> tips;
     private final Runnable onDone;
@@ -75,7 +73,7 @@ public class TipOverlay extends View {
         this.tips = tips; this.onDone = onDone;
         dp = c.getResources().getDisplayMetrics().density;
         float sp = c.getResources().getDisplayMetrics().scaledDensity;
-        dim.setColor(0xE00A0A10);   // ~88%: the app behind barely shows, so its text doesn't mix with the tips
+        dim.setColor(0xFF0A0A10);   // solid: nothing of the app behind shows, only the lit bubble
         ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(3 * dp); ring.setColor(0xFFC8BEFF);
         arrow.setStyle(Paint.Style.STROKE); arrow.setStrokeWidth(2.6f * dp); arrow.setColor(0xFFC8BEFF);
         arrow.setStrokeCap(Paint.Cap.ROUND); arrow.setStrokeJoin(Paint.Join.ROUND);
@@ -118,7 +116,9 @@ public class TipOverlay extends View {
     }
 
     /** A mini card: the hold menu (last dictations + settings) or the top of the settings screen. Returns its bottom. */
-    private float drawPreview(Canvas c, int kind, float x, float y, int w) {
+    private float drawPreview(Canvas c, Tip t, float x, float y, int w) {
+        int kind = t.preview;
+        if (kind == PREVIEW_BUTTONS) return drawButtons(c, t.previewIcon, x, y, w);
         float h = 118 * dp, r = 12 * dp;
         RectF card = new RectF(x, y, x + w, y + h);
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -144,21 +144,39 @@ public class TipOverlay extends View {
             if (cog != null) { cog = cog.mutate(); cog.setTint(0xCCFFFFFF); cog.setBounds((int) px, (int) (fy - 11 * dp), (int) (px + 13 * dp), (int) (fy + 2 * dp)); cog.draw(c); }
             TextPaint sp2 = new TextPaint(hp); sp2.setFakeBoldText(false); sp2.setColor(0xCCFFFFFF);
             c.drawText(L.t("Settings"), px + 17 * dp, fy, sp2);
-        } else {
-            c.drawText(L.t("Settings"), px, py, hp);
-            Paint on = new Paint(Paint.ANTI_ALIAS_FLAG); on.setColor(0xFF7C4DFF);
-            Paint knob = new Paint(Paint.ANTI_ALIAS_FLAG); knob.setColor(Color.WHITE);
-            for (int i = 0; i < 4; i++) {
-                float ry = py + 10 * dp + i * 21 * dp;
-                c.drawRoundRect(new RectF(px, ry, px + inner, ry + 17 * dp), 5 * dp, 5 * dp, bar);
-                Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG); txt.setColor(0x66FFFFFF);
-                c.drawRoundRect(new RectF(px + 6 * dp, ry + 7 * dp, px + inner * (0.45f + 0.1f * (i % 2)), ry + 10 * dp), 2 * dp, 2 * dp, txt);
-                RectF sw = new RectF(px + inner - 24 * dp, ry + 4 * dp, px + inner - 6 * dp, ry + 13 * dp);
-                c.drawRoundRect(sw, 5 * dp, 5 * dp, on);
-                c.drawCircle(sw.right - 4.5f * dp, sw.centerY(), 3.5f * dp, knob);
-            }
         }
         return y + h;
+    }
+
+    /** The smart bubble's waveform strip with its three round buttons under it (Type it · Lessons · Mode). */
+    private float drawButtons(Canvas c, int faceIcon, float x, float y, int w) {
+        Paint strip = new Paint(Paint.ANTI_ALIAS_FLAG), wave = new Paint(Paint.ANTI_ALIAS_FLAG), btn = new Paint(Paint.ANTI_ALIAS_FLAG);
+        strip.setColor(0xFF2A2340);
+        wave.setColor(0xFFC8BEFF);
+        btn.setColor(0xFF3C3260);
+        float sh = 26 * dp;
+        c.drawRoundRect(new RectF(x, y, x + w, y + sh), sh / 2, sh / 2, strip);
+        int bars = 18;
+        float gap = (w - 24 * dp) / bars;
+        for (int i = 0; i < bars; i++) {
+            float bh = (float) (4 + 12 * Math.abs(Math.sin(i * 0.9))) * dp;
+            float bx = x + 12 * dp + i * gap + gap / 2;
+            c.drawRoundRect(new RectF(bx - 1.2f * dp, y + sh / 2 - bh / 2, bx + 1.2f * dp, y + sh / 2 + bh / 2), 1.2f * dp, 1.2f * dp, wave);
+        }
+        float br = 15 * dp, by = y + sh + 10 * dp + br;
+        int[] icons = {R.drawable.ic_keyboard, R.drawable.ic_school, faceIcon};
+        float[] xs = {x + br, x + w / 2f, x + w - br};
+        for (int i = 0; i < 3; i++) {
+            c.drawCircle(xs[i], by, br, btn);
+            Drawable d = icons[i] == 0 ? null : getContext().getDrawable(icons[i]);
+            if (d != null) {
+                d = d.mutate(); d.setTint(Color.WHITE);
+                int s2 = (int) (10 * dp);
+                d.setBounds((int) xs[i] - s2, (int) by - s2, (int) xs[i] + s2, (int) by + s2);
+                d.draw(c);
+            }
+        }
+        return by + br;
     }
 
     private RectF rectOf(View v, int[] me) {
@@ -252,7 +270,7 @@ public class TipOverlay extends View {
         }
 
         // a small picture of what holding opens, under the label
-        if (t.preview != 0) floor = drawPreview(c, t.preview, labelX, floor, labelW) + 12 * dp;
+        if (t.preview != 0) floor = drawPreview(c, t, labelX, floor, labelW) + 12 * dp;
 
         // the list (e.g. the three modes), under the labels
         if (!t.items.isEmpty()) {

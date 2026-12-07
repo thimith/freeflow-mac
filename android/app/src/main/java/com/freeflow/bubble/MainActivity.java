@@ -350,7 +350,7 @@ public class MainActivity extends Activity {
             ClipData clip = cm.getPrimaryClip();
             if (clip != null && clip.getItemCount() > 0) keyField.setText(clip.getItemAt(0).coerceToText(this).toString().trim());
         }));
-        keyBtns.addView(pill("Test", false, v -> testKey()));
+        keyBtns.addView(pill("Test", false, v -> testKey(false)));
         keyBtns.addView(pill("Get a free key", false, v -> open("https://console.groq.com/keys")));
         key.addView(scroll(keyBtns));
 
@@ -1590,11 +1590,11 @@ public class MainActivity extends Activity {
                     ClipData clip = cm.getPrimaryClip();
                     if (clip != null && clip.getItemCount() > 0) {
                         kf.setText(clip.getItemAt(0).coerceToText(this).toString().trim());
-                        if (keyOk()) { testKey(); next(); } else toast("That doesn't look like a Groq key (it starts with gsk_)");
+                        if (keyOk()) { testKey(true); next(); } else toast("That doesn't look like a Groq key (it starts with gsk_)");
                     } else toast("Copy the key first");
                 }));
                 body.addView(scroll(kb));
-                if (keyOk()) { body.addView(ok("Key added")); nav.addView(pill("Next", true, v -> { testKey(); next(); })); }
+                if (keyOk()) { body.addView(ok("Key added")); nav.addView(pill("Next", true, v -> { testKey(true); next(); })); }
                 else nav.addView(pill("Skip for now", false, v -> next()));
                 break;
             }
@@ -1710,7 +1710,7 @@ public class MainActivity extends Activity {
 
     private void obMainStep(LinearLayout body, LinearLayout nav) {
         if (obMain == null) obFresh();
-        titleIcon(body, R.drawable.ic_globe, "What's your main language?", "Lessons explain things in it, and it's the first language the writing bubble listens for.");
+        titleIcon(body, R.drawable.ic_globe, "What's your main language?", null);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, dp(10), 0, 0);
@@ -1888,6 +1888,7 @@ public class MainActivity extends Activity {
         TextView t = text(title, 20, true, TEXT);
         t.setPadding(0, dp(8), 0, dp(4));
         body.addView(t);
+        if (sub == null) return;
         TextView st = text(sub, 14, false, 0xFFCFCFE0);
         st.setLineSpacing(dp(2), 1f);
         body.addView(st);
@@ -1962,8 +1963,9 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { }
     }
 
-    private void testKey() {
-        toast("Testing…");
+    /** quiet (setup): say nothing when the key works — the message would land on top of the next steps. */
+    private void testKey(boolean quiet) {
+        if (!quiet) toast("Testing…");
         new Thread(() -> {
             String msg;
             try {
@@ -1973,6 +1975,7 @@ public class MainActivity extends Activity {
                 msg = "⚠ " + e.getMessage();
             }
             final String m = msg;
+            if (quiet && m.startsWith("✅")) return;
             runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
         }).start();
     }

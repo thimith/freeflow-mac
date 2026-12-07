@@ -678,7 +678,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         grabAudio();
         hideCopyChip(false);
         recStartedAt = android.os.SystemClock.elapsedRealtime();
-        if (m != Mode.ASK) startFx();
+        if (m != Mode.ASK || theme.arc) startFx(m == Mode.ASK && ask != null ? ask.btn : m == Mode.EDIT ? edit : mic, m == Mode.EDIT);
         triedTrampoline = false;
         askHeardAt = 0;
         active = m == Mode.ASK ? ask.btn : m == Mode.EDIT ? edit : mic;
@@ -1050,6 +1050,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             if (wav != null) wav.delete();
             a.btn.setState(BubbleButton.State.IDLE);
             a.hideStrip();
+            removeFxSoon();
             android.widget.Toast.makeText(this, L.t("No speech detected"), android.widget.Toast.LENGTH_SHORT).show();
             a.sleep(true);
             active = mic;
@@ -1079,6 +1080,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         h.post(() -> {
             if (my != job) return;
             busy = false;
+            removeFxSoon();
             a.btn.setState(BubbleButton.State.IDLE);
             a.setError(e.getMessage() == null ? L.t("Something went wrong") : L.t(e.getMessage()));
             a.sleep(true);
@@ -1108,6 +1110,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 if (my != job) return;
                 busy = false;
                 a.setAnswer(r.text, r.lang, r.translation, r.standard);
+                if (fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
                 a.canSave(r.translation);
                 if (r.translation) a.contextLoading();
                 flash(a.btn, BubbleButton.State.DONE, 600);
@@ -1166,19 +1169,30 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private float fxLevel;
 
     private boolean fxAllowed() {
-        if (!theme.hearts && !theme.matrix) return false;   // Bubblegum hearts, Matrix code rain
+        if (!theme.hearts && !theme.matrix && !theme.arc) return false;   // Bubblegum hearts, Matrix code rain, Arc reactor sonar
         try {   // "Remove animations" (accessibility) or animations off in developer options → keep it calm
             if (android.provider.Settings.Global.getFloat(getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return false;
         } catch (Exception ignored) { }
         return true;
     }
 
-    private void startFx() {
+    /** Rough screen bounds of the text field we're writing into (for the Arc reactor lock), or null. */
+    private android.graphics.Rect fieldBounds() {
+        try {
+            if (target == null || target.node == null) return null;
+            android.graphics.Rect r = new android.graphics.Rect();
+            target.node.getBoundsInScreen(r);
+            return r.isEmpty() ? null : r;
+        } catch (Exception e) { return null; }
+    }
+
+    /** anchor: the button the effect comes out of. lockText: Arc reactor also locks onto the text field (Voice edit). */
+    private void startFx(View anchor, boolean lockText) {
         removeFx();
         if (!fxAllowed()) return;
         boolean saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode();
         boolean full = prefs.effectsFull() && theme.fullFx && !saver;
-        HeartFx f = theme.matrix ? new MatrixRainFx(this, full) : new HeartFx(this, full);
+        HeartFx f = theme.matrix ? new MatrixRainFx(this, full) : theme.arc ? new ArcSonarFx(this, full) : new HeartFx(this, full);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -1188,11 +1202,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         try {
             wm.addView(f, p);
             fx = f;
-            View anchor = active != null ? active : mic;
+            if (anchor == null) anchor = active != null ? active : mic;
             int[] l = new int[2];
             anchor.getLocationOnScreen(l);
             f.setOrigin(l[0] + anchor.getWidth() / 2f, l[1] + anchor.getHeight() / 2f);
             f.start();
+            if (lockText && f instanceof ArcSonarFx) ((ArcSonarFx) f).lockField(fieldBounds(), 600);
             if (theme.hearts) startDance();   // only Bubblegum dances
         } catch (Exception e) { Diag.error("hearts", e); fx = null; }
     }
@@ -1794,18 +1809,22 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (src.trim().isEmpty()) { error("Nothing to translate yet"); return; }
         busy = true;
         tr.setState(BubbleButton.State.BUSY);
+        if (theme.arc) {   // Arc reactor: one radar sweep finds the text, locks on, shockwave when the translation lands
+            startFx(tr, false);
+            if (fx instanceof ArcSonarFx) { fx.stopSpawning(); ((ArcSonarFx) fx).startSweep(fieldBounds()); }
+        }
         io.execute(() -> {
             try {
                 String out = Groq.translate(prefs, src, lang);
                 h.post(() -> {
                     busy = false;
-                    if (!stillFocused(t)) { tr.setState(BubbleButton.State.IDLE); copyToClipboard(out); error("Field changed — translation is on your clipboard"); return; }
+                    if (!stillFocused(t)) { removeFxSoon(); tr.setState(BubbleButton.State.IDLE); copyToClipboard(out); error("Field changed — translation is on your clipboard"); return; }
                     rememberUndo(t);
-                    if (replaceWithRetry(t, out)) { flash(tr, BubbleButton.State.DONE, 900); showUndo(); }
-                    else { tr.setState(BubbleButton.State.IDLE); error("This app didn't accept the translation"); }
+                    if (replaceWithRetry(t, out)) { flash(tr, BubbleButton.State.DONE, 900); showUndo(); if (fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); } }
+                    else { removeFxSoon(); tr.setState(BubbleButton.State.IDLE); error("This app didn't accept the translation"); }
                 });
             } catch (Exception e) {
-                h.post(() -> { busy = false; tr.setState(BubbleButton.State.IDLE); error(e.getMessage() == null ? "Translation failed" : e.getMessage()); });
+                h.post(() -> { busy = false; removeFxSoon(); tr.setState(BubbleButton.State.IDLE); error(e.getMessage() == null ? "Translation failed" : e.getMessage()); });
             }
         });
     }

@@ -440,6 +440,9 @@ public final class L {
         add("Code rain covers the whole screen while you talk. Off: only around the bubble.",
                 "La pluie de code couvre tout l'écran quand vous parlez. Désactivé : seulement autour de la bulle.",
                 "La lluvia de código cubre toda la pantalla mientras hablas. Desactivado: solo alrededor de la burbuja.");
+        add("Sonar pulses across the whole screen and locks onto targets while you talk. Off: only around the bubble.",
+                "Le sonar balaie tout l'écran et verrouille des cibles quand vous parlez. Désactivé : seulement autour de la bulle.",
+                "El sonar recorre toda la pantalla y fija objetivos mientras hablas. Desactivado: solo alrededor de la burbuja.");
         add("Hearts fly across the whole screen while you talk. Off: only around the bubble.",
                 "Les cœurs s'envolent sur tout l'écran quand vous parlez. Désactivé : seulement autour de la bulle.",
                 "Los corazones vuelan por toda la pantalla mientras hablas. Desactivado: solo alrededor de la burbuja.");

@@ -31,7 +31,7 @@ public final class Theme {
         this.square = square; this.matrix = matrix;
         this.arc = "arc".equals(id);
         this.hearts = "hearts".equals(id);
-        this.fullFx = hearts || matrix;
+        this.fullFx = hearts || matrix || arc;
         this.stripBg = stripBg; this.stripFg = stripFg; this.stripDim = stripDim;
     }
 
@@ -83,6 +83,7 @@ public final class Theme {
     /** What the full-screen effect does, for the settings switch. */
     public String fullFxBlurb() {
         if (matrix) return "Code rain covers the whole screen while you talk. Off: only around the bubble.";
+        if (arc) return "Sonar pulses across the whole screen and locks onto targets while you talk. Off: only around the bubble.";
         if (hearts) return "Hearts fly across the whole screen while you talk. Off: only around the bubble.";
         return "The effect covers the whole screen while you talk. Off: only around the bubble.";
     }

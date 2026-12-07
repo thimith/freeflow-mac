@@ -51,7 +51,7 @@ public class BubbleButton extends View {
     @Override
     public void draw(android.graphics.Canvas c) {
         super.draw(c);
-        if (workStart == 0) return;
+        if (workStart == 0 || theme.matrix) return;   // Matrix: the falling code is the progress
         float d = getResources().getDisplayMetrics().density;
         float p = workDone ? 1f : (float) Math.min(0.92, 0.92 * (1 - Math.exp(-2.2 * (android.os.SystemClock.elapsedRealtime() - workStart) / (double) workEstimate)));
         float w = getWidth(), hh = getHeight(), r = Math.min(w, hh) / 2f - 1.6f * d;
@@ -77,6 +77,7 @@ public class BubbleButton extends View {
     Runnable onStateChange;
 
     public void setState(State s) {
+        if (theme.matrix && s == State.WHITE) s = State.DONE;   // Matrix: one "access granted" look for every success
         state = s;
         if (s != State.RECORDING && s != State.EDIT_RECORDING) level = 0;
         invalidate();
@@ -90,8 +91,12 @@ public class BubbleButton extends View {
     private boolean recording() { return state == State.RECORDING || state == State.EDIT_RECORDING; }
 
     /** Button outline: circle, or a rounded square for the Matrix theme. */
+    private final Path mx = new Path();
+
     private void shape(Canvas c, float cx, float cy, float r, Paint p) {
-        if (theme.square) {
+        if (theme.matrix) {
+            c.drawPath(MatrixFx.pixel(mx, new RectF(cx - r, cy - r, cx + r, cy + r), Math.max(1.5f * dp, r * 0.12f)), p);
+        } else if (theme.square) {
             float k = 3 * dp;
             c.drawRoundRect(new RectF(cx - r, cy - r, cx + r, cy + r), k, k, p);
         } else c.drawCircle(cx, cy, r, p);
@@ -106,6 +111,9 @@ public class BubbleButton extends View {
 
         // body
         float br = recording() ? r * (0.90f + 0.08f * level) : r;
+        // Matrix: still when idle; while recording it twitches sideways now and then
+        boolean glitch = theme.matrix && recording();
+        if (glitch) { c.save(); c.translate(MatrixFx.jitter(dp), 0); }
         fill.setShader(null);
         int iconColor = theme.iconChip;
         switch (state) {
@@ -130,6 +138,10 @@ public class BubbleButton extends View {
             ring.setStrokeWidth(1.2f * dp);
             ring.setColor(theme.stroke);
             shape(c, cx, cy, br, ring);
+            if (drawMatrix(c, cx, cy, br, iconColor)) {
+                if (glitch) c.restore();
+                return;
+            }
         }
 
         icon.setColor(iconColor);
@@ -183,6 +195,28 @@ public class BubbleButton extends View {
             case MIC: drawMic(c, cx, cy, br); break;
             case EDIT: drawEdit(c, cx, cy, br); break;
             default: drawTranslate(c, cx, cy, br);
+        }
+    }
+
+    /** Matrix-only faces: pixel stop, falling-code processing, pixel check, pixel X. True if it drew the face. */
+    private boolean drawMatrix(Canvas c, float cx, float cy, float br, int iconColor) {
+        RectF box = new RectF(cx - br, cy - br, cx + br, cy + br);
+        icon.setColor(iconColor);
+        switch (state) {
+            case BUSY:
+                MatrixFx.rain(c, MatrixFx.pixel(mx, box, Math.max(1.5f * dp, br * 0.12f)), box, dp, text);
+                postInvalidateOnAnimation();
+                return true;
+            case DONE: MatrixFx.check(c, cx, cy, br, icon); icon.setStyle(Paint.Style.STROKE); return true;
+            case ERROR: MatrixFx.cross(c, cx, cy, br, icon); icon.setStyle(Paint.Style.STROKE); return true;
+            case RECORDING:
+            case EDIT_RECORDING:
+                MatrixFx.stop(c, cx, cy, br, icon);
+                icon.setStyle(Paint.Style.STROKE);
+                MatrixFx.slice(c, MatrixFx.pixel(mx, box, Math.max(1.5f * dp, br * 0.12f)), box, dp, ring);
+                postInvalidateDelayed(40);
+                return true;
+            default: return false;
         }
     }
 

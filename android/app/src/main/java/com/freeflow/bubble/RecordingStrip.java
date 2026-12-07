@@ -48,6 +48,21 @@ public class RecordingStrip extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
+    // ── Matrix only: a band above (and below, to stay centred) for the typed status line ──
+    static float band(Theme t, float dp) { return t.matrix ? 16 * dp : 0; }
+    /** Extra window height the strip needs in this theme (0 for every theme but Matrix). */
+    static int extraHeight(Theme t, float dp) { return Math.round(2 * band(t, dp)); }
+    private final android.graphics.Path mxPath = new android.graphics.Path();
+    private final Paint fx = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean failed;
+    /** Matrix: the readout ends on SIGNAL LOST instead of ACCESS GRANTED. */
+    public void fail() { failed = true; if (status == null) status = ""; invalidate(); }
+    private String doneWord = "ACCESS GRANTED";
+    /** Matrix: what the readout says when it worked (ACCESS GRANTED, PATCH APPLIED…). */
+    public void setDoneWord(String w) { doneWord = w; }
+    /** Matrix: show the success word now (also when nothing was processing). */
+    public void granted() { if (status == null) status = ""; workDone = true; invalidate(); }
+
     public void reset() {
         start = SystemClock.elapsedRealtime();
         status = null;
@@ -112,22 +127,53 @@ public class RecordingStrip extends View {
     private float corner() { return theme.cornerDp < 0 ? getHeight() / 2f : theme.cornerDp * dp; }
 
     private RectF xBox() {
-        float h = getHeight(), s = h - 4 * dp;   // same diameter as the bubble's stop circle (button − 4dp)
-        return new RectF(getWidth() - 2 * dp - s, 2 * dp, getWidth() - 2 * dp, 2 * dp + s);
+        float B = band(theme, dp);
+        float h = getHeight() - 2 * B, s = h - 4 * dp;   // same diameter as the bubble's stop circle (button − 4dp)
+        return new RectF(getWidth() - 2 * dp - s, B + 2 * dp, getWidth() - 2 * dp, B + 2 * dp + s);
     }
 
     @Override
     protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), cy = h / 2f;
-        RectF body = new RectF(dp, dp, w - dp, h - dp);
-        c.drawRoundRect(body, corner(), corner(), bg);
-        c.drawRoundRect(body, corner(), corner(), stroke);
+        boolean mxRec = theme.matrix && status == null && discardAt == 0;
+        if (!mxRec) { drawStrip(c); return; }
+        // Matrix while recording: the strip twitches, a lime slice jumps, and the status line types above it
+        c.save();
+        c.translate(MatrixFx.jitter(dp), 0);
+        drawStrip(c);
+        c.restore();
+        float B = band(theme, dp);
+        RectF body = new RectF(dp, B + dp, getWidth() - dp, getHeight() - B - dp);
+        MatrixFx.slice(c, MatrixFx.pixel(mxPath, body, 2.5f * dp), body, dp, fx);
+        fx.setStyle(Paint.Style.FILL);
+        fx.setTypeface(Typeface.MONOSPACE);
+        fx.setTextAlign(Paint.Align.LEFT);
+        fx.setTextSize(9 * dp);
+        fx.setColor(MatrixFx.GREEN);
+        fx.setShadowLayer(3 * dp, 0, 0, 0xFF000000);
+        String line = "> " + MatrixFx.typed(SystemClock.elapsedRealtime() - start) + (MatrixFx.cursorOn() ? "_" : "");
+        c.drawText(line, 3 * dp, B - 5 * dp, fx);
+        fx.clearShadowLayer();
+    }
+
+    private void drawStrip(Canvas c) {
+        float B = band(theme, dp);
+        float w = getWidth(), h = getHeight() - 2 * B, cy = getHeight() / 2f;
+        RectF body = new RectF(dp, B + dp, w - dp, B + h - dp);
+        if (theme.matrix) {
+            MatrixFx.pixel(mxPath, body, 2.5f * dp);
+            c.drawPath(mxPath, bg);
+            c.drawPath(mxPath, stroke);
+        } else {
+            c.drawRoundRect(body, corner(), corner(), bg);
+            c.drawRoundRect(body, corner(), corner(), stroke);
+        }
 
         // ✕ cancel
         RectF x = xBox();
         Paint xb = new Paint(Paint.ANTI_ALIAS_FLAG);
         xb.setColor(pressedX ? theme.stripDim : theme.chip);
-        if (theme.square) c.drawRoundRect(x, 3 * dp, 3 * dp, xb); else c.drawOval(x, xb);
+        if (theme.matrix) c.drawPath(MatrixFx.pixel(new android.graphics.Path(), x, 2 * dp), xb);
+        else if (theme.square) c.drawRoundRect(x, 3 * dp, 3 * dp, xb); else c.drawOval(x, xb);
         Paint xl = new Paint(Paint.ANTI_ALIAS_FLAG);
         xl.setColor(theme.iconChip);
         xl.setStrokeWidth(2.2f * dp);
@@ -139,7 +185,7 @@ public class RecordingStrip extends View {
         float left = 9 * dp, right = x.left - 5 * dp;
 
         float pr = progress();
-        if (pr > 0) {
+        if (pr > 0 && !theme.matrix) {
             // green outline growing around the strip
             border.reset();
             border.addRoundRect(body, corner(), corner(), android.graphics.Path.Direction.CW);
@@ -179,6 +225,22 @@ public class RecordingStrip extends View {
                 c.drawRoundRect(new RectF(right - len, cy - lh / 2, right, cy + lh / 2), lh / 2, lh / 2, ln);
             }
             if (t < 1f) postInvalidateOnAnimation();
+            return;
+        }
+
+        if (status != null && theme.matrix) {
+            // Matrix: a terminal readout instead of the spinner — DECRYPTING ▮▮▯▯ → ACCESS GRANTED / SIGNAL LOST
+            String s = failed ? "SIGNAL LOST" : workDone ? doneWord : status + " " + MatrixFx.blocks(Math.max(0.05f, progress()));
+            txt.setTextAlign(Paint.Align.LEFT);
+            float size = 11 * dp;
+            txt.setTextSize(size);
+            String full = "> " + s;
+            while (size > 7 * dp && txt.measureText(full) > right - left) { size -= 0.5f * dp; txt.setTextSize(size); }
+            txt.setColor(failed || workDone ? MatrixFx.LIME : theme.stripFg);
+            txt.setFakeBoldText(failed || workDone);
+            c.drawText(full, left, cy + size * 0.35f, txt);
+            txt.setFakeBoldText(false);
+            if (!workDone && !failed) postInvalidateDelayed(150);
             return;
         }
 
@@ -263,7 +325,7 @@ public class RecordingStrip extends View {
             }
             bar.setAlpha(255);
         }
-        postInvalidateDelayed(theme.arc ? 33 : 250);   // keep the timer ticking even in silence (and the REC light fading)
+        postInvalidateDelayed(theme.arc ? 33 : theme.matrix ? 50 : 250);   // keep the timer ticking even in silence (Arc: the REC light fading; Matrix: the typing)
     }
 
     private static int blend(int a, int b, float t) {

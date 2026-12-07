@@ -46,7 +46,7 @@ public final class Prefs {
     public long supportAskAtMs() { return p.getLong("supportAskAt", 0); }
     public void supportAskAtMs(long v) { p.edit().putLong("supportAskAt", v).apply(); }
 
-    /** Theme effects (Bubblegum hearts) fly across the whole screen; off = only around the bubble. */
+    /** Theme effects (Bubblegum hearts, Matrix code rain) cover the whole screen; off = only around the bubble. */
     public boolean effectsFull() { return p.getBoolean("fxFull", true); }
     public void effectsFull(boolean v) { p.edit().putBoolean("fxFull", v).apply(); }
 

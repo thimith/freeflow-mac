@@ -73,7 +73,7 @@ final class AskBubble {
         g.setShape(GradientDrawable.OVAL);
         g.setColor(theme.capsule);
         g.setStroke(Math.max(1, dp(1)), theme.stroke);
-        root.setBackground(g);
+        root.setBackground(theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : g);
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
         // icon in the theme's own icon colour: white on dark bubbles, dark on the light themes (Glass, Bubblegum)
@@ -238,7 +238,7 @@ final class AskBubble {
         holdScreen(true);
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
         st.setElevation(dp(10));
-        int sh = dp(prefs.largeBubble() ? 46 : 40);   // same size as the dictation strip
+        int sh = dp(prefs.largeBubble() ? 46 : 40) + RecordingStrip.extraHeight(theme, dp);   // same size as the dictation strip
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W), sh,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -367,12 +367,23 @@ final class AskBubble {
         bg.setColor(Color.rgb(26, 26, 34));
         bg.setCornerRadius(dp(22));
         bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
-        box.setBackground(bg);
+        box.setBackground(theme.matrix ? new MatrixFx.PixelDrawable(0xF6000800, 0xD200FF41, dp(1.5f), dp(3)) : bg);
         box.setElevation(dp(16));
+
+        if (theme.matrix) {
+            TextView tx = new TextView(c);
+            tx.setText("> INCOMING TRANSMISSION_");
+            tx.setTextColor(MatrixFx.DIM);
+            tx.setTextSize(10);
+            tx.setTypeface(Typeface.MONOSPACE);
+            tx.setPadding(0, 0, 0, dp(4));
+            box.addView(tx);
+        }
 
         headTv = new TextView(c);
         headTv.setText(question);
-        headTv.setTextColor(Color.argb(150, 255, 255, 255));
+        headTv.setTextColor(theme.matrix ? 0xFF9DFFB4 : Color.argb(150, 255, 255, 255));
+        if (theme.matrix) headTv.setTypeface(Typeface.MONOSPACE);
         headTv.setTextSize(13);
         headTv.setMaxLines(2);
         headTv.setEllipsize(TextUtils.TruncateAt.END);
@@ -383,6 +394,7 @@ final class AskBubble {
         mainTv.setTextColor(Color.WHITE);
         mainTv.setTextSize(26);
         mainTv.setTypeface(Fonts.title(c));
+        if (theme.matrix) { mainTv.setText("DECRYPTING…"); mainTv.setTextSize(18); mainTv.setTextColor(MatrixFx.GREEN); mainTv.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)); }
         mainTv.setPadding(0, dp(4), 0, dp(2));
         mainTv.setTextIsSelectable(false);
         box.addView(mainTv);
@@ -397,6 +409,7 @@ final class AskBubble {
         ctxTv.setTextColor(Color.argb(210, 255, 255, 255));
         ctxTv.setTextSize(14);
         ctxTv.setLineSpacing(dp(2), 1f);
+        if (theme.matrix) { ctxTv.setTypeface(Typeface.MONOSPACE); ctxTv.setTextColor(0xFFB8FFC8); stdTv.setTypeface(Typeface.MONOSPACE); stdTv.setTextColor(MatrixFx.DIM); }
         ctxTv.setVisibility(View.GONE);
         box.addView(ctxTv);
 
@@ -423,7 +436,11 @@ final class AskBubble {
         GradientDrawable cgd = new GradientDrawable();
         cgd.setCornerRadius(dp(12));
         cgd.setColor(0xFF7C4DFF);
-        close.setBackground(cgd);
+        if (theme.matrix) {
+            close.setBackground(new MatrixFx.PixelDrawable(MatrixFx.GREEN, 0, 0, dp(2)));
+            close.setTextColor(0xFF000800);
+            close.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        } else close.setBackground(cgd);
         close.setOnClickListener(v -> dismissCard());
         LinearLayout.LayoutParams cl2 = new LinearLayout.LayoutParams(-2, -2);
         cl2.setMarginStart(dp(8));
@@ -480,6 +497,12 @@ final class AskBubble {
         g.setCornerRadius(dp(12));
         g.setColor(in ? 0x334ADE80 : Color.rgb(60, 54, 80));
         if (in) g.setStroke(dp(1), 0xFF4ADE80);
+        if (theme.matrix) {
+            saveBtn.setBackground(new MatrixFx.PixelDrawable(in ? 0xFF002806 : 0xFF003A0C, 0xCC00FF41, dp(1), dp(2)));
+            saveBtn.setTextColor(MatrixFx.GREEN);
+            saveBtn.setTypeface(Typeface.MONOSPACE);
+            return;
+        }
         saveBtn.setBackground(g);
         saveBtn.setTextColor(in ? 0xFF4ADE80 : Color.WHITE);
     }
@@ -722,6 +745,25 @@ final class AskBubble {
             stdTv.setVisibility(View.VISIBLE);
         }
         if (!translation) mainTv.setTextSize(text.length() > 60 ? 17 : 21);
+        if (theme.matrix) typeOut(mainTv, mainTv.getText().toString());
+    }
+
+    private int typeJob;
+
+    /** Matrix: the answer types itself out, a couple of letters at a time. */
+    private void typeOut(final TextView tv, final String full) {
+        final int my = ++typeJob;
+        tv.setText("");
+        final int step = Math.max(1, full.length() / 40);   // long answers still finish in about a second
+        tv.post(new Runnable() {
+            int n = 0;
+            @Override public void run() {
+                if (my != typeJob || tv != mainTv) return;   // a newer answer (or the card closed) took over
+                n = Math.min(full.length(), n + step);
+                tv.setText(full.substring(0, n));
+                if (n < full.length()) tv.postDelayed(this, 28);
+            }
+        });
     }
 
     void contextLoading() {

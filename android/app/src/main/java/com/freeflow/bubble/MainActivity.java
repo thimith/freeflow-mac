@@ -332,7 +332,7 @@ public class MainActivity extends Activity {
         themeList.setOrientation(LinearLayout.VERTICAL);
         th.addView(themeList);
         buildThemes();
-        th.addView(toggle("Full-screen effects", "Bubblegum hearts: hearts fly across the whole screen while you talk. Off: only around the bubble.",
+        th.addView(toggle("Full-screen effects", "Bubblegum hearts and Matrix code rain cover the whole screen while you talk. Off: only around the bubble.",
                 prefs.effectsFull(), PURPLE, prefs::effectsFull));
 
         // ── key

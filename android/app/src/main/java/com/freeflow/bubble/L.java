@@ -437,9 +437,9 @@ public final class L {
         add("Bubblegum hearts", "Bubblegum hearts", "Bubblegum hearts");
         add("Pink, cute and over the top — hearts fly while you talk", "Rose, mignon et exagéré — des cœurs s'envolent quand vous parlez", "Rosa, tierno y exagerado — vuelan corazones mientras hablas");
         add("Full-screen effects", "Effets plein écran", "Efectos a pantalla completa");
-        add("Bubblegum hearts: hearts fly across the whole screen while you talk. Off: only around the bubble.",
-                "Bubblegum hearts : des cœurs traversent tout l'écran quand vous parlez. Désactivé : seulement autour de la bulle.",
-                "Bubblegum hearts: los corazones cruzan toda la pantalla mientras hablas. Desactivado: solo alrededor de la burbuja.");
+        add("Bubblegum hearts and Matrix code rain cover the whole screen while you talk. Off: only around the bubble.",
+                "Les cœurs Bubblegum et la pluie de code Matrix couvrent tout l'écran quand vous parlez. Désactivé : seulement autour de la bulle.",
+                "Los corazones de Bubblegum y la lluvia de código de Matrix cubren toda la pantalla mientras hablas. Desactivado: solo alrededor de la burbuja.");
         add("New theme: Bubblegum hearts — the bubble dances and hearts fly while you talk.",
                 "Nouveau thème : Bubblegum hearts — la bulle danse et des cœurs s'envolent quand vous parlez.",
                 "Nuevo tema: Bubblegum hearts — la burbuja baila y vuelan corazones mientras hablas.");

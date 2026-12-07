@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.RectF;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -367,7 +368,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         capsule.setColor(theme.capsule);
         capsule.setCornerRadius(theme.cornerDp < 0 ? dp(40) : dp(theme.cornerDp));
         capsule.setStroke(Math.max(1, dp(1)), theme.stroke);   // same thin border as the smart bubble
-        bubble.setBackground(capsule);
+        bubble.setBackground(theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : capsule);
         bubble.setElevation(dp(12));
 
         edit = new BubbleButton(this, BubbleButton.Kind.EDIT, theme);
@@ -772,7 +773,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         haptic(b);
         if (mode == Mode.ASK) { askProcess(wav, peak); return; }
         if (wav == null || peak < 0.15f) {
-            hideCancel();
+            hideCancel(false, false);
             removeFxSoon();
             if (wav != null) wav.delete();
             flash(b, BubbleButton.State.ERROR, 900);
@@ -781,11 +782,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         busy = true;
         b.setState(BubbleButton.State.BUSY);
-        hideCancel();
         {
             // rough guess of how long it'll take: grows with how long you talked, more when the AI rewrites
             long talked = android.os.SystemClock.elapsedRealtime() - recStartedAt;
             long est = 700 + talked / 8 + (mode == Mode.EDIT || prefs.aiCleanup() ? 1200 : 0);
+            if (theme.matrix && strip != null) {
+                // Matrix: the strip stays and turns into a terminal readout while it works
+                strip.setDoneWord(mode == Mode.EDIT ? "PATCH APPLIED" : "ACCESS GRANTED");
+                strip.setStatus(mode == Mode.EDIT ? "PATCHING" : "DECRYPTING");
+                strip.startProgress(est);
+            } else hideCancel();
             if (b != null) b.startProgress(est);
         }
         final TextTarget t = target;
@@ -796,7 +802,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             try {
                 String raw = Groq.transcribe(prefs, wav);
                 if (my != job) return;
-                if (raw.isEmpty()) { h.post(() -> { if (my != job) return; busy = false; hideCancel(); removeFxSoon(); error("No speech detected"); }); return; }
+                if (raw.isEmpty()) { h.post(() -> { if (my != job) return; busy = false; hideCancel(false, false); removeFxSoon(); error("No speech detected"); }); return; }
                 final String snip = m == Mode.EDIT ? null : Snippets.exact(prefs, raw);
                 final String out = snip != null ? snip
                         : m == Mode.EDIT ? Vocabulary.apply(prefs, Groq.voiceEdit(prefs, raw, source))
@@ -805,10 +811,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 h.post(() -> {
                     if (my != job) return;   // cancelled with ✕
                     busy = false;
-                    hideCancel();
                     boolean ok;
                     if (!stillFocused(t)) {
                         // you switched field or app while it was transcribing: don't touch that field, hand you the text instead
+                        hideCancel(false, false);
                         copyToClipboard(out);
                         removeFxSoon();
                         error("Field changed — text is on your clipboard");
@@ -820,6 +826,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                         ok = replaceWithRetry(t, out);
                         if (ok) { showUndo(); showChangeChip(Groq.lastChange); }
                     } else { rememberUndo(t); ok = t.insert(this, out); }
+                    hideCancel(false, ok);
                     if (ok && fx != null) { fx.burst(); fx.setOnIdle(this::removeFx); }
                     else removeFxSoon();
                     if (b != null) { if (ok) b.finishProgress(); else b.clearProgress(); }
@@ -829,7 +836,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                     refresh();
                 });
             } catch (Exception e) {
-                h.post(() -> { if (my != job) return; busy = false; hideCancel(); removeFxSoon(); error(e.getMessage() == null ? "Something went wrong" : e.getMessage()); refresh(); });
+                h.post(() -> { if (my != job) return; busy = false; hideCancel(false, false); removeFxSoon(); error(e.getMessage() == null ? "Something went wrong" : e.getMessage()); refresh(); });
             } finally {
                 wav.delete();
             }
@@ -1159,7 +1166,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private float fxLevel;
 
     private boolean fxAllowed() {
-        if (!theme.hearts) return false;
+        if (!theme.hearts && !theme.matrix) return false;   // Bubblegum hearts, Matrix code rain
         try {   // "Remove animations" (accessibility) or animations off in developer options → keep it calm
             if (android.provider.Settings.Global.getFloat(getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return false;
         } catch (Exception ignored) { }
@@ -1170,7 +1177,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         removeFx();
         if (!fxAllowed()) return;
         boolean saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode();
-        HeartFx f = new HeartFx(this, prefs.effectsFull() && !saver);
+        boolean full = prefs.effectsFull() && !saver;
+        HeartFx f = theme.matrix ? new MatrixRainFx(this, full) : new HeartFx(this, full);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -1185,7 +1193,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             anchor.getLocationOnScreen(l);
             f.setOrigin(l[0] + anchor.getWidth() / 2f, l[1] + anchor.getHeight() / 2f);
             f.start();
-            startDance();
+            if (theme.hearts) startDance();   // only Bubblegum dances
         } catch (Exception e) { Diag.error("hearts", e); fx = null; }
     }
 
@@ -1235,7 +1243,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         RecordingStrip st = new RecordingStrip(this, theme, this::cancelDictation);
         st.setElevation(dp(10));
         // same height as a bubble button → the ✕ is exactly the size of the stop circle
-        int hgt = dp(prefs.largeBubble() ? 46 : 40);
+        int hgt = dp(prefs.largeBubble() ? 46 : 40) + RecordingStrip.extraHeight(theme, getResources().getDisplayMetrics().density);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(STRIP_W), hgt,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
@@ -1309,8 +1317,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     private void hideCancel() { hideCancel(false); }
 
-    /** @param discarded thrown away (✕): flatten into the red line first, instead of finishing the green outline. */
-    private void hideCancel(boolean discarded) {
+    private void hideCancel(boolean discarded) { hideCancel(discarded, null); }
+
+    /**
+     * @param discarded thrown away (✕): flatten into the red line first, instead of finishing the green outline.
+     * @param ok Matrix only: true → the readout says ACCESS GRANTED, false → SIGNAL LOST (held a moment); null → just tuck away.
+     */
+    private void hideCancel(boolean discarded, Boolean ok) {
         strip = null;
         if (cancelChip == null) return;
         final View v = cancelChip;
@@ -1320,6 +1333,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (v instanceof RecordingStrip) {
             RecordingStrip rs = (RecordingStrip) v;
             if (discarded) { rs.discard(); delay = 90; }
+            else if (theme.matrix && ok != null) {
+                if (ok) { rs.finishProgress(); rs.granted(); } else rs.fail();
+                delay = 650;   // long enough to read ACCESS GRANTED / SIGNAL LOST
+            }
             else { rs.finishProgress(); delay = 160; }
         }
         v.animate().cancel();
@@ -1471,12 +1488,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         bg.setColor(Color.rgb(28, 28, 34));
         bg.setCornerRadius(dp(16));
         bg.setStroke(dp(1), 0xB3FFFFFF);   // thin white border on pop-ups
-        card.setBackground(bg);
+        card.setBackground(theme.matrix ? new MatrixFx.PixelDrawable(0xF6000800, 0xD200FF41, dp(1.5f), dp(3)) : bg);
         card.setElevation(dp(10));
 
         TextView title = new TextView(this);
-        title.setText(all ? "All languages" : "Translate to");
-        title.setTextColor(Color.argb(170, 255, 255, 255));
+        title.setText(theme.matrix ? "> SELECT TARGET_" : all ? "All languages" : "Translate to");
+        title.setTextColor(theme.matrix ? MatrixFx.DIM : Color.argb(170, 255, 255, 255));
+        if (theme.matrix) title.setTypeface(Typeface.MONOSPACE);
         title.setTextSize(11);
         title.setPadding(dp(4), 0, 0, dp(4));
         card.addView(title);
@@ -1557,12 +1575,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.rgb(48, 48, 58));
         g.setCornerRadius(dp(12));
-        t.setBackground(g);
+        final MatrixFx.PixelDrawable pg = theme.matrix ? new MatrixFx.PixelDrawable(0xFF002806, 0x9900FF41, dp(1), dp(2)) : null;
+        if (pg != null) { t.setTypeface(Typeface.MONOSPACE); t.setTextColor(MatrixFx.GREEN); t.setBackground(pg); }
+        else t.setBackground(g);
         final boolean[] fired = {false};
         t.setOnClickListener(v -> {
             if (fired[0]) return;
             fired[0] = true;
             haptic(v);
+            if (pg != null) { pg.setFill(MatrixFx.GREEN); t.setTextColor(0xFF000800); }
             g.setColor(0xFF7C4DFF);          // light up the choice for a split second…
             t.setScaleX(0.96f); t.setScaleY(0.96f);
             h.postDelayed(onTap, 110);       // …then the menu vanishes at once

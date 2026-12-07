@@ -103,7 +103,7 @@ public final class L {
         add("Tap + to add a word to My List.", "Touchez + pour ajouter un mot à Ma liste.", "Toca + para añadir una palabra a Mi lista.");
         add("Add all", "Tout ajouter", "Añadir todas");
         add("In My List", "Dans Ma liste", "En Mi lista");
-        add("Hold to unblur", "Maintenez pour rendre net", "Mantén para enfocar");
+        add("Scratch to peek", "Grattez pour voir", "Rasca para ver");
         add("Hold me", "Maintenez-moi", "Mantenme");
         add("Change the bubble function", "Changer la fonction de la bulle", "Cambiar la función de la burbuja");
         add("What's your main language?", "Quelle est votre langue principale ?", "¿Cuál es tu idioma principal?");

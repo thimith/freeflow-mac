@@ -50,13 +50,13 @@ Read this first in a new session. It's the state of the Android app and how Thie
 - `AskHistory.java` — saved words (weight: 1 = new … 0 = Learned; Show less halves it). `Backup.java` CSV backup in Download/VoxFlow.
 - `MainActivity.java` — settings + the first-run setup wizard (10 steps, fixed bottom button; language steps 1–4 built from `ob*` fields; "Run setup again" = fresh start).
 - `Groq.java` — Whisper + chat calls (`askQuick`, `askContext`, `voiceEdit` returns a `CHANGE:` summary into `lastChange`, `learnChat`, `learnJson`, `transcribeAs`). Retries once on rate limits.
-- `TipOverlay.java` (first-run tips with arrows), `MatchView.java` (drag-lines round), `Prism.java` (AGSL water unblur shader, Android 13+; falls back to blur), `FlowLayout.java` (wrapping chips), `Fonts.java`, `L.java` (EN/FR/ES strings, keyed by English).
+- `TipOverlay.java` (first-run tips with arrows), `MatchView.java` (drag-lines round), `ScratchView.java` (scratch-card foil over the quiz answer), `FlowLayout.java` (wrapping chips), `Fonts.java`, `L.java` (EN/FR/ES strings, keyed by English).
 
 ## Current behaviour (as of 1.61)
 
 - **Lessons home** (design "B"): date + 🔥 streak, greeting in the learning language, a compact top card (Daily words continue/start, or Quiz my list once done, with a round ▶), then a calm Practise list (Quiz my list, Verbs, My List, Add a word, Your mistakes). Paused exercises show a **▶ Continue** chip.
 - In an exercise: **← Home** pauses (place kept); **End** (top right) confirms, then discards (Daily words restart at round 1; scores reset).
-- **Quiz my list**: Learned (green, piggy-bank fly-in animation) / Show less / Next. Hint card: hold to unblur (water shader over the whole card, 5 s to clear); Tap to reveal at the bottom.
+- **Quiz my list**: Learned (green, piggy-bank fly-in animation) / Show less / Next. Answer card: scratch-card foil ("Scratch to peek"), finger wipes it with a light haptic tick, past ~60% the rest fades and the answer counts as revealed; Tap to reveal at the bottom.
 - **Daily words**: 6 words, 4 rounds, misses come back within a round, mute icon top-right of the round header, **+ My List** in the middle button, results with a + per word and **Done**. Perfect set → confetti.
 - **Verbs**: collapsible tense menu (with All verbs / Irregular only switch inside), 2×2 multiple choice, full conjugation table + example after answering. First question loads alone, the rest in the background.
 - **My List**: newest first, score bar (5 blocks), Learned tag, Hide learned words switch, ✕ with Undo, tap a word for its card, + Add a word (type either language, check/edit the suggestion), ⋯ for export / restore / check words.

@@ -688,62 +688,27 @@ public class ReviewActivity extends Activity {
      * then an empty action row that the caller fills. Returns that row.
      */
     private LinearLayout revealAndRow(String hidden, String plain, LinearLayout extra) {
-        // under the word: the answer, blurred. Hold it and it slowly comes into focus (10 s of holding = clear);
-        // let go and it stays as blurry as it was. The button below still shows it at once.
+        // under the word: the answer, covered by scratch-card foil. Scratch it off (part of it = a hint);
+        // past ~60% the rest fades away. The button below still shows it at once.
         LinearLayout hintBox = new LinearLayout(c);
         hintBox.setOrientation(LinearLayout.VERTICAL);
         hintBox.setGravity(Gravity.CENTER);
-        hintBox.setPadding(dp(12), dp(12), dp(12), dp(10));
+        hintBox.setPadding(dp(12), dp(16), dp(12), dp(16));
         GradientDrawable mg = new GradientDrawable();
         mg.setColor(Color.rgb(60, 54, 92));
         mg.setCornerRadius(dp(14));
         hintBox.setBackground(mg);
         TextView mask = text(hidden, 20, true, Color.WHITE);
         mask.setGravity(Gravity.CENTER);
-        mask.setPadding(dp(10), dp(8), dp(10), dp(8));   // room for the ripples to spread
+        mask.setPadding(dp(10), dp(8), dp(10), dp(8));
         hintBox.addView(mask, new LinearLayout.LayoutParams(-1, -2));
-        Prism pr = Prism.supported() ? new Prism(hintBox) : null;   // the whole card goes under the water
-        final Prism prism = pr != null && pr.ok() ? pr : null;
-        if (prism == null) mask.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // the fallback blur needs software drawing
-        TextView holdLbl = text(L.t("Hold to unblur"), 12, false, 0x99FFFFFF);
-        holdLbl.setGravity(Gravity.CENTER);
-        holdLbl.setPadding(0, dp(4), 0, 0);
-        hintBox.addView(holdLbl, new LinearLayout.LayoutParams(-1, -2));
-        body.addView(hintBox, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.FrameLayout card = new android.widget.FrameLayout(c);
+        card.addView(hintBox, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        ScratchView foil = new ScratchView(c, L.t("Scratch to peek"));
+        card.addView(foil, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        body.addView(card, new LinearLayout.LayoutParams(-1, -2));
         body.addView(extra);
-        final float maxBlur = dp(14);
-        float[] clear = {0f};          // 0 = unreadable … 1 = sharp
-        boolean[] revealed = {false}, holding = {false};
-        Runnable applyBlur = () -> {
-            if (prism != null) { prism.amount(1f - clear[0]); return; }   // flowing prism shader (Android 13+)
-            float r = maxBlur * (1f - clear[0]);
-            mask.getPaint().setMaskFilter(r < 0.5f ? null : new android.graphics.BlurMaskFilter(r, android.graphics.BlurMaskFilter.Blur.NORMAL));
-            mask.invalidate();
-        };
-        applyBlur.run();
-        Runnable tick = new Runnable() {
-            @Override public void run() {
-                if (!holding[0] || revealed[0]) return;
-                clear[0] = Math.min(1f, clear[0] + 0.05f / 5f);    // every 50 ms → 5 s to clear
-                applyBlur.run();
-                if (clear[0] < 1f) mask.postDelayed(this, 50);
-            }
-        };
-        hintBox.setOnTouchListener((v, e) -> {
-            if (revealed[0]) return false;
-            int act = e.getActionMasked();
-            if (act == MotionEvent.ACTION_DOWN) {
-                holding[0] = true;
-                mg.setStroke(dp(1), 0xFFC8BEFF);
-                mask.removeCallbacks(tick);
-                mask.post(tick);
-            } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
-                holding[0] = false;
-                mg.setStroke(0, 0);
-                mask.removeCallbacks(tick);
-            }
-            return true;
-        });
+        boolean[] revealed = {false};
 
         TextView reveal = pillBtn(L.t("Tap to reveal"), true, null);
         reveal.setGravity(Gravity.CENTER);
@@ -754,17 +719,17 @@ public class ReviewActivity extends Activity {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
-        reveal.setOnClickListener(v -> {
+        Runnable doReveal = () -> {
+            if (revealed[0]) return;
             revealed[0] = true;
-            holding[0] = false;
-            clear[0] = 1f;
-            applyBlur.run();
-            holdLbl.setVisibility(View.GONE);
+            foil.clearNow();
             mg.setColor(0x334ADE80);
             mg.setStroke(dp(1), 0xFF4ADE80);
             extra.setVisibility(View.VISIBLE);   // examples only once you've answered
             reveal.setVisibility(View.GONE);     // thumb goes straight to Next
-        });
+        };
+        foil.onCleared = doReveal;
+        reveal.setOnClickListener(v -> doReveal.run());
         return row;
     }
 

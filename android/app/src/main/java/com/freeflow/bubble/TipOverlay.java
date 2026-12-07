@@ -68,7 +68,7 @@ public class TipOverlay extends View {
         this.tips = tips; this.onDone = onDone;
         dp = c.getResources().getDisplayMetrics().density;
         float sp = c.getResources().getDisplayMetrics().scaledDensity;
-        dim.setColor(0xA00A0A10);
+        dim.setColor(0xE00A0A10);   // ~88%: the app behind barely shows, so its text doesn't mix with the tips
         ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(3 * dp); ring.setColor(0xFFC8BEFF);
         arrow.setStyle(Paint.Style.STROKE); arrow.setStrokeWidth(2.6f * dp); arrow.setColor(0xFFC8BEFF);
         arrow.setStrokeCap(Paint.Cap.ROUND); arrow.setStrokeJoin(Paint.Join.ROUND);
@@ -79,6 +79,8 @@ public class TipOverlay extends View {
         body.setColor(0xCCFFFFFF); body.setTextSize(13 * sp);
         small.setColor(0x99FFFFFF); small.setTextSize(13 * sp);
         ok.setColor(0xFF0B3B1E); ok.setTextSize(15 * sp); ok.setFakeBoldText(true);
+        // a soft dark halo under the tip text, so it stays readable over whatever is left of the background
+        for (TextPaint p : new TextPaint[]{h1, h1sub, title, body, small}) p.setShadowLayer(6 * dp, 0, 1 * dp, 0xE6000000);
         setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_UP) next();
             return true;

@@ -1681,10 +1681,25 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         updateCard = null;
     }
 
-    /** One time only: point out that long-pressing the bubble opens settings. */
+    // setup's "Meet your bubbles" step: tips may show before onboarding ends; the callback moves setup on when they're done
+    private static Runnable tourDone;
+    private static boolean tourOn;
+
+    /** Setup's tour step: allow the tips now (cb = when they finish), or turn that off (null). */
+    static void tour(Runnable cb) { tourOn = cb != null; tourDone = cb; }
+
+    /** The tour box got focus: try the tips shortly (the bubble may already be on screen, so no new show event comes). */
+    static void startTourSoon() {
+        FlowService s = instance;
+        if (s == null || !tourOn) return;
+        s.h.removeCallbacks(s.hintTask);
+        s.h.postDelayed(s.hintTask, 900);
+    }
+
+    /** The first-run tips: one screen per button, then the two "hold me" tips. */
     private void showFirstHint() {
         if (prefs.bubbleHintShown()) return;
-        if (!prefs.onboarded()) return;   // never in the middle of setup: the tips come once it's finished
+        if (!prefs.onboarded() && !tourOn) return;   // never in the middle of setup, except on its tour step
         if (!shown || recording || busy || popup != null) {
             Diag.log("tip waiting (" + (!shown ? "bubble hidden" : recording ? "recording" : busy ? "busy" : "menu open") + ")");
             return;   // the next time the bubble shows, it tries again
@@ -1694,12 +1709,11 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         String learning = L.t(Dialects.byId(prefs.learnDialect()).baseName);
         java.util.List<TipOverlay.Tip> tips = new java.util.ArrayList<>();
 
-        // 1 · what each writing-bubble button does (only the ones switched on)
-        TipOverlay.Tip w = new TipOverlay.Tip(bubble, L.t("Your writing bubble"), L.t("It shows up whenever you're typing."));
-        if (edit != null && edit.isShown()) w.point(edit, L.t("Improve"), L.t("Fixes and polishes your text"));
-        if (tr != null && tr.isShown()) w.point(tr, L.t("Translate"), L.t("Into another language"));
-        if (mic != null && mic.isShown()) w.point(mic, L.t("Dictate"), L.t("Talk instead of typing"));
-        tips.add(w);
+        // 1–3 · one writing-bubble button per screen: Dictate, Translate, Improve (only the ones switched on)
+        String wh = L.t("Your writing bubble"), ws = L.t("It shows up whenever you're typing.");
+        if (mic != null && mic.isShown()) tips.add(new TipOverlay.Tip(mic, wh, ws).point(mic, L.t("Dictate"), L.t("Talk instead of typing")));
+        if (tr != null && tr.isShown()) tips.add(new TipOverlay.Tip(tr, wh, ws).point(tr, L.t("Translate"), L.t("Into another language")));
+        if (edit != null && edit.isShown()) tips.add(new TipOverlay.Tip(edit, wh, ws).point(edit, L.t("Improve"), L.t("Fixes and polishes your text")));
 
         // 2 · the smart bubble and its three modes (slid fully out while it's explained)
         boolean hasAsk = ask != null && ask.view() != null && ask.view().isShown();
@@ -1725,7 +1739,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 .point(ask.view(), L.t("Hold me"), L.t("Settings"))
                 .onShow(() -> { if (ask != null) ask.peek(); }));
 
-        TipOverlay ov = new TipOverlay(this, tips, () -> { if (ask != null) ask.unpeek(); closePopup(); });
+        TipOverlay ov = new TipOverlay(this, tips, () -> {
+            if (ask != null) ask.unpeek();
+            closePopup();
+            Runnable done = tourDone;
+            tour(null);
+            if (done != null) done.run();
+        });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,

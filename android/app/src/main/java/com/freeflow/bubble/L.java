@@ -113,6 +113,11 @@ public final class L {
         add("Which", "Quel", "¿Qué");
         add("Your level", "Votre niveau", "Tu nivel");
         add("Just starting", "Je débute", "Estoy empezando");
+        add("Meet your bubbles", "Découvrez vos bulles", "Conoce tus burbujas");
+        add("Tap the box below. Your bubbles appear next to the keyboard and we'll show you what each button does.", "Touchez la case ci-dessous. Vos bulles apparaissent à côté du clavier et on vous montre à quoi sert chaque bouton.", "Toca la casilla de abajo. Tus burbujas aparecen junto al teclado y te mostramos qué hace cada botón.");
+        add("Tap here…", "Touchez ici…", "Toca aquí…");
+        add("Skip the tour", "Passer la visite", "Saltar el recorrido");
+        add("Start the tour", "Commencer la visite", "Empezar el recorrido");
         add("Learning", "J'apprends", "Aprendo");
         add("Beginner", "Débutant", "Principiante");
         add("Elementary", "Élémentaire", "Básico");

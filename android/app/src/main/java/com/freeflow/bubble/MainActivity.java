@@ -1317,8 +1317,9 @@ public class MainActivity extends Activity {
 
     // ───────── first-run setup ─────────
 
-    // 0 welcome · 1 main language · 2 learning · 3 languages you speak · 4 mic · 5 accessibility · 6 battery · 7 key · 8 done
-    private static final int STEPS = 9;
+    // 0 welcome · 1 main language · 2 learning · 3 languages you speak · 4 mic · 5 accessibility · 6 battery · 7 key · 8 meet your bubbles (tour) · 9 done
+    private static final int STEPS = 10;
+    private static final int TOUR = 8;
 
     // what the language steps have picked so far (saved when leaving "languages you speak")
     private String obMain;
@@ -1460,6 +1461,8 @@ public class MainActivity extends Activity {
 
     private void showWizard() {
         if (wizardStep < 0) wizardStep = 0;
+        if (wizardStep == TOUR && !accessibilityOn()) wizardStep++;   // no bubbles yet: the tips come later, on their own
+        if (wizardStep != TOUR) FlowService.tour(null);   // tips during setup only on the tour step
         LinearLayout frame = new LinearLayout(this);
         frame.setOrientation(LinearLayout.VERTICAL);
         frame.setBackgroundColor(BG);
@@ -1499,8 +1502,10 @@ public class MainActivity extends Activity {
             case 0: {
                 LinearLayout w = new LinearLayout(this);
                 w.setOrientation(LinearLayout.VERTICAL);
-                w.setGravity(Gravity.CENTER_HORIZONTAL);
-                w.setPadding(0, dp(48), 0, 0);
+                w.setGravity(Gravity.CENTER);
+                w.setPadding(0, 0, 0, dp(40));
+                sv.setFillViewport(true);
+                body.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
                 ImageView icon = new ImageView(this);
                 icon.setImageResource(R.mipmap.ic_launcher);
                 icon.setClipToOutline(true);
@@ -1515,7 +1520,8 @@ public class MainActivity extends Activity {
                 TextView tk = text("The setup takes 2 minutes.", 14, false, 0x99FFFFFF);
                 tk.setPadding(0, dp(20), 0, 0);
                 w.addView(tk);
-                body.addView(w, new LinearLayout.LayoutParams(-1, -2));
+                for (int k = 0; k < w.getChildCount(); k++) if (w.getChildAt(k) instanceof TextView) ((TextView) w.getChildAt(k)).setGravity(Gravity.CENTER_HORIZONTAL);
+                body.addView(w, new LinearLayout.LayoutParams(-1, -1));
                 nav.addView(pill("Get started", true, v -> next()));
                 break;
             }
@@ -1592,20 +1598,43 @@ public class MainActivity extends Activity {
                 else nav.addView(pill("Skip for now", false, v -> next()));
                 break;
             }
+            case TOUR: {
+                // the tips need the real bubbles on screen, and the writing bubble only shows while typing:
+                // tapping this box brings up the keyboard + bubbles, and the tour starts by itself
+                LinearLayout col = narrowCol(body);
+                titleIcon(col, R.drawable.ic_touch, "Meet your bubbles", "Tap the box below. Your bubbles appear next to the keyboard and we'll show you what each button does.");
+                prefs.bubbleHintShown(false);
+                FlowService.tour(() -> runOnUiThread(() -> { if (wizardStep == TOUR) next(); }));
+                EditText box = field("Tap here…", "", false);
+                box.setOnFocusChangeListener((v, has) -> { if (has) FlowService.startTourSoon(); });
+                col.addView(spaced(box));
+                nav.addView(pill("Start the tour", true, v -> {
+                    box.requestFocus();
+                    ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(box, 0);
+                    FlowService.startTourSoon();
+                }));
+                nav.addView(pill("Skip the tour", false, v -> { FlowService.tour(null); next(); }));
+                break;
+            }
             default: {
                 prefs.onboarded(true);
                 WhatsNew.markSeen(prefs);   // fresh install: no "what's new" on top of the welcome
-                titleIcon(body, R.drawable.ic_party, "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
+                LinearLayout col = narrowCol(body);
+                titleIcon(col, R.drawable.ic_party, "You're set", setupComplete() ? "Tap the box below — the bubble appears next to your keyboard."
                         : "Almost: a step was skipped. Open settings to finish it — the bubble needs every step to work.");
                 EditText tryIt = field("Tap here, then tap the mic and talk…", "", false);
-                tryIt.setMinLines(3);
+                tryIt.setMinLines(2);
                 tryIt.setGravity(Gravity.TOP | Gravity.START);
-                body.addView(spaced(tryIt));
+                col.addView(spaced(tryIt));
                 nav.addView(pill("Open settings", true, v -> showMain()));
                 break;
             }
         }
-        if (wizardStep > 0 && wizardStep < STEPS - 1) nav.addView(pill("Back", false, v -> { wizardStep--; showWizard(); }));
+        if (wizardStep > 0 && wizardStep < STEPS - 1) nav.addView(pill("Back", false, v -> {
+            wizardStep--;
+            if (wizardStep == TOUR && !accessibilityOn()) wizardStep--;   // the tour was skipped on the way here
+            showWizard();
+        }));
         frame.addView(bottomBar(nav));
     }
 
@@ -1855,6 +1884,14 @@ public class MainActivity extends Activity {
         TextView st = text(sub, 14, false, 0xFFCFCFE0);
         st.setLineSpacing(dp(2), 1f);
         body.addView(st);
+    }
+
+    /** A left-aligned column ~65% of the screen wide, so the writing bubble (right side) doesn't cover the text or the box. */
+    private LinearLayout narrowCol(LinearLayout body) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        body.addView(col, new LinearLayout.LayoutParams((int) (getResources().getDisplayMetrics().widthPixels * 0.65f), -2));
+        return col;
     }
 
     private View spaced(View v) {

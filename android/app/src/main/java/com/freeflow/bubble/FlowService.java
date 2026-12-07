@@ -210,6 +210,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             updateAsk();
         }
         if (ask != null) ask.syncMode();
+        if (ask != null && ask.typing()) {
+            // typing a question to the smart bubble: no writing bubble (the box has its own mic)
+            h.removeCallbacks(hideCheck);
+            if (shown) { Diag.log("smart-bubble type box → hide writing bubble"); setShown(false); closePopup(); }
+            return;
+        }
         AccessibilityNodeInfo f = focusedEditable();
         // our own "type it" box for the smart bubble isn't a place for the writing bubble
         if (f != null && f.getPackageName() != null && getPackageName().contentEquals(f.getPackageName()) && ask != null && ask.typing()) f = null;
@@ -257,6 +263,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     private void hideCheckNow() {
         if (recording || busy) return;
+        if (ask != null && ask.typing()) { setShown(false); closePopup(); return; }
         AccessibilityNodeInfo f = focusedEditable();
         // our own "type it" box for the smart bubble isn't a place for the writing bubble
         if (f != null && f.getPackageName() != null && getPackageName().contentEquals(f.getPackageName()) && ask != null && ask.typing()) f = null;
@@ -710,6 +717,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     /** RecorderService couldn't get the mic. */
     void onMicBlocked() {
+        if (boxRec) { boxFail("Android blocked the microphone — open VoxFlow once and try again"); return; }
         if (!recording) return;
         if (!triedTrampoline) trampoline();
         else onMicFailed("Android blocked the microphone — open VoxFlow once and try again");
@@ -733,6 +741,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private final Runnable askLimit = () -> { if (recording && mode == Mode.ASK) stopRecording(); };
 
     @Override public void onLevel(float level) {
+        if (boxRec) { if (ask != null) ask.boxLevel(level); return; }
         if (!recording) return;
         if (mode == Mode.ASK) {
             if (ask != null) ask.level(level);
@@ -746,7 +755,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         fxLevel = fxLevel * 0.7f + level * 0.3f;
     }
     @Override public void onStarted() { }
-    @Override public void onFailed(String why) { if (recording) onMicFailed(why); }
+    @Override public void onFailed(String why) { if (boxRec) boxFail(why); else if (recording) onMicFailed(why); }
 
     private void stopRecording() {
         if (!recording) return;
@@ -907,20 +916,102 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         return pendingSaved;
     }
 
+    /**
+     * Throw the recording away with the quick "discarded" animation, then run {@code next}.
+     * The mic stops right away; only what's on screen takes ~¼ s.
+     */
+    private void askDiscardThen(Runnable next) { askDiscardThen(next, true); }
+
+    private void askDiscardThen(Runnable next, boolean sleepAsk) {
+        boolean live = mode == Mode.ASK && (recording || busy) && ask != null;
+        if (!live) { if (next != null) next.run(); return; }
+        ask.discardThen(next);   // detaches the strip first, so cancelDictation() doesn't yank it; next runs after this
+        cancelDictation(sleepAsk);
+    }
+
     /** "Type it": stop listening and let you type the question instead. */
     @Override public void askTypeInstead() {
-        if (mode == Mode.ASK && recording) cancelDictation();
-        if (ask != null) ask.showTypeBox();
+        askDiscardThen(() -> {
+            if (ask != null) ask.showTypeBox();
+            h.post(refreshTask);   // hide the writing bubble while the box is up
+        }, false);
     }
 
     /** School button under the waveform: stop listening, open the lessons. */
     @Override public void askOpenLessons() {
-        if (mode == Mode.ASK && recording) cancelDictation();
-        if (ask != null) { ask.hideStrip(); ask.sleep(true); }
-        try {
-            startActivity(new Intent(this, ReviewActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-        } catch (Exception e) { Diag.error("open lessons", e); }
+        askDiscardThen(() -> {
+            if (ask != null) { ask.hideStrip(); ask.sleep(true); }
+            try {
+                startActivity(new Intent(this, ReviewActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            } catch (Exception e) { Diag.error("open lessons", e); }
+        });
+    }
+
+    // ───────── mic inside the "type it" box ─────────
+    private boolean boxRec;
+    private int boxJob;
+
+    @Override public void askBoxMic() {
+        if (ask == null || !ask.typing()) return;
+        if (boxRec) { boxStop(); return; }
+        if (recording || busy || !ready(false)) return;
+        boxRec = true;
+        grabAudio();
+        ask.paintBoxMic(AskBubble.BOX_REC);
+        if (prefs.haptics() && bubble != null) bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        try { startForegroundService(new Intent(this, RecorderService.class)); }
+        catch (Exception e) { boxFail("Android blocked the microphone"); }
+    }
+
+    private void boxStop() {
+        boxRec = false;
+        releaseAudio();
+        File wav = Mic.stop(getCacheDir());
+        float peak = Mic.peak();
+        RecorderService.stop(this);
+        if (wav == null || peak < 0.15f) {
+            if (wav != null) wav.delete();
+            if (ask != null) ask.paintBoxMic(AskBubble.BOX_IDLE);
+            Toast.makeText(this, L.t("No speech detected"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (ask != null) ask.paintBoxMic(AskBubble.BOX_BUSY);
+        final int my = ++boxJob;
+        io.execute(() -> {
+            try {
+                String t = Vocabulary.apply(prefs, Groq.transcribe(prefs, wav)).trim();
+                h.post(() -> {
+                    if (my != boxJob || ask == null) return;
+                    ask.paintBoxMic(AskBubble.BOX_IDLE);
+                    if (t.isEmpty()) Toast.makeText(this, L.t("No speech detected"), Toast.LENGTH_SHORT).show();
+                    else ask.boxInsert(t);
+                });
+            } catch (Exception e) {
+                h.post(() -> { if (my == boxJob) boxFail(e.getMessage() == null ? "Something went wrong" : e.getMessage()); });
+            } finally { wav.delete(); }
+        });
+    }
+
+    private void boxFail(String why) {
+        boxQuiet();
+        if (ask != null) ask.paintBoxMic(AskBubble.BOX_IDLE);
+        Toast.makeText(this, L.t(why), Toast.LENGTH_LONG).show();
+    }
+
+    /** Stop the box mic without keeping anything. */
+    private void boxQuiet() {
+        boxJob++;
+        if (!boxRec) return;
+        boxRec = false;
+        releaseAudio();
+        if (Mic.isRunning()) Mic.cancel();
+        RecorderService.stop(this);
+    }
+
+    @Override public void askBoxClosed() {
+        boxQuiet();
+        h.post(refreshTask);   // the writing bubble can come back
     }
 
     @Override public void askText(String q) {
@@ -933,7 +1024,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         io.execute(() -> askAnswer(a, q.trim(), my, android.os.SystemClock.elapsedRealtime()));
     }
 
-    @Override public void askCancel() { if (mode == Mode.ASK && (recording || busy)) cancelDictation(); }
+    @Override public void askCancel() { askDiscardThen(null); }
 
     @Override public void askTap() {
         if (ask == null) return;
@@ -1035,7 +1126,10 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     // ───────── ✕ cancel ─────────
 
     /** Throw away the current dictation (while recording or while it's being transcribed). */
-    private void cancelDictation() {
+    private void cancelDictation() { cancelDictation(true); }
+
+    /** @param sleepAsk tuck the smart bubble away afterwards (not when the type box is about to open). */
+    private void cancelDictation(boolean sleepAsk) {
         job++;
         if (mic != null) mic.clearProgress();
         if (edit != null) edit.clearProgress();
@@ -1051,7 +1145,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         }
         busy = false;
         if (active != null) active.setState(BubbleButton.State.IDLE);
-        if (mode == Mode.ASK && ask != null) { ask.hideStrip(); ask.dismissCard(); ask.sleep(true); active = mic; }
+        if (mode == Mode.ASK && ask != null) { ask.hideStrip(); ask.dismissCard(); if (sleepAsk) ask.sleep(true); active = mic; }
         hideCancel();
         if (prefs.haptics() && bubble != null) bubble.performHapticFeedback(HapticFeedbackConstants.REJECT);
         refresh();

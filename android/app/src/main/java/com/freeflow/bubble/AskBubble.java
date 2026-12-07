@@ -33,6 +33,10 @@ final class AskBubble {
         void askTypeInstead();
         void askOpenLessons();
         void askText(String q);
+        /** Mic inside the "type it" box: start, or stop and type what you said into the box. */
+        void askBoxMic();
+        /** The "type it" box went away (stop its mic if it's on). */
+        void askBoxClosed();
     }
 
     private final Context c;
@@ -249,6 +253,33 @@ final class AskBubble {
     }
 
     void level(float l) { if (strip != null) strip.push(l); }
+
+    /**
+     * The recording was thrown away: the waveform drops flat into a red line (~90 ms), then the strip
+     * shrinks back into the bubble while the label and buttons fade (~150 ms). Then {@code next} runs.
+     * Call it before the host tears the recording down: the strip is detached here, so hideStrip() leaves it alone.
+     */
+    void discardThen(Runnable next) {
+        final RecordingStrip st = strip;
+        final View tag = modeTag, row = typeBtn;
+        if (st == null || st.discarding()) { if (next != null) root.post(next); return; }   // still after the host's teardown
+        strip = null; modeTag = null; typeBtn = null;
+        if (row instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) row;
+            for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).setClickable(false);   // no double taps on the way out
+        }
+        st.discard();
+        for (View v : new View[]{tag, row}) if (v != null) v.animate().alpha(0f).setDuration(160).start();
+        st.setPivotX(onLeft() ? 0 : st.getWidth());   // shrink toward the bubble
+        st.setPivotY(st.getHeight() / 2f);
+        st.animate().scaleX(0.06f).alpha(0f).setStartDelay(90).setDuration(150)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
+                .withEndAction(() -> {
+                    for (View v : new View[]{st, tag, row}) if (v != null) try { wm.removeView(v); } catch (Exception ignored) { }
+                    if (strip == null && card == null) holdScreen(false);
+                    if (next != null) next.run();
+                }).start();
+    }
 
     private View modeTag;
 
@@ -548,11 +579,25 @@ final class AskBubble {
         GradientDrawable ig = new GradientDrawable();
         ig.setCornerRadius(dp(14));
         ig.setColor(Color.rgb(36, 36, 48));
-        in.setBackground(ig);
-        in.setPadding(dp(12), dp(10), dp(12), dp(10));
+        in.setBackground(null);
+        in.setPadding(dp(12), dp(10), dp(4), dp(10));
+        // the field and its mic share one rounded background: mic on the right, like a chat app
+        LinearLayout field = new LinearLayout(c);
+        field.setGravity(Gravity.CENTER_VERTICAL);
+        field.setBackground(ig);
+        field.addView(in, new LinearLayout.LayoutParams(0, -2, 1));
+        android.widget.ImageView micV = Icons.view(c, R.drawable.ic_mic, 20, Color.WHITE);
+        micV.setPadding(dp(8), dp(8), dp(8), dp(8));
+        micV.setContentDescription(L.t("Dictate"));
+        micV.setOnClickListener(v -> host.askBoxMic());
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(dp(36), dp(36));
+        ml.setMarginEnd(dp(4));
+        field.addView(micV, ml);
+        boxIn = in; boxMic = micV;
+        paintBoxMic(BOX_IDLE);
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-1, -2);
         il.topMargin = dp(8);
-        box.addView(in, il);
+        box.addView(field, il);
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         row.setPadding(0, dp(10), 0, 0);
@@ -619,6 +664,48 @@ final class AskBubble {
         } catch (Exception ignored) { }
         try { wm.removeView(typeBox); } catch (Exception ignored) { }
         typeBox = null;
+        boxIn = null; boxMic = null;
+        host.askBoxClosed();
+    }
+
+    // ───────── mic inside the "type it" box ─────────
+
+    static final int BOX_IDLE = 0, BOX_REC = 1, BOX_BUSY = 2;
+    private android.widget.EditText boxIn;
+    private android.widget.ImageView boxMic;
+    private int boxState;
+
+    /** Idle: plain mic. Listening: red dot that swells with your voice. Busy: dimmed while it's transcribed. */
+    void paintBoxMic(int state) {
+        boxState = state;
+        if (boxMic == null) return;
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(state == BOX_REC ? 0xFFEF4444 : 0x00000000);
+        boxMic.setBackground(g);
+        boxMic.setImageResource(state == BOX_REC ? R.drawable.ic_stop : R.drawable.ic_mic);
+        boxMic.setAlpha(state == BOX_BUSY ? 0.4f : 1f);
+        boxMic.setEnabled(state != BOX_BUSY);
+        boxMic.animate().cancel();
+        boxMic.setScaleX(1f); boxMic.setScaleY(1f);
+    }
+
+    void boxLevel(float l) {
+        if (boxMic == null || boxState != BOX_REC) return;
+        float s = 1f + Math.min(1f, l) * 0.22f;
+        boxMic.animate().scaleX(s).scaleY(s).setDuration(60).start();
+    }
+
+    /** Put what you said where the cursor is (a space before it if needed). */
+    void boxInsert(String text) {
+        if (boxIn == null || text == null || text.trim().isEmpty()) return;
+        android.text.Editable e = boxIn.getText();
+        int a = Math.max(0, boxIn.getSelectionStart()), b = Math.max(0, boxIn.getSelectionEnd());
+        int st = Math.min(a, b), en = Math.max(a, b);
+        String t = text.trim();
+        if (st > 0 && !Character.isWhitespace(e.charAt(st - 1))) t = " " + t;
+        e.replace(st, en, t);
+        boxIn.setSelection(Math.min(e.length(), st + t.length()));
     }
 
     void setQuestion(String q) { if (headTv != null) headTv.setText(q); }

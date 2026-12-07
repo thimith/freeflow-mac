@@ -80,7 +80,23 @@ public class RecordingStrip extends View {
         return (float) Math.min(0.92, 0.92 * (1 - Math.exp(-2.2 * t)));   // eases toward 92%, waits for the real finish
     }
 
+    // ── discard: the recording was thrown away (✕, Type it, Lessons) ──
+    private long discardAt;
+    private static final long FLATTEN_MS = 90;
+
+    /** Play the "audio thrown away" look: bars drop flat into one muted red line. The host then shrinks the strip away. */
+    public void discard() {
+        if (discardAt > 0) return;
+        discardAt = SystemClock.elapsedRealtime();
+        status = null;
+        workStart = 0;
+        postInvalidateOnAnimation();
+    }
+
+    public boolean discarding() { return discardAt > 0; }
+
     public void push(float level) {
+        if (discardAt > 0) return;
         System.arraycopy(levels, 1, levels, 0, levels.length - 1);
         levels[levels.length - 1] = level;
         if (theme.matrix) {
@@ -135,6 +151,35 @@ public class RecordingStrip extends View {
             prog.setStrokeCap(Paint.Cap.ROUND);
             prog.setColor(0xFF4ADE80);
             c.drawPath(seg, prog);
+        }
+
+        if (discardAt > 0) {
+            // 0 → 1 over FLATTEN_MS: whatever was showing collapses into a thin red line
+            float t = Math.min(1f, (SystemClock.elapsedRealtime() - discardAt) / (float) FLATTEN_MS);
+            float e = 1 - (1 - t) * (1 - t);   // ease out
+            int red = 0xFFF87171;
+            Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ln.setColor(blend(theme.stripFg, red, e));
+            if (!theme.matrix && !theme.hearts) {
+                float bw = 3f * dp, gap = 2.6f * dp;
+                int fit = (int) ((right - left) / (bw + gap));
+                int count = Math.min(fit, levels.length);
+                for (int i = 0; i < count; i++) {
+                    float v = levels[levels.length - 1 - i];
+                    float full = Math.max(3 * dp, Math.min(h * 0.72f, v * h * 0.76f));
+                    float bh = full + (2.4f * dp - full) * e;
+                    float bx = right - (i + 1) * (bw + gap) + gap;
+                    // the gaps close up as the bars flatten, so it ends as one line
+                    float wv = bw + gap * e;
+                    c.drawRoundRect(new RectF(bx - gap * e, cy - bh / 2, bx - gap * e + wv, cy + bh / 2), bw / 2, bw / 2, ln);
+                }
+            } else {
+                // themed strips (glyphs / hearts): the red line just draws itself in from the bubble side
+                float lh = 2.4f * dp, len = (right - left) * e;
+                c.drawRoundRect(new RectF(right - len, cy - lh / 2, right, cy + lh / 2), lh / 2, lh / 2, ln);
+            }
+            if (t < 1f) postInvalidateOnAnimation();
+            return;
         }
 
         if (status != null) {
@@ -208,8 +253,15 @@ public class RecordingStrip extends View {
         postInvalidateDelayed(250);   // keep the timer ticking even in silence
     }
 
+    private static int blend(int a, int b, float t) {
+        int ar = (a >> 16) & 0xff, ag = (a >> 8) & 0xff, ab = a & 0xff;
+        int br = (b >> 16) & 0xff, bg2 = (b >> 8) & 0xff, bb = b & 0xff;
+        return 0xFF000000 | ((int) (ar + (br - ar) * t) << 16) | ((int) (ag + (bg2 - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (discardAt > 0) return true;   // already on its way out
         RectF x = xBox();
         x.inset(-6 * dp, -6 * dp);
         switch (e.getActionMasked()) {

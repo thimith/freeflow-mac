@@ -62,6 +62,36 @@ public final class L {
         add("New icons, cleaner pop-ups, and recording stops when the screen turns off.",
                 "Nouvelles icônes, fenêtres plus nettes, et l'enregistrement s'arrête quand l'écran s'éteint.",
                 "Iconos nuevos, ventanas más limpias, y la grabación se detiene al apagar la pantalla.");
+        add("left", "restants", "quedan");
+        add("Round", "Manche", "Ronda");
+        add("Meet", "Découvrir", "Conocer");
+        add("Recognise", "Reconnaître", "Reconocer");
+        add("Recall", "Retrouver", "Recordar");
+        add("Say it", "Dites-le", "Dilo");
+        add("Meet your new words.", "Faites connaissance avec vos nouveaux mots.", "Conoce tus palabras nuevas.");
+        add("Pick what it means.", "Choisissez ce que ça veut dire.", "Elige qué significa.");
+        add("Pick the Spanish.", "Choisissez l'espagnol.", "Elige el español.");
+        add("Say it out loud — or type it.", "Dites-le à voix haute — ou tapez-le.", "Dilo en voz alta — o escríbelo.");
+        add("I don't know", "Je ne sais pas", "No lo sé");
+        add("It's", "C'est", "Es");
+        add("Tap and say it", "Touchez et dites-le", "Toca y dilo");
+        add("Type it", "Taper", "Escribir");
+        add("Type it in", "Tapez-le en", "Escríbelo en");
+        add("Checking…", "Vérification…", "Comprobando…");
+        add("Listening… tap to stop", "J'écoute… touchez pour arrêter", "Escuchando… toca para parar");
+        add("The microphone is busy", "Le micro est occupé", "El micrófono está ocupado");
+        add("Set done!", "Série terminée !", "¡Serie terminada!");
+        add("Tick the words you want to keep practising.", "Cochez les mots que vous voulez continuer à pratiquer.", "Marca las palabras que quieres seguir practicando.");
+        add("Added", "Ajouté", "Añadidas");
+        add("Add to My words", "Ajouter à Mes mots", "Añadir a Mis palabras");
+        add("Another set", "Une autre série", "Otra serie");
+        add("Daily words", "Mots du jour", "Palabras del día");
+        add("6 new words, 4 rounds", "6 nouveaux mots, 4 manches", "6 palabras nuevas, 4 rondas");
+        add("Set done", "Série terminée", "Serie terminada");
+        add("Removed from My words", "Retiré de Mes mots", "Quitada de Mis palabras");
+        add("Tip: hold the bubble for your last dictations and settings. Drag it to move it.", "Astuce : maintenez la bulle pour vos dernières dictées et les réglages. Glissez-la pour la déplacer.", "Consejo: mantén la burbuja para tus últimos dictados y los ajustes. Arrástrala para moverla.");
+        add("Hold the smart bubble to switch modes, review your Spanish and open settings.", "Maintenez la bulle intelligente pour changer de mode, réviser votre espagnol et ouvrir les réglages.", "Mantén la burbuja inteligente para cambiar de modo, repasar tu español y abrir los ajustes.");
+        add("Press and hold", "Appui long", "Mantén pulsado");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

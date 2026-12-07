@@ -69,6 +69,17 @@ public final class Groq {
         }
     }
 
+    /** Transcribe in one known language (e.g. "es") — for the Say-it round. */
+    public static String transcribeAs(Prefs prefs, File wav, String lang) throws Exception {
+        try {
+            return transcribeWith(prefs, wav, Remote.str(prefs.ctx(), "whisper_model", prefs.whisperModel()), lang).text;
+        } catch (ModelGone g) {
+            String m = pickModel(prefs, true);
+            prefs.whisperModel(m);
+            return transcribeWith(prefs, wav, m, lang).text;
+        }
+    }
+
     /** Auto-detect, but only among your languages: if Whisper "hears" Mandarin, re-listen as each of yours and keep the best. */
     private static String transcribeLimited(Prefs prefs, File wav, String model) throws Exception {
         java.util.List<String> mine = prefs.myLanguages();

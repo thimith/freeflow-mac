@@ -87,6 +87,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         Mic.setListener(this);
         buildBubble();
+        builtSig = settingsSig();
         refresh();
         updateAsk();
         try {
@@ -169,20 +170,46 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         super.onDestroy();
     }
 
+    /** The service's own mic listener, to hand the mic back after the lessons used it. */
+    static Mic.Listener micListener() { return instance; }
+
     /** Called by the settings screen after changing bubble options. */
     static void reload() {
         FlowService s = instance;
         if (s == null) return;
         s.removeAll();
         s.buildBubble();
+        s.builtSig = s.settingsSig();
         s.refresh();
         s.updateAsk();
+    }
+
+    /** What the bubbles were last built from. If settings say something else (e.g. after an update), rebuild. */
+    private String builtSig;
+
+    private String settingsSig() {
+        return prefs.featDictate() + "," + prefs.featImprove() + "," + prefs.translateEnabled() + "," + prefs.largeBubble()
+                + "," + prefs.theme() + "," + prefs.bubbleLeft() + "," + prefs.askBubble();
+    }
+
+    /** Settings screen opened / resumed: make sure what's on screen matches it. */
+    static void syncWithSettings() {
+        FlowService s = instance;
+        if (s != null) s.h.post(s.refreshTask);
     }
 
     private final Runnable refreshTask = () -> { try { refresh(); } catch (Throwable t) { Diag.error("refresh", t); } };
 
     private void refresh() {
         if (recording || busy) { Diag.log("check skipped: " + (recording ? "recording" : "busy")); return; }   // never yank the bubble away mid-dictation
+        if (builtSig != null && !settingsSig().equals(builtSig)) {
+            Diag.log("bubbles didn't match settings → rebuilt");
+            builtSig = settingsSig();
+            removeAll();
+            buildBubble();
+            updateAsk();
+        }
+        if (ask != null) ask.syncMode();
         AccessibilityNodeInfo f = focusedEditable();
         boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
         boolean kbd = keyboardVisible();
@@ -1485,27 +1512,49 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             Diag.log("tip waiting (" + (!shown ? "bubble hidden" : recording ? "recording" : busy ? "busy" : "menu open") + ")");
             return;   // the next time the bubble shows, it tries again
         }
-        Diag.log("showing long-press tip");
+        Diag.log("showing long-press tips");
         prefs.bubbleHintShown(true);
+        View main = tipCard(L.t("Tip: hold the bubble for your last dictations and settings. Drag it to move it."));
+        popup = placeTip(main, bubble);
+        if (ask != null && ask.view() != null && ask.view().isShown())
+            popup2 = placeTip(tipCard(L.t("Hold the smart bubble to switch modes, review your Spanish and open settings.")), ask.view());
+        final View mine = popup;
+        h.postDelayed(() -> { if (popup == mine) closePopup(); }, 12000);
+    }
+
+    private View popup2;
+
+    /** Dark card, thin white ring, a hand icon, the text and "Got it". */
+    private View tipCard(String msg) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(124, 77, 255));
-        bg.setCornerRadius(dp(18));
+        bg.setColor(0xF51E1E28);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), 0xB3FFFFFF);
         card.setBackground(bg);
         card.setElevation(dp(10));
+        TextView head = new TextView(this);
+        head.setText(L.t("Press and hold"));
+        head.setTextColor(0xFFC8BEFF);
+        head.setTextSize(13);
+        head.setTypeface(null, android.graphics.Typeface.BOLD);
+        Icons.lead(head, R.drawable.ic_touch, 18);
+        card.addView(head);
         TextView t = new TextView(this);
-        // point at the bubble: it sits on the right edge unless you dragged it left
-        t.setText(L.t("Tip: long-press the bubble for your last dictations and settings. Drag it to move it."));
+        t.setText(msg);
         t.setTextColor(Color.WHITE);
         t.setTextSize(14);
-        card.addView(t, new LinearLayout.LayoutParams(dp(220), -2));
+        t.setLineSpacing(dp(2), 1f);
+        t.setPadding(0, dp(6), 0, 0);
+        card.addView(t, new LinearLayout.LayoutParams(dp(212), -2));
         TextView ok = new TextView(this);
         ok.setText(L.t("Got it"));
-        ok.setTextColor(Color.WHITE);
+        ok.setTextColor(0xFF4ADE80);
+        ok.setTextSize(14);
         ok.setTypeface(null, android.graphics.Typeface.BOLD);
-        ok.setPadding(0, dp(8), 0, 0);
+        ok.setPadding(0, dp(10), 0, 0);
         card.addView(ok);
         FrameLayout root = new FrameLayout(this);
         root.addView(card);
@@ -1514,23 +1563,31 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { closePopup(); return true; }
             return false;
         });
+        return root;
+    }
+
+    /** Put a tip beside a bubble — on its inner side, so it stays on screen. */
+    private View placeTip(View tip, View anchor) {
+        int[] at = new int[2];
+        anchor.getLocationOnScreen(at);
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        int aw = anchor.getWidth() > 0 ? anchor.getWidth() : dp(60);
+        int tw = dp(240);
+        boolean anchorOnRight = at[0] + aw / 2 > sw / 2;
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        p.gravity = lp.gravity;
-        p.x = lp.x + (bubble.getWidth() > 0 ? bubble.getWidth() : dp(70)) + dp(4);
-        p.y = Math.max(dp(24), lp.y);
-        try {
-            wm.addView(root, p);
-            popup = root;
-            final View mine = root;
-            h.postDelayed(() -> { if (popup == mine) closePopup(); }, 9000);
-        } catch (Exception ignored) { }
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        p.x = anchorOnRight ? Math.max(dp(8), at[0] - tw - dp(8)) : Math.min(sw - tw - dp(8), at[0] + aw + dp(8));
+        p.y = Math.max(dp(24), at[1] - dp(8));
+        try { wm.addView(tip, p); return tip; } catch (Exception e) { return null; }
     }
 
     private void closePopup() {
+        if (popup2 != null) { try { wm.removeView(popup2); } catch (Exception ignored) { } popup2 = null; }
         if (popup == null) return;
         try { wm.removeView(popup); } catch (Exception ignored) { }
         popup = null;

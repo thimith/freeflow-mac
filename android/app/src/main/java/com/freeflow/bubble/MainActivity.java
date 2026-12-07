@@ -614,6 +614,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        FlowService.syncWithSettings();   // bubbles on screen always match these settings
         // coming back to VoxFlow: look for updates again (at most every 15 min)
         if (wizardStep < 0 && updHolder != null && System.currentTimeMillis() - lastUpdateCheck > 15 * 60_000L) checkUpdatesNow(false);
         if (wizardStep >= 0) {

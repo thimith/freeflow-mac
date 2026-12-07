@@ -61,6 +61,9 @@ public class ReviewActivity extends Activity {
     /** "My words · 124" top right — ticks up (green pulse) the moment you add one. */
     private void updateCount() {
         int n = words.size();
+        if (lastCount >= 0 && n > lastCount) confirm("✓  " + L.t("Added to My words") + "  ·  " + n, 0xFF4ADE80);
+        else if (lastCount >= 0 && n < lastCount && !screen.equals("list")) confirm(L.t("Removed from My words"), 0xFFFF8A8A);
+        lastCount = n;
         if (countTv == null) return;
         countTv.setText(L.t("My words") + " · " + n);
         if (lastCount >= 0 && n != lastCount) {
@@ -158,8 +161,7 @@ public class ReviewActivity extends Activity {
         titleTv = text(L.t("Review") + " " + L.t(d.baseName), 20, true, Color.WHITE);
         head.addView(titleTv);
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        countTv = text("", 13, true, 0x99FFFFFF);
-        head.addView(countTv);
+        countTv = null;   // no permanent counter: a chip confirms each add / remove
         TextView close = text("", 22, false, Color.WHITE);
         Icons.only(close, R.drawable.ic_close, 24);
         close.setPadding(dp(14), dp(4), dp(8), dp(4));
@@ -208,11 +210,37 @@ public class ReviewActivity extends Activity {
         bottom.setBackgroundColor(0xFF15151E);
         box.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
 
-        setContentView(box);
+        root = new android.widget.FrameLayout(this);
+        root.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
         showHome();
     }
 
     private TextView homeBtn, titleTv;
+    private android.widget.FrameLayout root;
+    private TextView chip;
+
+    /** A small floating confirmation ("✓ Added to My words · 125") that fades after ~2 s. */
+    private void confirm(String msg, int color) {
+        if (root == null) return;
+        if (chip != null) root.removeView(chip);
+        chip = text(msg, 14, true, Color.WHITE);
+        chip.setPadding(dp(16), dp(10), dp(16), dp(10));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(20));
+        g.setColor(0xF01E1E28);
+        g.setStroke(dp(1), color);
+        chip.setBackground(g);
+        chip.setElevation(dp(8));
+        android.widget.FrameLayout.LayoutParams l = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        l.bottomMargin = dp(150);
+        root.addView(chip, l);
+        final TextView mine = chip;
+        mine.setAlpha(0f);
+        mine.setTranslationY(dp(10));
+        mine.animate().alpha(1f).translationY(0).setDuration(180).start();
+        mine.postDelayed(() -> mine.animate().alpha(0f).setDuration(250).withEndAction(() -> { root.removeView(mine); if (chip == mine) chip = null; }).start(), 2000);
+    }
     /** home · mine · discover · grammar · list · mistakes */
     private String screen = "home";
 
@@ -235,11 +263,11 @@ public class ReviewActivity extends Activity {
         body.addView(tile(R.drawable.ic_review, L.t("Quiz my words"),
                 n == 0 ? L.t("No saved words yet") : n + " " + L.t(n == 1 ? "word" : "words"),
                 v -> { quizSub = 0; showQuiz(); }));
-        List<Learn.NewWord> pack = Learn.pack(c);
-        int pos = Learn.packPos(c);
-        String ds = pack.isEmpty() ? L.t("10 new words a day")
-                : pos >= pack.size() ? L.t("Today's words") + "  ✓" : L.t("Today") + "  " + pos + " / " + pack.size();
-        body.addView(tile(R.drawable.ic_rocket, L.t("Discover"), ds, v -> { quizSub = 1; showQuiz(); }));
+        Learn.DailySet ds0 = Learn.dailySet(c);
+        String ds = ds0 == null ? L.t("6 new words, 4 rounds")
+                : ds0.round >= 5 ? L.t("Set done") + "  ✓"
+                : L.t("Round") + " " + ds0.round + " / 4  ·  " + L.t(ROUND_NAMES[ds0.round]);
+        body.addView(tile(R.drawable.ic_rocket, L.t("Daily words"), ds, v -> showDiscover()));
         body.addView(tile(R.drawable.ic_school, L.t("Verbs"), tenseSummary(), v -> showGrammar()));
         body.addView(tile(R.drawable.ic_list, L.t("My list"), n == 0 ? L.t("No saved words yet") : L.t("All your words"), v -> showList()));
         TextView add = pillBtn("+ " + L.t("Add a word"), false, v -> showAdd(this::showHome));
@@ -310,7 +338,8 @@ public class ReviewActivity extends Activity {
 
     private void showQuiz() {
         enter(quizSub == 1 ? "discover" : "mine");
-        if (quizSub == 1) showDiscover(); else showMine();
+        if (quizSub == 1) { showDiscover(); return; }
+        showMine();
     }
 
     /** My words: one of your saved words, answer hidden until you tap. */
@@ -490,7 +519,7 @@ public class ReviewActivity extends Activity {
         body.addView(t);
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        r.addView(pillBtn(L.t("Discover new words"), true, v -> { quizSub = 1; showQuiz(); }));
+        r.addView(pillBtn(L.t("Daily words"), true, v -> showDiscover()));
         bottom.addView(r, new LinearLayout.LayoutParams(-1, dp(48)));
     }
 
@@ -856,186 +885,368 @@ public class ReviewActivity extends Activity {
         return r;
     }
 
-    // ───────── Discover (inside Quiz): 10 new words, each once → summary → quiz them ─────────
+    // ───────── Daily words: 6 new words, 4 rounds (Meet → Recognise → Recall → Say it) → results ─────────
 
-    /** Today's pack being quizzed (null = browsing the cards). */
-    private List<Learn.NewWord> packQuiz;
-    private int packAt;
-
-    /** "+ My words" ↔ "✓ My words": adds or takes back, stays on the card, the count ticks right away. */
-    private TextView myWordsBtn(Learn.NewWord w) {
-        TextView t = text("", 14, true, Color.WHITE);
-        t.setPadding(dp(14), dp(8), dp(14), dp(8));
-        Runnable paint = () -> {
-            boolean in = Learn.inMyWords(c, w);
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(18));
-            if (in) {
-                t.setText(L.t("My words"));
-                t.setTextColor(0xFF4ADE80);
-                Icons.lead(t, R.drawable.ic_check, 18);
-                g.setColor(0x224ADE80);
-                g.setStroke(dp(1), 0xFF4ADE80);
-            } else {
-                t.setCompoundDrawablesRelative(null, null, null, null);
-                t.setText("+ " + L.t("My words"));
-                t.setTextColor(Color.WHITE);
-                g.setColor(Color.rgb(48, 48, 58));
-                g.setStroke(dp(1), 0x66FFFFFF);
-            }
-            t.setBackground(g);
-        };
-        paint.run();
-        t.setOnClickListener(v -> {
-            if (Learn.inMyWords(c, w)) Learn.removeFromMyWords(c, w);
-            else Learn.keep(c, prefs, w);
-            reloadWords();
-            paint.run();
-        });
-        return t;
-    }
+    private static final String[] ROUND_NAMES = {"", "Meet", "Recognise", "Recall", "Say it"};
+    private static final String[] ROUND_HELP = {"",
+            "Meet your new words.", "Pick what it means.", "Pick the Spanish.", "Say it out loud — or type it."};
+    private Learn.DailySet set;
+    private int flowToken;   // a pending auto-advance only fires on the screen it was made for
 
     private void showDiscover() {
-        if (packQuiz != null) { showPackQuizWord(); return; }
+        enter("discover");
         clear();
-        List<Learn.NewWord> pack = Learn.pack(c);
-        if (pack.isEmpty()) { generate(); return; }
-        int pos = Learn.packPos(c);
-        if (pos >= pack.size()) { showPackDone(pack); return; }
-        Learn.NewWord w = pack.get(pos);
+        set = Learn.dailySet(c);
+        if (set == null) { generate(); return; }
+        if (set.round >= 5) { showResults(); return; }
+        if (set.queue.isEmpty()) { advanceRound(); return; }
+        int idx = set.queue.get(0);
+        Learn.NewWord w = set.words.get(idx);
+        roundHeader();
+        switch (set.round) {
+            case 1: meet(idx, w); break;
+            case 2: choose(idx, w, false); break;
+            case 3: choose(idx, w, true); break;
+            default: sayIt(idx, w); break;
+        }
+    }
+
+    /** Four dots (done = green, now = purple) + "Recognise · 4 left". */
+    private void roundHeader() {
+        LinearLayout r = new LinearLayout(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 1; i <= 4; i++) {
+            View dot = new View(c);
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(4));
+            g.setColor(i < set.round ? 0xFF4ADE80 : i == set.round ? 0xFF7C4DFF : 0x33FFFFFF);
+            dot.setBackground(g);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(dp(i == set.round ? 22 : 8), dp(8));
+            l.setMarginEnd(dp(5));
+            r.addView(dot, l);
+        }
+        TextView t = text("  " + L.t(ROUND_NAMES[set.round]) + "  ·  " + set.queue.size() + " " + L.t("left"), 13, true, 0x99FFFFFF);
+        r.addView(t);
+        body.addView(r);
+        TextView help = text(L.t(ROUND_HELP[set.round]), 13, false, 0x66FFFFFF);
+        help.setPadding(0, dp(4), 0, dp(14));
+        body.addView(help);
+    }
+
+    private void advanceRound() {
+        set.nextRound();
+        Learn.saveSet(c, set);
+        if (set.round <= 4) confirm(L.t("Round") + " " + set.round + ": " + L.t(ROUND_NAMES[set.round]), 0xFF7C4DFF);
+        showDiscover();
+    }
+
+    /** Right → off the queue. Wrong → back to the end of this round. */
+    private void answered(int idx, boolean right) {
+        if (!set.queue.isEmpty() && set.queue.get(0) == idx) set.queue.remove(0);
+        if (!right) { set.miss[idx]++; set.queue.add(idx); }
+        Learn.saveSet(c, set);
+        if (set.queue.isEmpty()) advanceRound(); else showDiscover();
+    }
+
+    private String flag() {
         Dialects.D d = Dialects.byId(prefs.learnDialect());
-        body.addView(text((pos + 1) + " / " + pack.size() + "  ·  " + prefs.learnLevel(), 13, false, 0x99FFFFFF));
-        TextView word = text((d.region.isEmpty() ? "" : d.flag + "  ") + w.local, 28, true, Color.WHITE);
-        word.setPadding(0, dp(8), 0, dp(4));
+        return d.region.isEmpty() ? "" : d.flag + "  ";
+    }
+
+    // Round 1 — Meet: the word, what it means, an example, and you hear it.
+    private void meet(int idx, Learn.NewWord w) {
+        TextView word = text(flag() + w.local, 30, true, Color.WHITE);
         body.addView(word);
-        if (!w.neutral.isEmpty()) body.addView(text(L.t("Neutral") + ":  " + w.neutral, 15, true, 0xFFC8BEFF));
-        TextView mean = text(w.meaning, 18, false, 0xE6FFFFFF);
-        mean.setPadding(0, dp(10), 0, 0);
+        if (!w.neutral.isEmpty()) {
+            TextView nt = text(L.t("Neutral") + ":  " + w.neutral, 15, true, 0xFFC8BEFF);
+            nt.setPadding(0, dp(6), 0, 0);
+            body.addView(nt);
+        }
+        TextView mean = text(w.meaning, 19, false, 0xE6FFFFFF);
+        mean.setPadding(0, dp(12), 0, 0);
         body.addView(mean);
         if (!w.example.isEmpty()) { body.addView(section(L.t("Examples"))); body.addView(exampleCard(w.example, w.exampleTr)); }
-        if (pos > 0) back = () -> { Learn.packPos(c, pos - 1); showDiscover(); };
+        say(w.local);
 
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(48)));
-        TextView know = text(L.t("I know this"), 14, false, 0xB3FFFFFF);
-        know.setPadding(0, dp(6), dp(10), dp(6));
-        know.setOnClickListener(v -> { Learn.markKnown(c, w); Learn.packPos(c, pos + 1); showDiscover(); });
-        row.addView(know);
-        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        row.addView(myWordsBtn(w));
-        row.addView(new View(c), new LinearLayout.LayoutParams(dp(10), 1));
-        TextView next = pillBtn(L.t("Next"), true, v -> { Learn.packPos(c, pos + 1); showDiscover(); });
+        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
+        TextView know = pillBtn(L.t("I know this"), false, v -> {
+            Learn.markKnown(c, w);
+            set.dropped.add(idx);
+            set.queue.remove(Integer.valueOf(idx));
+            Learn.saveSet(c, set);
+            if (set.queue.isEmpty()) advanceRound(); else showDiscover();
+        });
+        TextView hear = pillBtn("", false, v -> say(w.local));
+        Icons.only(hear, R.drawable.ic_volume, 20);
+        hear.setContentDescription(L.t("Listen"));
+        TextView next = pillBtn(L.t("Next"), true, v -> answered(idx, true));
         Icons.trail(next, R.drawable.ic_forward, 18);
-        row.addView(next);
+        equalRow(row, know, hear, next);
     }
 
-    /** End of the pack: every word on one screen (✓ = in My words, faded = you know it), then quiz them. */
-    private void showPackDone(List<Learn.NewWord> pack) {
-        clear();
-        back = () -> { Learn.packPos(c, pack.size() - 1); showDiscover(); };
-        Dialects.D d = Dialects.byId(prefs.learnDialect());
-        body.addView(text(L.t("Today's words"), 20, true, Color.WHITE));
-        TextView sub = text(L.t("Quiz yourself on them, or get 10 more."), 14, false, 0x99FFFFFF);
-        sub.setPadding(0, dp(4), 0, dp(10));
-        body.addView(sub);
-        body.addView(row2(L.t(d.baseName), L.t("Meaning"), true));
-        int left = 0;
-        for (Learn.NewWord w : pack) {
-            boolean known = Learn.isKnown(c, w.local);
-            LinearLayout r = row2(w.local, w.meaning, false);
-            if (Learn.inMyWords(c, w)) {
-                TextView ck = text("", 14, false, 0xFF4ADE80);
-                Icons.only(ck, R.drawable.ic_check, 18);
-                ck.setPadding(dp(8), 0, 0, 0);
-                r.addView(ck);
-            }
-            if (known) r.setAlpha(0.35f); else left++;
-            body.addView(r);
-        }
-        final int quizable = left;
-        LinearLayout r = new LinearLayout(c);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.addView(r, new LinearLayout.LayoutParams(-1, dp(48)));
-        TextView more = text(L.t("10 more words"), 14, false, 0xB3FFFFFF);
-        more.setPadding(0, dp(6), dp(10), dp(6));
-        more.setOnClickListener(v -> generate());
-        r.addView(more);
-        r.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        TextView quiz = pillBtn(L.t("Quiz these words"), true, v -> { if (quizable > 0) startPackQuiz(); });
-        Icons.lead(quiz, R.drawable.ic_review, 18);
-        if (quizable == 0) quiz.setAlpha(0.4f);
-        r.addView(quiz);
-    }
-
-    /** Each of today's words once (minus the ones you know), in a new order. */
-    private void startPackQuiz() {
-        packQuiz = new ArrayList<>();
-        for (Learn.NewWord w : Learn.pack(c)) if (!Learn.isKnown(c, w.local)) packQuiz.add(w);
-        Collections.shuffle(packQuiz, rnd);
-        packAt = 0;
-        if (packQuiz.isEmpty()) { packQuiz = null; showDiscover(); return; }
-        showPackQuizWord();
-    }
-
-    private void showPackQuizWord() {
-        clear();
-        back = () -> { packQuiz = null; showDiscover(); };
-        if (packAt >= packQuiz.size()) { showPackResult(); return; }
-        Learn.NewWord w = packQuiz.get(packAt);
-        Dialects.D d = Dialects.byId(prefs.learnDialect());
-        String flag = d.region.isEmpty() ? "" : d.flag + "  ";
-        body.addView(text(L.t("Today's words") + "  ·  " + (packAt + 1) + " / " + packQuiz.size(), 13, false, 0x99FFFFFF));
-        TextView dir = text(L.t("Say it in") + " " + L.t(d.baseName), 14, false, 0x99FFFFFF);
-        dir.setPadding(0, dp(10), 0, 0);
-        body.addView(dir);
-        TextView prompt = text(w.meaning, 24, true, Color.WHITE);
-        prompt.setPadding(0, dp(4), 0, dp(14));
+    // Rounds 2 & 3 — four choices; the wrong ones are the other words of the set.
+    private void choose(int idx, Learn.NewWord w, boolean pickSpanish) {
+        TextView prompt = text(pickSpanish ? w.meaning : flag() + w.local, 26, true, Color.WHITE);
+        prompt.setPadding(0, 0, 0, dp(18));
         body.addView(prompt);
-        LinearLayout extra = new LinearLayout(c);
+        if (!pickSpanish) say(w.local);
+        List<Integer> others = new ArrayList<>();
+        for (int i = 0; i < set.words.size(); i++) if (i != idx) others.add(i);
+        Collections.shuffle(others, rnd);
+        List<Integer> opts = new ArrayList<>();
+        opts.add(idx);
+        for (int i : others) { if (opts.size() >= 4) break; opts.add(i); }
+        Collections.shuffle(opts, rnd);
+        List<TextView> btns = new ArrayList<>();
+        boolean[] done = {false};
+        int tok = ++flowToken;
+        for (int oi : opts) {
+            Learn.NewWord o = set.words.get(oi);
+            TextView b = text(pickSpanish ? o.local : o.meaning, 17, true, Color.WHITE);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(12), dp(14), dp(12), dp(14));
+            b.setBackground(optBg(Color.rgb(32, 32, 44), 0x40FFFFFF));
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+            l.bottomMargin = dp(8);
+            body.addView(b, l);
+            btns.add(b);
+            b.setOnClickListener(v -> {
+                if (done[0]) return;
+                done[0] = true;
+                boolean right = oi == idx;
+                for (int k = 0; k < btns.size(); k++) {
+                    TextView bt = btns.get(k);
+                    if (opts.get(k) == idx) bt.setBackground(optBg(0x334ADE80, 0xFF4ADE80));
+                    else if (bt == b) { bt.setBackground(optBg(0x33FF5A5A, 0xFFFF8A8A)); bt.setTextColor(0xFFFF8A8A); }
+                    else bt.setAlpha(0.4f);
+                }
+                if (pickSpanish) say(w.local);
+                body.postDelayed(() -> { if (tok == flowToken && screen.equals("discover")) answered(idx, right); }, right ? 800 : 1800);
+            });
+        }
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
+        TextView skip = pillBtn(L.t("I don't know"), false, v -> {
+            if (done[0]) return;
+            done[0] = true;
+            for (int k = 0; k < btns.size(); k++) if (opts.get(k) == idx) btns.get(k).setBackground(optBg(0x334ADE80, 0xFF4ADE80));
+            body.postDelayed(() -> { if (tok == flowToken && screen.equals("discover")) answered(idx, false); }, 1600);
+        });
+        equalRow(row, skip);
+    }
+
+    // Round 4 — Say it: you see the meaning, you say the Spanish (or type it).
+    private boolean listening;
+    private Mic.Listener savedMicListener;
+
+    private void sayIt(int idx, Learn.NewWord w) {
+        TextView prompt = text(w.meaning, 26, true, Color.WHITE);
+        prompt.setPadding(0, 0, 0, dp(14));
+        body.addView(prompt);
+        LinearLayout extra = new LinearLayout(c);   // not used here, but the hint box wants one
         extra.setOrientation(LinearLayout.VERTICAL);
         extra.setVisibility(View.GONE);
-        if (!w.neutral.isEmpty()) {
-            TextView nt = text(L.t("Neutral") + ":  " + w.neutral, 15, true, 0xFFC8BEFF);
-            nt.setPadding(0, dp(10), 0, 0);
-            extra.addView(nt);
-        }
-        if (!w.example.isEmpty()) { extra.addView(section(L.t("Examples"))); extra.addView(exampleCard(w.example, w.exampleTr)); }
+        TextView result = text("", 17, true, Color.WHITE);
+        result.setGravity(Gravity.CENTER);
+        result.setPadding(0, dp(16), 0, 0);
 
-        LinearLayout row = revealAndRow(flag + w.local, w.local, extra);
-        TextView know = pillBtn(L.t("I know this"), false, v -> { Learn.markKnown(c, w); packAt++; showPackQuizWord(); });
-        TextView mine = myWordsBtn(w);
-        TextView next = pillBtn(L.t("Next"), true, v -> { packAt++; showPackQuizWord(); });
-        Icons.trail(next, R.drawable.ic_forward, 18);
-        equalRow(row, know, mine, next);
-    }
+        // the hint box from the quiz (hold = first letter + letter count), its bottom bar replaced below
+        LinearLayout row = revealAndRow(flag() + w.local, w.local, extra);
+        bottom.removeAllViews();
+        body.addView(result);
 
-    private void showPackResult() {
-        body.addView(text(L.t("Done!"), 24, true, Color.WHITE));
-        TextView sub = text(packQuiz.size() + " " + L.t(packQuiz.size() == 1 ? "word" : "words")
-                + "  ·  " + L.t("A word only comes back if you retake the quiz."), 14, false, 0x99FFFFFF);
-        sub.setPadding(0, dp(6), 0, 0);
-        sub.setLineSpacing(dp(2), 1f);
-        body.addView(sub);
-        TextView again = pillBtn(L.t("Retake"), true, v -> startPackQuiz());
-        Icons.lead(again, R.drawable.ic_shuffle, 18);
-        again.setGravity(Gravity.CENTER);
-        again.setPadding(dp(16), dp(14), dp(16), dp(14));
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
-        al.bottomMargin = dp(10);
-        bottom.addView(again, al);
+        int tok = ++flowToken;
+        java.util.function.Consumer<String> check = heard -> {
+            if (tok != flowToken) return;
+            boolean right = Learn.sameWord(heard, w);
+            if (right) {
+                result.setText("✓  " + w.local);
+                result.setTextColor(0xFF4ADE80);
+                say(w.local);
+                body.postDelayed(() -> { if (tok == flowToken && screen.equals("discover")) answered(idx, true); }, 1100);
+            } else {
+                result.setText((heard.trim().isEmpty() ? "" : "“" + heard.trim() + "”\n") + L.t("It's") + ":  " + w.local);
+                result.setTextColor(0xFFFF8A8A);
+                say(w.local);
+                bottom.removeAllViews();
+                LinearLayout r2 = new LinearLayout(c);
+                r2.setGravity(Gravity.CENTER_VERTICAL);
+                bottom.addView(r2, new LinearLayout.LayoutParams(-1, dp(44)));
+                TextView again = pillBtn(L.t("Try again"), false, v -> { flowToken++; showDiscover(); });
+                TextView next = pillBtn(L.t("Next"), true, v -> answered(idx, false));
+                Icons.trail(next, R.drawable.ic_forward, 18);
+                equalRow(r2, again, next);
+            }
+        };
+
+        // big mic: tap to talk, tap to stop (stops by itself after 5 s)
+        TextView mic = pillBtn(L.t("Tap and say it"), true, null);
+        Icons.lead(mic, R.drawable.ic_mic, 22);
+        mic.setGravity(Gravity.CENTER);
+        mic.setPadding(dp(16), dp(16), dp(16), dp(16));
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, -2);
+        ml.bottomMargin = dp(10);
+        bottom.addView(mic, ml);
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.addView(r, new LinearLayout.LayoutParams(-1, dp(48)));
-        TextView more = text(L.t("10 more words"), 14, false, 0xB3FFFFFF);
-        more.setPadding(0, dp(6), dp(10), dp(6));
-        more.setOnClickListener(v -> { packQuiz = null; generate(); });
-        r.addView(more);
-        r.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-        r.addView(pillBtn(L.t("My words"), false, v -> { packQuiz = null; quizSub = 0; showQuiz(); }));
+        bottom.addView(r, new LinearLayout.LayoutParams(-1, dp(44)));
+        TextView type = pillBtn(L.t("Type it"), false, v -> typeIt(result, check));
+        Icons.lead(type, R.drawable.ic_key, 18);
+        TextView idk = pillBtn(L.t("I don't know"), false, v -> check.accept(""));
+        equalRow(r, type, idk);
+
+        Runnable stop = () -> {
+            if (!listening) return;
+            listening = false;
+            java.io.File wav = Mic.stop(getCacheDir());
+            restoreMic();
+            mic.setText(L.t("Checking…"));
+            if (wav == null) { mic.setText(L.t("Tap and say it")); return; }
+            new Thread(() -> {
+                String heard; String err = null;
+                try { heard = Groq.transcribeAs(prefs, wav, Dialects.byId(prefs.learnDialect()).base); }
+                catch (Exception e) { heard = ""; err = String.valueOf(e.getMessage()); }
+                final String fh = heard == null ? "" : heard, fe = err;
+                runOnUiThread(() -> {
+                    if (tok != flowToken || !screen.equals("discover")) return;
+                    mic.setText(L.t("Tap and say it"));
+                    if (fe != null) { result.setText(fe); result.setTextColor(0x99FFFFFF); return; }
+                    check.accept(fh);
+                });
+            }).start();
+        };
+        mic.setOnClickListener(v -> {
+            if (listening) { stop.run(); return; }
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 7);
+                return;
+            }
+            if (Mic.isRunning()) { confirm(L.t("The microphone is busy"), 0xFFFF8A8A); return; }
+            if (tts != null) tts.stop();
+            savedMicListener = Mic.listener();
+            Mic.setListener(new Mic.Listener() {
+                public void onLevel(float level) { }
+                public void onStarted() { }
+                public void onFailed(String why) { runOnUiThread(() -> { listening = false; restoreMic(); mic.setText(L.t("Tap and say it")); confirm(why, 0xFFFF8A8A); }); }
+            });
+            Mic.start();
+            listening = true;
+            result.setText("");
+            mic.setText(L.t("Listening… tap to stop"));
+            mic.postDelayed(() -> { if (tok == flowToken) stop.run(); }, 5000);
+        });
+    }
+
+    private void restoreMic() {
+        Mic.setListener(savedMicListener != null ? savedMicListener : FlowService.micListener());
+        savedMicListener = null;
+    }
+
+    private void typeIt(TextView result, java.util.function.Consumer<String> check) {
+        EditText in = field(L.t("Type it in") + " " + L.t(Dialects.byId(prefs.learnDialect()).baseName), "", 18);
+        in.setSingleLine(true);
+        in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        int at = body.indexOfChild(result);
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+        l.topMargin = dp(14);
+        body.addView(in, at, l);
+        in.setOnEditorActionListener((v, id, ev) -> { hideKeyboard(in); check.accept(in.getText().toString()); return true; });
+        in.requestFocus();
+        in.postDelayed(() -> {
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (im != null) im.showSoftInput(in, 0);
+        }, 150);
+    }
+
+    @Override
+    protected void onPause() {
+        if (listening) { listening = false; Mic.cancel(); restoreMic(); }
+        super.onPause();
+    }
+
+    // Results — how each word went; the ones you struggled with are ticked to go into My words.
+    private void showResults() {
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        body.addView(text(L.t("Set done!"), 24, true, Color.WHITE));
+        TextView sub = text(L.t("Tick the words you want to keep practising."), 14, false, 0x99FFFFFF);
+        sub.setPadding(0, dp(4), 0, dp(14));
+        body.addView(sub);
+        java.util.Set<Integer> picked = new java.util.HashSet<>();
+        TextView addBtn = pillBtn("", true, null);
+        Runnable label = () -> {
+            if (set.saved) { addBtn.setText(L.t("Added") + "  ✓"); addBtn.setAlpha(0.6f); return; }
+            addBtn.setText(L.t("Add to My words") + (picked.isEmpty() ? "" : " (" + picked.size() + ")"));
+            addBtn.setAlpha(picked.isEmpty() ? 0.4f : 1f);
+        };
+        for (int i = 0; i < set.words.size(); i++) {
+            final int fi = i;
+            Learn.NewWord w = set.words.get(i);
+            boolean known = set.dropped.contains(i), mine = Learn.inMyWords(c, w);
+            LinearLayout r = new LinearLayout(c);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(dp(12), dp(10), dp(12), dp(10));
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.addView(text(w.local, 17, true, Color.WHITE));
+            col.addView(text(w.meaning, 13, false, 0x99FFFFFF));
+            r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+            // ✓✓✓ = right every time; one less per miss
+            int stars = known ? 3 : Math.max(0, 3 - set.miss[i]);
+            TextView st = text(known ? L.t("Known") : "", 13, true, known ? 0x80FFFFFF : 0xFF4ADE80);
+            if (!known) {
+                StringBuilder sb = new StringBuilder();
+                for (int k = 0; k < 3; k++) sb.append(k < stars ? "✓" : "·");
+                st.setText(sb.toString());
+                st.setTextColor(stars == 3 ? 0xFF4ADE80 : stars >= 1 ? 0xFFFFC857 : 0xFFFF8A8A);
+            }
+            st.setPadding(dp(8), 0, dp(10), 0);
+            r.addView(st);
+            TextView box = text("", 14, false, Color.WHITE);
+            Icons.only(box, R.drawable.ic_check, 20);
+            box.setPadding(dp(4), dp(4), dp(4), dp(4));
+            r.addView(box);
+            boolean canPick = !known && !mine && !set.saved;
+            if (!known && !mine && set.miss[i] > 0 && !set.saved) picked.add(i);   // struggled → ticked
+            Runnable paint = () -> {
+                boolean on = picked.contains(fi) || mine || set.addedIdx.contains(fi);
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(dp(6));
+                g.setColor(on ? 0xFF4ADE80 : 0x00000000);
+                g.setStroke(dp(2), on ? 0xFF4ADE80 : 0x66FFFFFF);
+                box.setBackground(g);
+                box.setAlpha(on ? 1f : 0.9f);
+                Icons.only(box, R.drawable.ic_check, 20);
+                box.setVisibility(known ? View.INVISIBLE : View.VISIBLE);
+            };
+            paint.run();
+            if (canPick) r.setOnClickListener(v -> { if (!picked.remove(fi)) picked.add(fi); paint.run(); label.run(); });
+            r.setBackground(optBg(Color.rgb(28, 28, 38), 0x00000000));
+            if (known) r.setAlpha(0.5f);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            rl.bottomMargin = dp(8);
+            body.addView(r, rl);
+        }
+        label.run();
+        addBtn.setOnClickListener(v -> {
+            if (set.saved || picked.isEmpty()) return;
+            for (int i : picked) { Learn.keep(c, prefs, set.words.get(i)); set.addedIdx.add(i); }
+            set.saved = true;
+            Learn.saveSet(c, set);
+            reloadWords();
+            showDiscover();
+        });
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
+        TextView again = pillBtn(L.t("Another set"), false, v -> generate());
+        equalRow(row, again, addBtn);
     }
 
     private void generate() {
+        enter("discover");
         clear();
         body.addView(text(L.t("Preparing your words…"), 16, false, 0xCCFFFFFF));
         new Thread(() -> {
@@ -1043,7 +1254,7 @@ public class ReviewActivity extends Activity {
             try { Learn.generatePack(c, prefs); } catch (Exception e) { err = String.valueOf(e.getMessage()); Diag.error("discover", e); }
             final String fe = err;
             runOnUiThread(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || !screen.equals("discover")) return;
                 if (fe != null) {
                     body.removeAllViews();
                     body.addView(text(L.t("Couldn't get new words right now. Check your connection and try again."), 15, false, 0xCCFFFFFF));
@@ -1054,7 +1265,7 @@ public class ReviewActivity extends Activity {
                     r.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
                     r.addView(pillBtn(L.t("Try again"), true, v -> generate()));
                     bottom.addView(r, new LinearLayout.LayoutParams(-1, dp(48)));
-                } else if (screen.equals("discover")) showDiscover();
+                } else showDiscover();
             });
         }).start();
     }

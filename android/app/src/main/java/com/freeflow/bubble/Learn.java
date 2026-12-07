@@ -42,6 +42,100 @@ final class Learn {
     }
 
     /** Today's pack (may be empty until generated). */
+    /** Daily words come in sets of this many. */
+    static final int SET_SIZE = 6;
+
+    /**
+     * Today's Daily words session: 1 Meet → 2 Recognise → 3 Recall → 4 Say it → 5 Results.
+     * A word you miss goes back to the end of the round; "I know this" drops it from the set.
+     */
+    static final class DailySet {
+        String id = "";
+        List<NewWord> words = new ArrayList<>();
+        int round = 1;
+        final List<Integer> queue = new ArrayList<>();
+        final java.util.Set<Integer> dropped = new java.util.HashSet<>();
+        int[] miss = new int[0];
+        final java.util.Set<Integer> addedIdx = new java.util.HashSet<>();
+        boolean saved;
+
+        List<Integer> active() {
+            List<Integer> a = new ArrayList<>();
+            for (int i = 0; i < words.size(); i++) if (!dropped.contains(i)) a.add(i);
+            return a;
+        }
+
+        /** Next round, every remaining word, in a new order (round 5 = results). */
+        void nextRound() {
+            round++;
+            queue.clear();
+            if (round <= 4) { queue.addAll(active()); java.util.Collections.shuffle(queue); }
+            if (queue.isEmpty() && round <= 4) round = 5;
+        }
+
+        JSONObject json() throws Exception {
+            JSONArray q = new JSONArray(); for (int i : queue) q.put(i);
+            JSONArray d = new JSONArray(); for (int i : dropped) d.put(i);
+            JSONArray m = new JSONArray(); for (int i : miss) m.put(i);
+            JSONArray ad = new JSONArray(); for (int i : addedIdx) ad.put(i);
+            return new JSONObject().put("id", id).put("r", round).put("q", q).put("d", d).put("m", m).put("ad", ad).put("s", saved);
+        }
+    }
+
+    static synchronized DailySet dailySet(Context c) {
+        List<NewWord> pack = pack(c);
+        if (pack.isEmpty()) return null;
+        DailySet s = new DailySet();
+        s.words = pack;
+        s.id = pack.get(0).id;
+        s.miss = new int[pack.size()];
+        try {
+            JSONObject j = new JSONObject(sp(c).getString("dw", "{}"));
+            if (s.id.equals(j.optString("id"))) {
+                s.round = j.optInt("r", 1);
+                JSONArray q = j.optJSONArray("q"); if (q != null) for (int i = 0; i < q.length(); i++) { int x = q.optInt(i); if (x < pack.size()) s.queue.add(x); }
+                JSONArray d = j.optJSONArray("d"); if (d != null) for (int i = 0; i < d.length(); i++) s.dropped.add(d.optInt(i));
+                JSONArray m = j.optJSONArray("m"); if (m != null) for (int i = 0; i < Math.min(m.length(), s.miss.length); i++) s.miss[i] = m.optInt(i);
+                JSONArray ad = j.optJSONArray("ad"); if (ad != null) for (int i = 0; i < ad.length(); i++) s.addedIdx.add(ad.optInt(i));
+                s.saved = j.optBoolean("s", false);
+                if (s.round <= 4 && s.queue.isEmpty()) s.nextRound();
+                return s;
+            }
+        } catch (Exception ignored) { }
+        for (int i = 0; i < pack.size(); i++) s.queue.add(i);   // Meet: in the order they came
+        saveSet(c, s);
+        return s;
+    }
+
+    static synchronized void saveSet(Context c, DailySet s) {
+        try { sp(c).edit().putString("dw", s.json().toString()).apply(); } catch (Exception ignored) { }
+    }
+
+    /** Close enough? Ignores accents, articles, punctuation and one small slip per 5 letters. */
+    static boolean sameWord(String heard, NewWord w) {
+        String h = key(heard);
+        if (h.isEmpty()) return false;
+        for (String t : new String[]{w.local, w.neutral}) {
+            String k = key(t);
+            if (k.isEmpty()) continue;
+            if (h.equals(k) || h.endsWith(" " + k) || h.contains(k)) return true;
+            if (edits(h, k) <= Math.max(1, k.length() / 5)) return true;
+        }
+        return false;
+    }
+
+    private static int edits(String a, String b) {
+        int[] prev = new int[b.length() + 1], cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++)
+                cur[j] = Math.min(Math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+            int[] t = prev; prev = cur; cur = t;
+        }
+        return prev[b.length()];
+    }
+
     static synchronized List<NewWord> pack(Context c) {
         List<NewWord> out = new ArrayList<>();
         if (!today().equals(sp(c).getString("packDate", ""))) return out;
@@ -216,7 +310,7 @@ final class Learn {
         }
         String sys = "You build a daily vocabulary pack for a " + prefs.learnLevel() + " learner of " + d.baseName
                 + (d.region.isEmpty() ? "" : " as spoken in " + d.region) + ". Their main language is " + main + ".\n"
-                + "Give 20 useful, high-frequency everyday words or short phrases they probably don't know yet — words they would actually use this week. "
+                + "Give 14 useful, high-frequency everyday words or short phrases they probably don't know yet — words they would actually use this week. "
                 + "Mix nouns, verbs, adjectives and two or three expressions. Spread them over DIFFERENT areas of daily life (e.g. feelings, time, work, home, "
                 + "going out, transport, food, health, money, small talk) — at most ONE word per area, never two words about the same thing. "
                 + "No rare or niche items (no specific fruits, plants, tools or animals). Every word must be different. Nouns ALWAYS with their article.\n"
@@ -247,7 +341,7 @@ final class Learn {
             if (!neutral.isEmpty() && taken.contains(key(neutral)) && !key(neutral).equals(key(local))) continue;
             out.add(new NewWord("d" + (base + out.size()), local, neutral, clean(f[2]),
                     f.length > 3 ? clean(f[3]) : "", f.length > 4 ? clean(f[4]) : "", 1.0));
-            if (out.size() == 10) break;
+            if (out.size() == SET_SIZE) break;
         }
         if (out.isEmpty()) throw new Exception(raw.contains("||") ? "Every suggested word was one you've already seen" : "No words came back");
         JSONArray a = new JSONArray();

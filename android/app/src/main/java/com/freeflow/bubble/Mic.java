@@ -32,6 +32,7 @@ public final class Mic {
     private static final Handler main = new Handler(Looper.getMainLooper());
 
     public static void setListener(Listener l) { listener = l; }
+    public static Listener listener() { return listener; }
     public static boolean isRunning() { return running; }
     /** Largest absolute sample so far — 0 means Android is silencing the mic (app treated as background). */
     public static int maxAbs() { return maxAbs; }

@@ -65,7 +65,8 @@ final class AskBubble {
         root.setBackground(g);
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
-        face = Icons.view(c, Icons.face(prefs.askMode()), 32, Color.WHITE);
+        // icon in the theme's own icon colour: white on dark bubbles, dark on the light themes (Glass, Bubblegum)
+        face = Icons.view(c, Icons.face(prefs.askMode()), 32, theme.iconChip);
         face.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         face.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6), Gravity.CENTER));
@@ -160,6 +161,14 @@ final class AskBubble {
     void show() {
         if (added) return;
         try { wm.addView(root, lp); added = true; sleep(false); } catch (Exception e) { Diag.error("ask bubble", e); }
+    }
+
+    /** The bubble on screen (for the first-run tip to point at). */
+    View view() { return root; }
+
+    /** Match the face to the mode in settings (in case it was changed elsewhere). */
+    void syncMode() {
+        try { face.setImageResource(Icons.face(prefs.askMode())); } catch (Exception ignored) { }
     }
 
     void remove() {

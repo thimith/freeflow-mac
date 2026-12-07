@@ -316,6 +316,8 @@ public class MainActivity extends Activity {
         TextView mt = pill(L.t("Review") + " " + L.t(Dialects.byId(prefs.learnDialect()).baseName), true, v ->
                 startActivity(new Intent(this, ReviewActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)));
         Icons.lead(mt, R.drawable.ic_review, 18);
+        akr.setGravity(Gravity.CENTER_HORIZONTAL);
+        ((LinearLayout.LayoutParams) mt.getLayoutParams()).rightMargin = 0;
         akr.addView(mt);
         ak.addView(akr);
 
@@ -367,6 +369,9 @@ public class MainActivity extends Activity {
         shRow.setPadding(0, dp(10), 0, 0);
         TextView shareBtn = pill(L.t("Share with a friend"), true, v -> shareApp());
         Icons.lead(shareBtn, R.drawable.ic_share, 18);
+        GradientDrawable sbg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{PINK, ORANGE});
+        sbg.setCornerRadius(dp(20));
+        shareBtn.setBackground(sbg);
         shRow.addView(shareBtn);
         shr.addView(shRow);
 
@@ -396,26 +401,27 @@ public class MainActivity extends Activity {
         dictCards.clear();
         dictCards.add((View) ai.getParent());
         dictCards.add((View) words.getParent());
-        dict = field("Envigado\nLaureles\nin Vigado -> Envigado", prefs.dictionary(), false);
+        dict = field("Envigado\nDr. Restrepo\nin Vigado -> Envigado", prefs.dictionary(), false);
+        dict.setHintTextColor(0xFF9C9CB8);
         dict.setSingleLine(false);
         dict.setMinLines(3);
         dict.setGravity(Gravity.TOP | Gravity.START);
         dict.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         dict.addTextChangedListener(new Watcher(prefs::dictionary));
         words.addView(dict);
-        info(words, ("One per line. If it still gets one wrong, add a fix like “in Vigado -> Envigado” — or select the wrong word in any text box and choose “Add to YaVoz words” from the menu."));
+        info(words, "Words YaVoz should spell your way. One per line.\nExample: Envigado\nIf it keeps mishearing one, write what it hears -> what you want.\nExample: in Vigado -> Envigado\nTip: select a wrong word in any text box and tap “Add to YaVoz words”.");
 
         LinearLayout codes = card(dictOnly, iconOf(BubbleButton.Kind.MIC), "Code words", "Say a phrase, get your text");
         dictCards.add((View) codes.getParent());
-        EditText snip = field("my email | email address => you@example.com\nmy sign off => Talk soon,\\nThierry\ntodays date => {date}", prefs.snippets(), false);
+        EditText snip = field("my email => you@example.com\nhome address | my address => Calle 10 #5-20, Medellín\nsign off => Talk soon,\\nThierry", prefs.snippets(), false);
+        snip.setHintTextColor(0xFF9C9CB8);
         snip.setSingleLine(false);
         snip.setMinLines(3);
         snip.setGravity(Gravity.TOP | Gravity.START);
         snip.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         snip.addTextChangedListener(new Watcher(prefs::snippets));
         codes.addView(snip);
-        info(codes, ("Works on its own or mid-sentence (“send it to my email”). One per line: phrase => text. Several ways to say it: separate with |. "
-                + "Use \\n for a new line, and {date} {time} {day} {tomorrow} {year} for today's values."));
+        info(codes, "Say a short phrase and YaVoz types the full text. One per line: phrase => text.\nExample: my email => you@example.com\nSeveral ways to say it? Separate them with |.\nExample: my email | email address => you@example.com\n\\n starts a new line. {date} {time} {day} {tomorrow} {year} fill in today's values.\nExample: today => {date}");
 
         LinearLayout more = card(adv, "⚙️", "More bubble options", null);
         more.addView(toggle("Vibrate on tap", null, prefs.haptics(), BLUE, prefs::haptics));
@@ -879,7 +885,7 @@ public class MainActivity extends Activity {
     }
 
     private TextView usedLine;
-    private String usedText() { return "🎙️ " + Support.format(prefs.recordedMs()) + " " + L.t("transcribed so far"); }
+    private String usedText() { return Support.format(prefs.recordedMs()) + " " + L.t("transcribed so far"); }
 
     /** Compact header: icon + name + transcription time (+ a Share button), then the three buttons in one row. */
     private View hero(boolean withSupport) {
@@ -909,9 +915,10 @@ public class MainActivity extends Activity {
             share.setPadding(dp(12), dp(7), dp(12), dp(7));
             GradientDrawable shb = new GradientDrawable();
             shb.setCornerRadius(dp(18));
-            shb.setColor(0x40FFFFFF);
-            shb.setStroke(dp(1), 0x88FFFFFF);
+            shb.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
+            shb.setColors(new int[]{PINK, ORANGE});
             share.setBackground(shb);
+            share.setElevation(dp(4));
             share.setOnClickListener(v -> shareApp());
             top.addView(share);
         }

@@ -216,7 +216,7 @@ final class Learn {
         }
         String sys = "You build a daily vocabulary pack for a " + prefs.learnLevel() + " learner of " + d.baseName
                 + (d.region.isEmpty() ? "" : " as spoken in " + d.region) + ". Their main language is " + main + ".\n"
-                + "Give 14 useful, high-frequency everyday words or short phrases they probably don't know yet — words they would actually use this week. "
+                + "Give 20 useful, high-frequency everyday words or short phrases they probably don't know yet — words they would actually use this week. "
                 + "Mix nouns, verbs, adjectives and two or three expressions. Spread them over DIFFERENT areas of daily life (e.g. feelings, time, work, home, "
                 + "going out, transport, food, health, money, small talk) — at most ONE word per area, never two words about the same thing. "
                 + "No rare or niche items (no specific fruits, plants, tools or animals). Every word must be different. Nouns ALWAYS with their article.\n"
@@ -249,11 +249,80 @@ final class Learn {
                     f.length > 3 ? clean(f[3]) : "", f.length > 4 ? clean(f[4]) : "", 1.0));
             if (out.size() == 10) break;
         }
-        if (out.isEmpty()) throw new Exception("No words came back");
+        if (out.isEmpty()) throw new Exception(raw.contains("||") ? "Every suggested word was one you've already seen" : "No words came back");
         JSONArray a = new JSONArray();
         for (NewWord w : out) { a.put(w.json()); markSeenWord(c, w.local); }
         sp(c).edit().putString("pack", a.toString()).putString("packDate", today()).putInt("packPos", 0).apply();
         return out;
+    }
+
+    /** What you typed in "Add a word", turned into a word you can check before saving. */
+    static final class Suggestion {
+        String typed = "", local = "", neutral = "", meaning = "", example = "", exampleTr = "", tip = "";
+    }
+
+    static Suggestion suggest(Context c, Prefs prefs, String typed) throws Exception {
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        String main = Langs.spokenName(prefs.primaryLanguage());
+        String sys = "The user is a " + prefs.learnLevel() + " learner of " + d.baseName + (d.region.isEmpty() ? "" : " as spoken in " + d.region)
+                + ". Their main language is " + main + ". They typed a word or short phrase, in either language, to add to their word list.\n"
+                + "Reply with exactly these lines and nothing else:\n"
+                + "LOCAL: the " + d.baseName + " word or phrase" + (d.region.isEmpty() ? "" : " as people in " + d.region + " say it") + " (nouns ALWAYS with their article; if they typed " + d.baseName + ", their word with spelling fixed)\n"
+                + "NEUTRAL: the standard " + d.baseName + " form, or nothing if it's the same\n"
+                + "MEANING: a short meaning in " + main + " (a few words)\n"
+                + "EX: a short natural example sentence in " + d.baseName + " || its translation in " + main + "\n"
+                + "TIP: one short usage note in " + main + ", or nothing\n"
+                + "Everything correctly spelled, with accents. No markdown.";
+        String raw = Groq.learnChat(prefs, sys, typed);
+        Suggestion g = new Suggestion();
+        g.typed = typed;
+        for (String line : raw.split("\n")) {
+            String l = line.replace("*", "").trim(), up = l.toUpperCase(Locale.ROOT);
+            if (up.startsWith("LOCAL:")) g.local = l.substring(6).trim();
+            else if (up.startsWith("NEUTRAL:")) g.neutral = l.substring(8).trim();
+            else if (up.startsWith("MEANING:")) g.meaning = l.substring(8).trim();
+            else if (up.startsWith("TIP:")) g.tip = l.substring(4).trim();
+            else if (up.startsWith("EX:")) {
+                String[] f = l.substring(3).split("\\|\\|");
+                g.example = f[0].trim();
+                g.exampleTr = f.length > 1 ? f[1].trim() : "";
+            }
+        }
+        if (g.neutral.equalsIgnoreCase(g.local) || g.neutral.equals("-") || g.neutral.equalsIgnoreCase("none")) g.neutral = "";
+        if (g.local.isEmpty()) throw new Exception("No translation came back");
+        return g;
+    }
+
+    /** Saves a checked suggestion to My words (your language → the one you're learning). */
+    static void addWord(Context c, Prefs prefs, String local, String neutral, String meaning, Suggestion g) {
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        StringBuilder ctx = new StringBuilder();
+        if (!neutral.isEmpty() && !neutral.equalsIgnoreCase(local)) ctx.append("= ").append(neutral).append("\n");
+        if (!meaning.isEmpty()) ctx.append("MEANING: ").append(meaning).append("\n");
+        if (g != null && !g.example.isEmpty()) ctx.append("EX: ").append(g.example).append(" || ").append(g.exampleTr).append("\n");
+        if (g != null && !g.tip.isEmpty()) ctx.append("TIP: ").append(g.tip);
+        AskHistory.save(c, meaning.isEmpty() ? (g == null ? local : g.typed) : meaning, local, ctx.toString().trim(), true, d.base);
+    }
+
+    /** For older words saved without examples: meaning, two examples and a tip, in the same format. */
+    static String examplesFor(Context c, Prefs prefs, String source, String target) throws Exception {
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        String main = Langs.spokenName(prefs.primaryLanguage());
+        String sys = "Explain a " + d.baseName + " word for a " + prefs.learnLevel() + " learner whose main language is " + main + ".\n"
+                + "Reply with exactly these lines and nothing else:\n"
+                + "MEANING: a short meaning in " + main + "\n"
+                + "EX: a short natural " + d.baseName + " sentence" + (d.region.isEmpty() ? "" : " as said in " + d.region) + " || its translation in " + main + "\n"
+                + "EX: another one || its translation\n"
+                + "TIP: one short usage note in " + main + ", or nothing\n"
+                + "Correct spelling and accents. No markdown.";
+        String raw = Groq.learnChat(prefs, sys, target + "  (" + source + ")");
+        StringBuilder b = new StringBuilder();
+        for (String line : raw.split("\n")) {
+            String l = line.replace("*", "").trim(), up = l.toUpperCase(Locale.ROOT);
+            if (up.startsWith("MEANING:") || up.startsWith("EX:") || (up.startsWith("TIP:") && l.length() > 5)) b.append(l).append("\n");
+        }
+        if (b.length() == 0) throw new Exception("No examples came back");
+        return b.toString().trim();
     }
 
     private static String clean(String s) { return s.replaceAll("^\\s*\\d+[.)]\\s*", "").replace("*", "").trim(); }

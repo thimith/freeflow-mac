@@ -11,7 +11,9 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -240,6 +242,10 @@ public class ReviewActivity extends Activity {
         body.addView(tile(R.drawable.ic_rocket, L.t("Discover"), ds, v -> { quizSub = 1; showQuiz(); }));
         body.addView(tile(R.drawable.ic_school, L.t("Verbs"), tenseSummary(), v -> showGrammar()));
         body.addView(tile(R.drawable.ic_list, L.t("My list"), n == 0 ? L.t("No saved words yet") : L.t("All your words"), v -> showList()));
+        TextView add = pillBtn("+ " + L.t("Add a word"), false, v -> showAdd(this::showHome));
+        add.setGravity(Gravity.CENTER);
+        add.setPadding(dp(12), dp(12), dp(12), dp(12));
+        body.addView(add, new LinearLayout.LayoutParams(-1, -2));
         int nm = Learn.mistakes(c).size();
         if (nm > 0) {
             TextView ms = text(L.t("Your mistakes") + " (" + nm + ")", 14, false, 0xB3FFFFFF);
@@ -501,6 +507,12 @@ public class ReviewActivity extends Activity {
         bottom.setVisibility(View.GONE);
         if (words.isEmpty()) { bottom.setVisibility(View.VISIBLE); empty(); return; }
         Dialects.D d = Dialects.byId(prefs.learnDialect());
+        TextView addBtn = pillBtn("+ " + L.t("Add a word"), true, v -> showAdd(() -> showList(false)));
+        addBtn.setGravity(Gravity.CENTER);
+        addBtn.setPadding(dp(12), dp(11), dp(12), dp(11));
+        LinearLayout.LayoutParams abl = new LinearLayout.LayoutParams(-1, -2);
+        abl.bottomMargin = dp(14);
+        body.addView(addBtn, abl);
         LinearLayout head = row2(L.t("You said"), L.t(d.baseName), true);
         TextView sk = text(L.t("Known"), 13, false, 0x99FFFFFF);
         sk.setPadding(dp(6), 0, dp(34), 0);
@@ -520,12 +532,269 @@ public class ReviewActivity extends Activity {
             x.setContentDescription(L.t("Remove"));
             x.setOnClickListener(v -> removeWord(w));
             r.addView(x);
+            r.setOnClickListener(v -> { listY = sv.getScrollY(); showWord(w); });
             body.addView(r);
         }
         if (keepScroll) sv.post(() -> sv.scrollTo(0, y));
     }
 
     private int undoToken;
+    private int listY;
+
+    // ───────── One word: everything about it ─────────
+
+    private void showWord(Word w0) {
+        enter("word");
+        clear();
+        Word w = w0;
+        for (Word x : words) if (x.at == w0.at) w = x;
+        final Word wd = w;
+        back = this::backToList;
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        TextView big = text((d.region.isEmpty() ? "" : d.flag + "  ") + wd.target, 28, true, Color.WHITE);
+        body.addView(big);
+        if (!wd.neutral.isEmpty()) {
+            TextView nt = text(L.t("Neutral") + ":  " + wd.neutral, 15, true, 0xFFC8BEFF);
+            nt.setPadding(0, dp(6), 0, 0);
+            body.addView(nt);
+        }
+        LinearLayout sr = new LinearLayout(c);
+        sr.setGravity(Gravity.CENTER_VERTICAL);
+        sr.setPadding(0, dp(8), 0, 0);
+        TextView said = text(L.t("You said") + ":  " + wd.source, 14, false, 0x99FFFFFF);
+        sr.addView(said, new LinearLayout.LayoutParams(0, -2, 1));
+        sr.addView(scoreBar(wd.weight));
+        body.addView(sr);
+
+        Extras x = Extras.parse(wd.examples);
+        if (x.meaning.isEmpty() && x.examples.isEmpty() && x.tip.isEmpty()) {
+            TextView none = text(L.t("No examples saved for this word yet."), 14, false, 0x99FFFFFF);
+            none.setPadding(0, dp(18), 0, dp(10));
+            body.addView(none);
+            TextView get = pillBtn(L.t("Get examples"), true, null);
+            get.setOnClickListener(v -> {
+                get.setText(L.t("Loading…"));
+                get.setEnabled(false);
+                new Thread(() -> {
+                    String got = null, err = null;
+                    try { got = Learn.examplesFor(c, prefs, wd.source, wd.target); } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                    final String fg = got, fe = err;
+                    runOnUiThread(() -> {
+                        if (isFinishing() || !screen.equals("word")) return;
+                        if (fg == null) { get.setText(L.t("Try again")); get.setEnabled(true); none.setText(fe); return; }
+                        String ctx = (wd.neutral.isEmpty() ? "" : "= " + wd.neutral + "\n") + fg;
+                        AskHistory.setContext(c, wd.at, ctx);
+                        reloadWords();
+                        showWord(wd);
+                    });
+                }).start();
+            });
+            LinearLayout gr = new LinearLayout(c);
+            gr.addView(get);
+            body.addView(gr);
+        } else {
+            if (!x.meaning.isEmpty()) {
+                body.addView(section(L.t("Meaning")));
+                TextView m = text(x.meaning, 15, false, 0xE6FFFFFF);
+                m.setLineSpacing(dp(2), 1f);
+                body.addView(m);
+            }
+            if (!x.examples.isEmpty()) {
+                body.addView(section(L.t("Examples")));
+                for (String[] e : x.examples) body.addView(exampleCard(e[0], e[1]));
+            }
+            if (!x.tip.isEmpty()) {
+                TextView tp = text(x.tip, 14, false, 0xFFFFF3C4);
+                tp.setPadding(dp(12), dp(10), dp(12), dp(10));
+                tp.setLineSpacing(dp(2), 1f);
+                GradientDrawable tg = new GradientDrawable();
+                tg.setCornerRadius(dp(12));
+                tg.setColor(0x26FFD54F);
+                tp.setBackground(tg);
+                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+                tl.topMargin = dp(14);
+                body.addView(tp, tl);
+            }
+        }
+
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
+        boolean isLearned = wd.weight <= 0;
+        TextView learned = pillBtn(L.t("Learned"), isLearned, v -> {
+            wd.weight = wd.weight <= 0 ? 0.0625 : 0;   // tap again to put it back in the quiz (score stays high)
+            AskHistory.setWeight(c, wd.at, wd.weight);
+            showWord(wd);
+        });
+        Icons.lead(learned, R.drawable.ic_check, 18);
+        TextView less = pillBtn(L.t("Show less"), false, v -> {
+            if (wd.weight <= 0) return;
+            wd.weight = Math.max(0.02, wd.weight * 0.5);
+            AskHistory.setWeight(c, wd.at, wd.weight);
+            showWord(wd);
+        });
+        if (isLearned) less.setAlpha(0.4f);
+        TextView hear = pillBtn("", false, v -> say(wd.target));
+        Icons.only(hear, R.drawable.ic_volume, 20);
+        hear.setContentDescription(L.t("Listen"));
+        equalRow(row, learned, less, hear);
+    }
+
+    private void backToList() {
+        showList(false);
+        sv.post(() -> sv.scrollTo(0, listY));
+    }
+
+    private android.speech.tts.TextToSpeech tts;
+    private boolean ttsReady;
+    private String toSay;
+
+    private void say(String t) {
+        toSay = t;
+        if (tts == null) {
+            tts = new android.speech.tts.TextToSpeech(c, st -> {
+                ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS;
+                if (ttsReady) {
+                    tts.setLanguage(java.util.Locale.forLanguageTag(prefs.learnDialect()));
+                    tts.speak(toSay, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "word");
+                }
+            });
+        } else if (ttsReady) tts.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "word");
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) tts.shutdown();
+        super.onDestroy();
+    }
+
+    // ───────── Add a word: type it, check the suggestion, save ─────────
+
+    private EditText field(String hint, String value, int size) {
+        EditText e = new EditText(c);
+        e.setHint(hint);
+        e.setText(value);
+        e.setTextSize(size);
+        e.setTextColor(Color.WHITE);
+        e.setHintTextColor(0x66FFFFFF);
+        e.setPadding(dp(14), dp(12), dp(14), dp(12));
+        e.setBackground(optBg(Color.rgb(32, 32, 44), 0x40FFFFFF));
+        return e;
+    }
+
+    private void showAdd(Runnable ret) {
+        enter("add");
+        clear();
+        back = ret;
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        body.addView(text(L.t("Add a word"), 20, true, Color.WHITE));
+        TextView sub = text(L.t("Type a word or short phrase, in your language or in") + " " + L.t(d.baseName) + ".", 14, false, 0x99FFFFFF);
+        sub.setPadding(0, dp(4), 0, dp(12));
+        body.addView(sub);
+        EditText in = field(L.t("e.g. avocado"), "", 18);
+        in.setSingleLine(true);
+        in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        body.addView(in, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout result = new LinearLayout(c);
+        result.setOrientation(LinearLayout.VERTICAL);
+        body.addView(result);
+
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(row, new LinearLayout.LayoutParams(-1, dp(44)));
+        TextView cancel = pillBtn(L.t("Cancel"), false, v -> ret.run());
+        TextView go = pillBtn(L.t("Translate"), true, null);
+        equalRow(row, cancel, go);
+
+        Runnable ask = () -> {
+            String typed = in.getText().toString().trim();
+            if (typed.isEmpty()) return;
+            hideKeyboard(in);
+            result.removeAllViews();
+            TextView wait = text(L.t("Translating…"), 15, false, 0xCCFFFFFF);
+            wait.setPadding(0, dp(16), 0, 0);
+            result.addView(wait);
+            go.setEnabled(false);
+            go.setAlpha(0.5f);
+            new Thread(() -> {
+                Learn.Suggestion g = null; String err = null;
+                try { g = Learn.suggest(c, prefs, typed); } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                final Learn.Suggestion fg = g; final String fe = err;
+                runOnUiThread(() -> {
+                    if (isFinishing() || !screen.equals("add")) return;
+                    go.setEnabled(true);
+                    go.setAlpha(1f);
+                    if (fg == null) { wait.setText(L.t("Couldn't translate it right now. Check your connection and try again.") + "\n" + fe); return; }
+                    showSuggestion(result, go, fg, ret);
+                });
+            }).start();
+        };
+        go.setOnClickListener(v -> ask.run());
+        in.setOnEditorActionListener((v, id, ev) -> { ask.run(); return true; });
+        in.requestFocus();
+        in.postDelayed(() -> {
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (im != null) im.showSoftInput(in, 0);
+        }, 200);
+    }
+
+    /** The suggestion, both sides editable; the bottom button becomes Add (or says it's already there). */
+    private void showSuggestion(LinearLayout result, TextView go, Learn.Suggestion g, Runnable ret) {
+        result.removeAllViews();
+        Dialects.D d = Dialects.byId(prefs.learnDialect());
+        result.addView(section(L.t(d.baseName)));
+        EditText local = field("", g.local, 20);
+        local.setTypeface(Typeface.DEFAULT_BOLD);
+        result.addView(local, new LinearLayout.LayoutParams(-1, -2));
+        EditText neutral = null;
+        if (!g.neutral.isEmpty()) {
+            result.addView(section(L.t("Neutral")));
+            neutral = field("", g.neutral, 16);
+            result.addView(neutral, new LinearLayout.LayoutParams(-1, -2));
+        }
+        result.addView(section(L.t("Meaning")));
+        EditText meaning = field("", g.meaning, 16);
+        result.addView(meaning, new LinearLayout.LayoutParams(-1, -2));
+        if (!g.example.isEmpty()) {
+            result.addView(section(L.t("Examples")));
+            result.addView(exampleCard(g.example, g.exampleTr));
+        }
+        TextView hint = text(L.t("You can fix either side before adding."), 13, false, 0x80FFFFFF);
+        hint.setPadding(0, dp(12), 0, 0);
+        result.addView(hint);
+
+        final EditText fn = neutral;
+        Runnable state = () -> {
+            boolean have = false;
+            String k = Learn.key(local.getText().toString());
+            for (Word w : words) if (Learn.key(w.target).equals(k)) have = true;
+            go.setText(have ? L.t("Already in My words") : L.t("Add"));
+            go.setAlpha(have ? 0.5f : 1f);
+            go.setTag(have ? null : "add");
+            if (!have) Icons.lead(go, R.drawable.ic_check, 18); else go.setCompoundDrawablesRelative(null, null, null, null);
+        };
+        state.run();
+        local.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c2) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c2) { }
+            public void afterTextChanged(android.text.Editable s) { state.run(); }
+        });
+        go.setOnClickListener(v -> {
+            if (go.getTag() == null) return;
+            String l = local.getText().toString().trim();
+            if (l.isEmpty()) return;
+            Learn.addWord(c, prefs, l, fn == null ? "" : fn.getText().toString().trim(), meaning.getText().toString().trim(), g);
+            reloadWords();
+            Toast.makeText(c, L.t("Added to My words"), Toast.LENGTH_SHORT).show();
+            showAdd(ret);   // ready for the next one
+        });
+    }
+
+    private void hideKeyboard(View v) {
+        android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(v.getWindowToken(), 0);
+    }
+
 
     /** ✕ in the list: gone everywhere, with a few seconds to undo. */
     private void removeWord(Word w) {

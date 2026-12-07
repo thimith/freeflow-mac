@@ -93,6 +93,19 @@ final class AskHistory {
         } catch (Exception ignored) { }
     }
 
+    /** Replace the examples/meaning saved with a word. */
+    static synchronized void setContext(Context c, long at, String ctx) {
+        try {
+            JSONArray a = new JSONArray(sp(c).getString("items", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (o.optLong("at") == at) { o.put("c", ctx); break; }
+            }
+            sp(c).edit().putString("items", a.toString()).apply();
+            Backup.soon(c);
+        } catch (Exception ignored) { }
+    }
+
     /** "Show less": store a word's new lesson weight. */
     static synchronized void setWeight(Context c, long at, double w) {
         try {

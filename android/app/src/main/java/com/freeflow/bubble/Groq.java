@@ -322,10 +322,26 @@ public final class Groq {
     }
 
     /** For lessons (packs, grammar): uses the main model. */
-    public static String learnChat(Prefs prefs, String system, String user) throws Exception { return chat(prefs, system, user); }
+    public static String learnChat(Prefs prefs, String system, String user) throws Exception {
+        try { return chat(prefs, system, user); }
+        catch (GroqException e) {
+            if (!String.valueOf(e.getMessage()).contains("rate limit")) throw e;
+            Thread.sleep(6000);   // Groq's free tier is per minute: wait a bit and try once more
+            return chat(prefs, system, user);
+        }
+    }
 
     /** Same, but the reply must be one JSON object (Groq's JSON mode) — for structured quizzes. */
     public static String learnJson(Prefs prefs, String system, String user) throws Exception {
+        try { return learnJsonOnce(prefs, system, user); }
+        catch (GroqException e) {
+            if (!String.valueOf(e.getMessage()).contains("rate limit")) throw e;
+            Thread.sleep(6000);
+            return learnJsonOnce(prefs, system, user);
+        }
+    }
+
+    private static String learnJsonOnce(Prefs prefs, String system, String user) throws Exception {
         try {
             return chatWith(prefs, Remote.str(prefs.ctx(), "llm_model", prefs.llmModel()), system, user, true);
         } catch (ModelGone g) {

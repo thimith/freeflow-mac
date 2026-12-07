@@ -2386,9 +2386,15 @@ public class MainActivity extends Activity {
     /** Bubble size: a 3-stop slider (Small / Medium / Large), resizes the bubble straight away. */
     private View sizeSlider() {
         String[] names = {"Small", "Medium", "Large"};
+        LinearLayout outer = hrow();
+        outer.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, dp(10), 0, dp(6));
+        // live preview: the real writing bubble at the chosen size, in your theme
+        android.widget.FrameLayout preview = new android.widget.FrameLayout(this);
+        preview.setMinimumHeight(dp(3 * 46 + 2 * 5 + 10));
+        preview.addView(sizedBubble(Theme.byId(prefs.theme()), prefs.bubbleBtnDp()), new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         LinearLayout head = hrow();
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(text("Bubble size", 16, true, TEXT), new LinearLayout.LayoutParams(0, -2, 1));
@@ -2407,6 +2413,8 @@ public class MainActivity extends Activity {
                 if (!user || v == prefs.bubbleSize()) return;
                 prefs.bubbleSize(v);
                 val.setText(L.t(names[v]));
+                preview.removeAllViews();
+                preview.addView(sizedBubble(Theme.byId(prefs.theme()), prefs.bubbleBtnDp()), new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
                 FlowService.reload();
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
@@ -2421,7 +2429,39 @@ public class MainActivity extends Activity {
             labels.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         }
         box.addView(labels);
-        return box;
+        outer.addView(box, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(72), -2);
+        pl.setMarginStart(dp(12));
+        outer.addView(preview, pl);
+        return outer;
+    }
+
+    /** The writing bubble exactly as FlowService builds it (same padding, button size and gap), for the size preview. */
+    private View sizedBubble(Theme t, int btnDp) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER_HORIZONTAL);
+        b.setPadding(dp(4), dp(5), dp(4), dp(5));
+        if (!t.mini) {
+            GradientDrawable cap = new GradientDrawable();
+            cap.setColor(t.capsule);
+            cap.setCornerRadius(t.cornerDp < 0 ? dp(40) : dp(t.cornerDp));
+            cap.setStroke(Math.max(1, dp(1)), t.stroke);
+            b.setBackground(t.matrix ? new MatrixFx.PixelDrawable(t.capsule, t.stroke, Math.max(1, dp(1)), dp(2.5f)) : cap);
+        }
+        java.util.List<BubbleButton.Kind> kinds = new java.util.ArrayList<>();
+        if (prefs.featImprove()) kinds.add(BubbleButton.Kind.EDIT);
+        if (prefs.translateEnabled()) kinds.add(BubbleButton.Kind.TRANSLATE);
+        if (prefs.featDictate()) kinds.add(BubbleButton.Kind.MIC);
+        int size = dp(btnDp);
+        for (int i = 0; i < kinds.size(); i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
+            if (i < kinds.size() - 1) p.bottomMargin = dp(5);
+            BubbleButton btn = new BubbleButton(this, kinds.get(i), t);
+            btn.setClickable(false);
+            b.addView(btn, p);
+        }
+        return b;
     }
 
     private View toggle(String title, String sub, boolean value, int accent, BoolCb cb) {

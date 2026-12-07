@@ -2,85 +2,75 @@ package com.freeflow.bubble;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
+import android.graphics.Path;
 
 /**
- * Mini rings theme: everything is a small hollow ring (12 dp across), no icons, no capsule.
- * Improve violet · Translate teal · Dictate coral; the smart bubble takes its mode's colour.
- * Recording: the ring glows and circles ripple outward with your voice. Working: green ring with a
- * spinning gap. Done: one soft green ring goes out. Hold: a thin arc fills around the ring.
+ * Mini icons theme: the bubbles are bare white icons (no circle, no capsule) with a soft dark shadow so they
+ * read on light and dark apps. Recording = one thin white wave line beside the icon with a little × at its far
+ * end. Working = the line goes faint and a short green dash slides along it. Done = a small green check.
  * Only used when {@code theme.mini}; no full-screen effect.
  */
 final class MiniFx {
     private MiniFx() { }
 
-    static final int VIOLET = 0xFF8B7CF6, TEAL = 0xFF22B8A8, CORAL = 0xFFFF6B5B, AMBER = 0xFFF5A524;
-    static final int GREEN = 0xFF34C759, GREY = 0xFF9AA5B1;
+    static final int CORAL = 0xFFFF6B5B, VIOLET = 0xFF8B7CF6, TEAL = 0xFF22B8A8, AMBER = 0xFFF5A524;
+    static final int GREEN = 0xFF34C759, GREY = 0xFF9AA5B1, ICON = 0xFFFFFFFF;
 
-    /** Ring radius in dp (12 dp across). */
-    static final float RING_DP = 6f;
+    /** Icon "radius" handed to the BubbleButton icon painters (~18 dp tall icons). */
+    static final float ICON_DP = 18f;
 
-    static int kindColor(BubbleButton.Kind k) {
-        switch (k) {
-            case EDIT: return VIOLET;
-            case TRANSLATE: return TEAL;
-            default: return CORAL;
-        }
-    }
-
-    /** Smart bubble: Translate only teal, Mostly translate amber, Assistant violet. */
+    /** Smart bubble mode label colour: Translate only teal, Mostly translate amber, Assistant violet. */
     static int modeColor(String mode) {
         if ("translate".equals(mode)) return TEAL;
         if ("general".equals(mode)) return VIOLET;
         return AMBER;
     }
 
-    private static final RectF box = new RectF();
+    /** The soft shadow every Mini element gets, so white reads on white apps too. */
+    static void shadow(Paint p, float dp) { p.setShadowLayer(2.6f * dp, 0, 0.8f * dp, 0x8C000000); }
+
+    private static final Path line = new Path();
 
     /**
-     * The ring itself. glow (px) &gt; 0 adds a coloured glow; gapStart (degrees) draws a ring with a gap
-     * that starts there (pass NaN for a full ring).
+     * The recording wave: a thin white line from x0 (next to the icon) to x1, moving with the voice.
+     * level 0..1 (smoothed); t = time in ms for the flow.
      */
-    static void ring(Canvas c, float cx, float cy, float r, int color, float alpha, float glow, float gapStart, float dp, Paint p) {
+    static void wave(Canvas c, float x0, float x1, float cy, float level, long t, float dp, Paint p) {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
         p.setPathEffect(null);
-        p.setStrokeWidth(2.4f * dp);
-        p.setColor(color);
-        p.setAlpha(Math.round(255 * alpha));
-        // a soft shadow so it reads on light and dark apps; a coloured glow while it's live
-        if (glow > 0) p.setShadowLayer(glow, 0, 0, withAlpha(color, alpha));
-        else p.setShadowLayer(2.5f * dp, 0, 0.8f * dp, withAlpha(0x66000000, alpha));
-        if (Float.isNaN(gapStart)) c.drawCircle(cx, cy, r, p);
-        else {
-            box.set(cx - r, cy - r, cx + r, cy + r);
-            c.drawArc(box, gapStart, 297, false, p);
+        p.setStrokeWidth(1.6f * dp);
+        p.setColor(ICON);
+        shadow(p, dp);
+        line.reset();
+        int n = 60;
+        for (int i = 0; i <= n; i++) {
+            float f = i / (float) n, x = x0 + (x1 - x0) * f;
+            float env = (float) Math.sin(Math.PI * Math.min(1f, f * 1.05f));
+            float y = cy + (float) (Math.sin(f * 22 - t / 70.0) * Math.sin(f * 7 + t / 310.0)) * level * 10 * dp * env;
+            if (i == 0) line.moveTo(x, y); else line.lineTo(x, y);
         }
+        c.drawPath(line, p);
         p.clearShadowLayer();
     }
 
-    /** One expanding circle (voice ripple, or the done ring). */
-    static void ripple(Canvas c, float cx, float cy, float r, int color, float alpha, float width, Paint p) {
-        if (alpha <= 0) return;
-        p.setStyle(Paint.Style.STROKE);
-        p.setPathEffect(null);
-        p.clearShadowLayer();
-        p.setStrokeWidth(width);
-        p.setColor(color);
-        p.setAlpha(Math.round(255 * Math.min(1f, alpha)));
-        c.drawCircle(cx, cy, r, p);
-    }
-
-    /** Hold: a thin arc that fills around the ring while you keep your finger on it. */
-    static void holdArc(Canvas c, float cx, float cy, float r, int color, float progress, float dp, Paint p) {
+    /** Working: a faint hairline with a short green dash sliding back and forth along it. */
+    static void work(Canvas c, float x0, float x1, float cy, long t, float dp, Paint p) {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setPathEffect(null);
         p.clearShadowLayer();
+        p.setStrokeWidth(1.2f * dp);
+        p.setColor(0x59FFFFFF);
+        shadow(p, dp);
+        c.drawLine(x0, cy, x1, cy, p);
+        float lo = Math.min(x0, x1), hi = Math.max(x0, x1), len = (hi - lo) * 0.28f;
+        float k = (float) (Math.sin(t / 260.0) + 1) / 2f, s = lo + (hi - lo - len) * k;
         p.setStrokeWidth(2f * dp);
-        p.setColor(color);
-        box.set(cx - r, cy - r, cx + r, cy + r);
-        c.drawArc(box, -90, 360 * Math.min(1f, progress), false, p);
+        p.setColor(GREEN);
+        c.drawLine(s, cy, s + len, cy, p);
+        p.clearShadowLayer();
     }
 
     /** The little × that cancels a recording. */
@@ -88,16 +78,28 @@ final class MiniFx {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setPathEffect(null);
-        p.setStrokeWidth(2f * dp);
-        p.setColor(pressed ? 0xFFFFFFFF : 0xFFB4BCC5);
-        p.setShadowLayer(2.5f * dp, 0, 0.6f * dp, 0xAA000000);
+        p.setStrokeWidth(1.8f * dp);
+        p.setColor(pressed ? 0xFFFFFFFF : 0xFFD7DCE2);
+        shadow(p, dp);
         c.drawLine(cx - s, cy - s, cx + s, cy + s, p);
         c.drawLine(cx - s, cy + s, cx + s, cy - s, p);
         p.clearShadowLayer();
     }
 
-    static int withAlpha(int color, float a) {
-        int al = Math.round(((color >>> 24) & 0xFF) * Math.max(0f, Math.min(1f, a)));
-        return (al << 24) | (color & 0x00FFFFFF);
+    /** Done: a small green check. */
+    static void check(Canvas c, float cx, float cy, float dp, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setPathEffect(null);
+        p.setStrokeWidth(2.2f * dp);
+        p.setColor(GREEN);
+        shadow(p, dp);
+        line.reset();
+        line.moveTo(cx - 6 * dp, cy);
+        line.lineTo(cx - 1.8f * dp, cy + 4.2f * dp);
+        line.lineTo(cx + 6.5f * dp, cy - 4.5f * dp);
+        c.drawPath(line, p);
+        p.clearShadowLayer();
     }
 }

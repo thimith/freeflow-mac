@@ -100,10 +100,10 @@ final class AskBubble {
 
     /** Smiley while idle; the live button (waveform / spinner) while it's working. */
     private void syncFace() {
-        if (theme.mini) {   // Mini rings: always the ring (in the mode's colour), never the face icon
+        if (theme.mini) {   // Mini icons: the button always shows (bare white mode icon, check, wave in the strip)
             face.setVisibility(View.GONE);
             btn.setVisibility(View.VISIBLE);
-            btn.setMiniColor(MiniFx.modeColor(prefs.askMode()));
+            miniFace();
             return;
         }
         boolean idle = btn.state() == BubbleButton.State.IDLE;
@@ -186,7 +186,12 @@ final class AskBubble {
     /** Match the face to the mode in settings (in case it was changed elsewhere). */
     void syncMode() {
         try { face.setImageResource(Icons.face(prefs.askMode())); } catch (Exception ignored) { }
-        if (theme.mini) btn.setMiniColor(MiniFx.modeColor(prefs.askMode()));
+        if (theme.mini) miniFace();
+    }
+
+    /** Mini icons: the smart bubble is just its mode's icon (globe / smile / sparkles), white. */
+    private void miniFace() {
+        try { btn.setMiniIcon(c.getDrawable(Icons.face(prefs.askMode()))); } catch (Exception ignored) { }
     }
 
     void remove() {
@@ -204,7 +209,7 @@ final class AskBubble {
     void sleep(boolean animate) {
         awake = false;
         // next to the keyboard's 3 buttons it's a full extra bubble; on its own it tucks away
-        float tx = docked ? 0 : (onLeft() ? -1 : 1) * size * (theme.mini ? 0.25f : 0.5f);   // Mini: the small ring stays whole
+        float tx = docked ? 0 : (onLeft() ? -1 : 1) * size * (theme.mini ? 0.25f : 0.5f);   // Mini: the small icon stays whole
         float a = docked ? 1f : theme.mini ? 0.8f : 0.45f;
         if (animate) root.animate().translationX(tx).alpha(a).setDuration(220).start();
         else { root.setTranslationX(tx); root.setAlpha(a); }
@@ -246,7 +251,8 @@ final class AskBubble {
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
         st.setElevation(theme.mini ? 0 : dp(10));
         int sh = dp(prefs.bubbleBtnDp()) + RecordingStrip.extraHeight(theme, dp);   // same size as the dictation strip
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(theme.mini ? FlowService.MINI_X_W : FlowService.STRIP_W), sh,
+        st.setSide(!onLeft());   // Mini icons: the wave starts by the icon, the × at the far end
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W), sh,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
@@ -302,7 +308,7 @@ final class AskBubble {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(8));
         g.setColor(0xCC1E1E28);
-        if (theme.mini) {   // Mini rings: just small words in the mode's colour
+        if (theme.mini) {   // Mini icons: just small words in the mode's colour
             t.setTextSize(11);
             t.setTextColor(MiniFx.modeColor(m));
             t.setShadowLayer(dp(3), 0, dp(0.5f), 0xCC000000);
@@ -428,7 +434,7 @@ final class AskBubble {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(10), 0, 0);
-        if (theme.mini) {   // Mini rings: words instead of icons
+        if (theme.mini) {   // Mini icons: words instead of icons
             row.addView(miniAction(L.t("Listen"), v -> speak()));
             row.addView(miniAction(L.t("Copy"), v -> copy()));
         } else {
@@ -588,7 +594,7 @@ final class AskBubble {
         try { wm.addView(row, p); typeBtn = row; } catch (Exception ignored) { }
     }
 
-    /** Mini rings: Type it · Lessons · Mode as small words under the ring (no icons). */
+    /** Mini icons: Type it · Lessons · Mode as small words under the icon. */
     private void miniWords(LinearLayout row) {
         row.setGravity(Gravity.CENTER_VERTICAL | (onLeft() ? Gravity.LEFT : Gravity.RIGHT));
         row.addView(word(L.t("Type it"), v -> host.askTypeInstead()));
@@ -1028,7 +1034,7 @@ final class AskBubble {
                     downX = e.getRawX(); downY = e.getRawY(); startY = lp.y; dragging = false; held = false;
                     root.removeCallbacks(hold);
                     root.postDelayed(hold, ViewConfiguration.getLongPressTimeout());
-                    btn.startHold(ViewConfiguration.getLongPressTimeout());   // Mini rings only: the arc fills while you hold
+                    btn.startHold(ViewConfiguration.getLongPressTimeout());   // Mini icons only: the icon dips while you hold
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (!dragging && (Math.abs(e.getRawY() - downY) > slop || Math.abs(e.getRawX() - downX) > slop)) {

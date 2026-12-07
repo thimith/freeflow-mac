@@ -132,18 +132,44 @@ public class RecordingStrip extends View {
         return new RectF(getWidth() - 2 * dp - s, B + 2 * dp, getWidth() - 2 * dp, B + 2 * dp + s);
     }
 
-    @Override
-    protected void onDraw(Canvas c) {
-        if (theme.mini) {   // Mini rings: no strip, no waveform — only a little × (hidden once it's working)
-            if (status != null || workStart != 0) return;
-            float a = discardAt > 0 ? Math.max(0f, 1f - (SystemClock.elapsedRealtime() - discardAt) / (float) FLATTEN_MS) : 1f;
+    // ── Mini icons: transparent window, one thin wave line from the bubble side, × at the far end ──
+    private boolean bubbleOnRight = true;
+    private float miniLevel;
+
+    /** Mini icons: which side the bubble is on, so the line starts next to it and the × sits at the far end. */
+    public void setSide(boolean bubbleRight) { bubbleOnRight = bubbleRight; invalidate(); }
+
+    private float miniX() { return bubbleOnRight ? 10 * dp : getWidth() - 10 * dp; }   // centre of the ×
+
+    private void drawMini(Canvas c) {
+        float cy = getHeight() / 2f, xX = miniX();
+        float near = bubbleOnRight ? getWidth() - 2 * dp : 2 * dp;          // the end next to the bubble
+        float far = bubbleOnRight ? xX + 10 * dp : xX - 10 * dp;            // just before the ×
+        long t = SystemClock.uptimeMillis();
+        if (discardAt > 0) {   // thrown away: the line flattens and fades
+            float a = Math.max(0f, 1f - (SystemClock.elapsedRealtime() - discardAt) / (float) FLATTEN_MS);
             if (a <= 0) return;
             c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * a));
-            MiniFx.cross(c, getWidth() / 2f, getHeight() / 2f, 3.6f * dp, dp, pressedX, bar);
+            MiniFx.wave(c, near, far, cy, 0, t, dp, bar);
             c.restore();
-            if (discardAt > 0) postInvalidateOnAnimation();
+            postInvalidateOnAnimation();
             return;
         }
+        if (status != null || workStart != 0) {   // working: faint line, a green dash slides along it
+            MiniFx.work(c, near, xX, cy, t, dp, bar);
+            postInvalidateOnAnimation();
+            return;
+        }
+        float lv = levels[levels.length - 1] * 0.6f + levels[levels.length - 2] * 0.4f;
+        miniLevel = miniLevel * 0.7f + lv * 0.3f;
+        MiniFx.wave(c, near, far, cy, miniLevel, t, dp, bar);
+        MiniFx.cross(c, xX, cy, 3.4f * dp, dp, pressedX, bar);
+        postInvalidateOnAnimation();
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        if (theme.mini) { drawMini(c); return; }   // Mini icons: no strip — a thin wave line + a little ×
         boolean mxRec = theme.matrix && status == null && discardAt == 0;
         if (!mxRec) { drawStrip(c); return; }
         // Matrix while recording: the strip twitches, a lime slice jumps, and the status line types above it
@@ -347,7 +373,7 @@ public class RecordingStrip extends View {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (discardAt > 0) return true;   // already on its way out
-        RectF x = theme.mini ? new RectF(0, 0, getWidth(), getHeight()) : xBox();   // Mini rings: the whole little window is the ×
+        RectF x = theme.mini ? new RectF(miniX() - 12 * dp, 0, miniX() + 12 * dp, getHeight()) : xBox();   // Mini icons: the little ×
         x.inset(-6 * dp, -6 * dp);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

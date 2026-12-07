@@ -51,7 +51,7 @@ public class BubbleButton extends View {
     @Override
     public void draw(android.graphics.Canvas c) {
         super.draw(c);
-        if (workStart == 0 || theme.matrix || theme.mini) return;   // Matrix: the falling code is the progress; Mini: the green spinning ring
+        if (workStart == 0 || theme.matrix || theme.mini) return;   // Matrix: the falling code is the progress; Mini: the green dash in the strip
         float d = getResources().getDisplayMetrics().density;
         float p = workDone ? 1f : (float) Math.min(0.92, 0.92 * (1 - Math.exp(-2.2 * (android.os.SystemClock.elapsedRealtime() - workStart) / (double) workEstimate)));
         float w = getWidth(), hh = getHeight(), r = Math.min(w, hh) / 2f - 1.6f * d;
@@ -78,11 +78,10 @@ public class BubbleButton extends View {
 
     public void setState(State s) {
         if (theme.matrix && s == State.WHITE) s = State.DONE;   // Matrix: one "access granted" look for every success
-        if (theme.mini && s != state) { doneAt = 0; if (s != State.RECORDING && s != State.EDIT_RECORDING) ripples.clear(); }
         state = s;
         if (s != State.RECORDING && s != State.EDIT_RECORDING) level = 0;
         invalidate();
-        if (theme.mini && getParent() instanceof android.view.ViewGroup) {   // the other rings fade back while one is live
+        if (theme.mini && getParent() instanceof android.view.ViewGroup) {   // the other icons fade back while one is live
             android.view.ViewGroup g = (android.view.ViewGroup) getParent();
             for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).invalidate();
         }
@@ -228,22 +227,21 @@ public class BubbleButton extends View {
 
     private float spinB;
 
-    // ───────── Mini rings ─────────
+    // ───────── Mini icons ─────────
 
-    private final java.util.ArrayList<float[]> ripples = new java.util.ArrayList<>();   // {start ms, strength}
-    private long lastRipple, doneAt, holdStart, holdMs;
-    private int miniColor;
+    private long holdStart;
+    private android.graphics.drawable.Drawable miniIcon;
     private final Paint miniP = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    /** Mini rings: override the ring colour (the smart bubble uses its mode's colour). */
-    public void setMiniColor(int color) { miniColor = color; invalidate(); }
+    /** Mini icons: draw this drawable (the smart bubble's mode icon) instead of the kind's own icon. */
+    public void setMiniIcon(android.graphics.drawable.Drawable d) { miniIcon = d == null ? null : d.mutate(); invalidate(); }
 
-    /** Mini rings: a thin arc fills around the ring while a finger holds it. */
-    public void startHold(long ms) { if (!theme.mini) return; holdStart = android.os.SystemClock.uptimeMillis(); holdMs = Math.max(100, ms); invalidate(); }
+    /** Mini icons: the icon dips a little while a finger holds it. */
+    public void startHold(long ms) { if (!theme.mini) return; holdStart = android.os.SystemClock.uptimeMillis(); invalidate(); }
 
     public void cancelHold() { if (holdStart != 0) { holdStart = 0; invalidate(); } }
 
-    /** Another ring in the same bubble is recording / working → this one fades back. */
+    /** Another icon in the same bubble is recording / working → this one fades back. */
     private boolean siblingLive() {
         if (!(getParent() instanceof android.view.ViewGroup)) return false;
         android.view.ViewGroup g = (android.view.ViewGroup) getParent();
@@ -254,47 +252,52 @@ public class BubbleButton extends View {
         return false;
     }
 
+    /** Bare white icon with a soft shadow; green check when done; the wave line lives in the RecordingStrip. */
     private void drawMini(Canvas c, float cx, float cy) {
-        long now = android.os.SystemClock.uptimeMillis();
-        int col = miniColor != 0 ? miniColor : MiniFx.kindColor(kind);
-        float R = MiniFx.RING_DP * dp, maxR = Math.min(getWidth(), getHeight()) / 2f - 1 * dp;
-        boolean anim = false;
-        float ringR = R;
-        if (recording()) {
-            // circles ripple outward with your voice: louder → bigger and stronger
-            if (level > 0.25f && now - lastRipple > 170) { ripples.add(new float[]{now, level}); lastRipple = now; }
-            for (int i = ripples.size() - 1; i >= 0; i--) {
-                float[] rp = ripples.get(i);
-                float p = (now - rp[0]) / 1000f;
-                if (p >= 1) { ripples.remove(i); continue; }
-                float e = 1 - (1 - p) * (1 - p);
-                MiniFx.ripple(c, cx, cy, R + e * (maxR - R) * (0.55f + 0.45f * rp[1]), col,
-                        (1 - p) * (0.35f + 0.5f * rp[1]), (1.8f * (1 - p) + 0.4f) * dp, miniP);
-            }
-            ringR = R * (1 + 0.25f * level);
-            MiniFx.ring(c, cx, cy, ringR, col, 1f, (6 + 10 * level) * dp, Float.NaN, dp, miniP);
-            anim = true;
-        } else if (state == State.BUSY) {
-            spin = (spin + 6) % 360;
-            MiniFx.ring(c, cx, cy, R, MiniFx.GREEN, 1f, 6 * dp, spin, dp, miniP);
-            anim = true;
+        if (state == State.DONE || state == State.WHITE) { MiniFx.check(c, cx, cy, dp, miniP); return; }
+        float a = state == State.IDLE && siblingLive() ? 0.28f : 1f;
+        if (state == State.BUSY) {   // a gentle breathe while it works (the green dash runs in the strip)
+            a = 0.6f + 0.4f * (float) (Math.sin(android.os.SystemClock.uptimeMillis() / 220.0) + 1) / 2f;
+            postInvalidateOnAnimation();
+        }
+        int col = state == State.ERROR ? MiniFx.GREY : MiniFx.ICON;
+        float s = holdStart != 0 ? 0.85f : 1f;
+        float r = MiniFx.ICON_DP * dp;
+        c.save();
+        c.scale(s, s, cx, cy);
+        if (miniIcon != null) {
+            int half = Math.round(10 * dp);
+            // fake shadow: the same icon in translucent black, nudged down, then the white one on top
+            miniIcon.setBounds((int) cx - half, (int) (cy + 0.8f * dp) - half, (int) cx + half, (int) (cy + 0.8f * dp) + half);
+            miniIcon.setTint(0x66000000);
+            miniIcon.setAlpha(Math.round(255 * a));
+            miniIcon.draw(c);
+            miniIcon.setBounds((int) cx - half, (int) cy - half, (int) cx + half, (int) cy + half);
+            miniIcon.setTint(col);
+            miniIcon.draw(c);
         } else {
-            if (state == State.DONE || state == State.WHITE) {
-                if (doneAt == 0) doneAt = now;
-                float p = (now - doneAt) / 700f;
-                if (p < 1) { MiniFx.ripple(c, cx, cy, R + p * (maxR - R), MiniFx.GREEN, 1 - p, 2 * dp, miniP); anim = true; }
+            icon.setColor(col);
+            icon.setAlpha(Math.round(255 * a));
+            text.setColor(col);
+            text.setAlpha(Math.round(255 * a));
+            icon.setStrokeWidth(1.8f * dp);
+            MiniFx.shadow(icon, dp);
+            MiniFx.shadow(text, dp);
+            if (state == State.ERROR) {
+                text.setTypeface(Typeface.DEFAULT_BOLD);
+                text.setTextSize(r * 0.8f);
+                c.drawText("!", cx, cy + r * 0.28f, text);
+            } else switch (kind) {
+                case MIC: drawMic(c, cx, cy, r); break;
+                case EDIT: drawEdit(c, cx, cy, r); break;
+                default: drawTranslate(c, cx, cy, r);
             }
-            int rc = state == State.ERROR ? MiniFx.GREY : col;
-            float a = state == State.IDLE && siblingLive() ? 0.28f : 1f;
-            if (holdStart != 0) ringR = R * 0.88f;
-            MiniFx.ring(c, cx, cy, ringR, rc, a, 0, Float.NaN, dp, miniP);
+            icon.clearShadowLayer();
+            text.clearShadowLayer();
+            icon.setAlpha(255);
+            text.setAlpha(255);
         }
-        if (holdStart != 0) {
-            float p = (now - holdStart) / (float) holdMs;
-            MiniFx.holdArc(c, cx, cy, Math.min(maxR - 1 * dp, R + 5 * dp), col, p, dp, miniP);
-            if (p < 1) anim = true;
-        }
-        if (anim) postInvalidateOnAnimation();
+        c.restore();
     }
 
     /** Arc reactor theme: dark core, two dashed rings; they spin up while recording and race while processing. */

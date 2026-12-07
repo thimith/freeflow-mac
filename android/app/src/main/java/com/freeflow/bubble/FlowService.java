@@ -369,7 +369,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         capsule.setCornerRadius(theme.cornerDp < 0 ? dp(40) : dp(theme.cornerDp));
         capsule.setStroke(Math.max(1, dp(1)), theme.stroke);   // same thin border as the smart bubble
         bubble.setBackground(theme.mini ? null : theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : capsule);
-        bubble.setElevation(theme.mini ? 0 : dp(12));   // Mini rings: no capsule, just the rings
+        bubble.setElevation(theme.mini ? 0 : dp(12));   // Mini icons: no capsule, just the icons
 
         edit = new BubbleButton(this, BubbleButton.Kind.EDIT, theme);
         tr = new BubbleButton(this, BubbleButton.Kind.TRANSLATE, theme);
@@ -519,7 +519,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             }
         };
 
-        BubbleButton holdView;   // Mini rings: the ring showing the hold arc
+        BubbleButton holdView;   // Mini icons: the icon that dips while held
 
         Toucher(Runnable tap) { this.tap = tap; }
 
@@ -797,7 +797,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 strip.setDoneWord(mode == Mode.EDIT ? "PATCH APPLIED" : "ACCESS GRANTED");
                 strip.setStatus(mode == Mode.EDIT ? "PATCHING" : "DECRYPTING");
                 strip.startProgress(est);
-            } else hideCancel();
+            } else if (theme.mini && strip != null) strip.startProgress(est);   // Mini icons: the line stays, a green dash slides along it
+            else hideCancel();
             if (b != null) b.startProgress(est);
         }
         final TextTarget t = target;
@@ -1272,7 +1273,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         st.setElevation(dp(10));
         // same height as a bubble button → the ✕ is exactly the size of the stop circle
         int hgt = dp(prefs.bubbleBtnDp()) + RecordingStrip.extraHeight(theme, getResources().getDisplayMetrics().density);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(theme.mini ? MINI_X_W : STRIP_W), hgt,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(STRIP_W), hgt,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
@@ -1286,6 +1287,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         try { wm.addView(st, p); strip = st; cancelChip = st; } catch (Exception ignored) { }
         // grow out of the button, from the bubble's side
         boolean bubbleRight = (lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT;
+        st.setSide(bubbleRight);   // Mini icons: the wave starts by the icon, the × sits at the far end
         st.setPivotX(bubbleRight ? p.width : 0);
         st.setPivotY(hgt / 2f);
         st.setScaleX(0.15f); st.setAlpha(0f);
@@ -1318,8 +1320,6 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     /** Every waveform strip (dictation and smart bubble) has exactly this width. */
     static final int STRIP_W = 140;
-    /** Mini rings: no waveform strip, only a little × beside the ring. */
-    static final int MINI_X_W = 30;
     private WindowManager.LayoutParams stripLp;
     private View stripAnchor;
 
@@ -1553,7 +1553,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             // "Other" is just one more tile in the grid
             if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
             TextView other = tile(L.t("Other"), () -> showMenu(true));
-            if (!theme.mini) Icons.lead(other, R.drawable.ic_globe, 16);   // Mini rings: names only, no icons
+            if (!theme.mini) Icons.lead(other, R.drawable.ic_globe, 16);   // Mini icons: names only, no flags
             row.addView(other, half());
         }
 

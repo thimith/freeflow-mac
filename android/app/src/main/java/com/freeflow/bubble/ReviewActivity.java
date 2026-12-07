@@ -829,11 +829,6 @@ public class ReviewActivity extends Activity {
         LinearLayout.LayoutParams abl = new LinearLayout.LayoutParams(-1, -2);
         abl.bottomMargin = dp(14);
         body.addView(top, abl);
-        LinearLayout head = row2(L.t("You said"), L.t(d.baseName), true);
-        TextView sk = text(L.t("Known"), 13, false, 0x99FFFFFF);
-        sk.setPadding(dp(6), 0, dp(34), 0);
-        head.addView(sk);
-        body.addView(head);
         // hide learned words (remembered)
         boolean hide = getSharedPreferences("learn", MODE_PRIVATE).getBoolean("hideLearned", false);
         int nLearned = 0;
@@ -856,18 +851,16 @@ public class ReviewActivity extends Activity {
         sorted.sort((p, q) -> Long.compare(q.at, p.at));   // newest on top
         for (Word w : sorted) {
             if (hide && w.weight <= 0) continue;
-            LinearLayout r = row2(w.source, w.target, false);
-            if (w.weight <= 0) {
-                TextView tag = text(L.t("Learned"), 11, true, 0xFF4ADE80);
-                tag.setPadding(dp(7), dp(2), dp(7), dp(2));
-                GradientDrawable tg = new GradientDrawable();
-                tg.setCornerRadius(dp(8));
-                tg.setColor(0x224ADE80);
-                tag.setBackground(tg);
-                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-                tl.setMarginStart(dp(6));
-                r.addView(tag, tl);
-            }
+            LinearLayout r = new LinearLayout(c);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(0, dp(8), 0, dp(8));
+            LinearLayout words2 = new LinearLayout(c);
+            words2.setOrientation(LinearLayout.VERTICAL);
+            words2.addView(text(w.source, 17, true, Color.WHITE));
+            TextView tt = text(w.target, 16, false, 0xFFC8BEFF);
+            tt.setPadding(0, dp(2), 0, 0);
+            words2.addView(tt);
+            r.addView(words2, new LinearLayout.LayoutParams(0, -2, 1));
             View bar = scoreBar(w.weight);
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
             bl.setMarginStart(dp(6));
@@ -1187,19 +1180,6 @@ public class ReviewActivity extends Activity {
             Learn.listOrder(c, save);
         }
         return out;
-    }
-
-    private LinearLayout row2(String a, String b, boolean head) {
-        LinearLayout r = new LinearLayout(c);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, dp(head ? 0 : 7), 0, dp(head ? 6 : 7));
-        int col = head ? 0x99FFFFFF : Color.WHITE;
-        TextView ta = text(a, head ? 13 : 17, !head, col);
-        TextView tb = text(b, head ? 13 : 17, !head, head ? 0x99FFFFFF : 0xFFC8BEFF);
-        ta.setPadding(0, 0, dp(10), 0);
-        r.addView(ta, new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(tb, new LinearLayout.LayoutParams(0, -2, 1));
-        return r;
     }
 
     // ───────── Daily words: 6 new words, 4 rounds (Meet → Recognise → Recall → Say it) → results ─────────

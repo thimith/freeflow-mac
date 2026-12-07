@@ -15,6 +15,8 @@ public final class Theme {
     public final boolean arc;
     /** Bubblegum hearts: the bubble dances and hearts fly while you talk. */
     public final boolean hearts;
+    /** Mini rings: no capsule, no icons — three small coloured rings (see MiniFx). */
+    public final boolean mini;
     /** Has an effect that can cover the whole screen (the "Full-screen effects" switch only shows for these). */
     public final boolean fullFx;
     public final int stripBg, stripFg, stripDim;
@@ -31,6 +33,7 @@ public final class Theme {
         this.square = square; this.matrix = matrix;
         this.arc = "arc".equals(id);
         this.hearts = "hearts".equals(id);
+        this.mini = "mini".equals(id);
         this.fullFx = hearts || matrix || arc;
         this.stripBg = stripBg; this.stripFg = stripFg; this.stripDim = stripDim;
     }
@@ -60,6 +63,12 @@ public final class Theme {
                     Color.rgb(200, 200, 200), Color.rgb(150, 150, 150), Color.BLACK, Color.WHITE,
                     Color.rgb(255, 59, 48), Color.rgb(170, 170, 170), Color.WHITE, Color.rgb(255, 159, 10),
                     false, false, Color.argb(246, 0, 0, 0), Color.WHITE, Color.argb(120, 255, 255, 255)),
+            new Theme("mini", "Mini rings", "Barely there — three small coloured rings, no icons",
+                    Color.TRANSPARENT, Color.TRANSPARENT, 0f, -1,
+                    MiniFx.CORAL, MiniFx.CORAL, Color.TRANSPARENT,
+                    MiniFx.VIOLET, MiniFx.VIOLET, Color.WHITE, Color.WHITE,
+                    MiniFx.CORAL, MiniFx.VIOLET, MiniFx.GREEN, MiniFx.GREY,
+                    false, false, Color.TRANSPARENT, Color.WHITE, Color.argb(120, 255, 255, 255)),
             new Theme("hearts", "Bubblegum hearts", "Pink, cute and over the top — hearts fly while you talk",
                     Color.argb(245, 255, 255, 255), Color.rgb(255, 143, 193), 2f, -1,
                     Color.rgb(255, 79, 154), Color.rgb(255, 45, 122), Color.rgb(255, 201, 224),

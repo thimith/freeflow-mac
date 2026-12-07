@@ -73,7 +73,7 @@ final class AskBubble {
         g.setShape(GradientDrawable.OVAL);
         g.setColor(theme.capsule);
         g.setStroke(Math.max(1, dp(1)), theme.stroke);
-        root.setBackground(theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : g);
+        root.setBackground(theme.mini ? null : theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : g);
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
         // icon in the theme's own icon colour: white on dark bubbles, dark on the light themes (Glass, Bubblegum)
@@ -83,7 +83,7 @@ final class AskBubble {
         root.addView(face, new FrameLayout.LayoutParams(size - dp(6), size - dp(6), Gravity.CENTER));
         btn.onStateChange = this::syncFace;
         syncFace();
-        root.setElevation(dp(8));
+        root.setElevation(theme.mini ? 0 : dp(8));
         root.setOnTouchListener(new Drag());
 
         lp = new WindowManager.LayoutParams(size, size,
@@ -100,6 +100,12 @@ final class AskBubble {
 
     /** Smiley while idle; the live button (waveform / spinner) while it's working. */
     private void syncFace() {
+        if (theme.mini) {   // Mini rings: always the ring (in the mode's colour), never the face icon
+            face.setVisibility(View.GONE);
+            btn.setVisibility(View.VISIBLE);
+            btn.setMiniColor(MiniFx.modeColor(prefs.askMode()));
+            return;
+        }
         boolean idle = btn.state() == BubbleButton.State.IDLE;
         face.setVisibility(idle ? View.VISIBLE : View.GONE);
         btn.setVisibility(idle ? View.INVISIBLE : View.VISIBLE);
@@ -180,6 +186,7 @@ final class AskBubble {
     /** Match the face to the mode in settings (in case it was changed elsewhere). */
     void syncMode() {
         try { face.setImageResource(Icons.face(prefs.askMode())); } catch (Exception ignored) { }
+        if (theme.mini) btn.setMiniColor(MiniFx.modeColor(prefs.askMode()));
     }
 
     void remove() {
@@ -197,8 +204,8 @@ final class AskBubble {
     void sleep(boolean animate) {
         awake = false;
         // next to the keyboard's 3 buttons it's a full extra bubble; on its own it tucks away
-        float tx = docked ? 0 : (onLeft() ? -1 : 1) * size * 0.5f;
-        float a = docked ? 1f : 0.45f;
+        float tx = docked ? 0 : (onLeft() ? -1 : 1) * size * (theme.mini ? 0.25f : 0.5f);   // Mini: the small ring stays whole
+        float a = docked ? 1f : theme.mini ? 0.8f : 0.45f;
         if (animate) root.animate().translationX(tx).alpha(a).setDuration(220).start();
         else { root.setTranslationX(tx); root.setAlpha(a); }
         alive(docked);   // tucked half away → still; fully visible → alive
@@ -237,9 +244,9 @@ final class AskBubble {
         hideStrip();
         holdScreen(true);
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
-        st.setElevation(dp(10));
+        st.setElevation(theme.mini ? 0 : dp(10));
         int sh = dp(prefs.bubbleBtnDp()) + RecordingStrip.extraHeight(theme, dp);   // same size as the dictation strip
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W), sh,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(theme.mini ? FlowService.MINI_X_W : FlowService.STRIP_W), sh,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
@@ -295,7 +302,12 @@ final class AskBubble {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(8));
         g.setColor(0xCC1E1E28);
-        t.setBackground(g);
+        if (theme.mini) {   // Mini rings: just small words in the mode's colour
+            t.setTextSize(11);
+            t.setTextColor(MiniFx.modeColor(m));
+            t.setShadowLayer(dp(3), 0, dp(0.5f), 0xCC000000);
+            t.setPadding(dp(2), dp(2), dp(2), dp(2));
+        } else t.setBackground(g);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
@@ -416,8 +428,13 @@ final class AskBubble {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(10), 0, 0);
-        row.addView(action(R.drawable.ic_volume, v -> speak()));
-        row.addView(action(R.drawable.ic_copy, v -> copy()));
+        if (theme.mini) {   // Mini rings: words instead of icons
+            row.addView(miniAction(L.t("Listen"), v -> speak()));
+            row.addView(miniAction(L.t("Copy"), v -> copy()));
+        } else {
+            row.addView(action(R.drawable.ic_volume, v -> speak()));
+            row.addView(action(R.drawable.ic_copy, v -> copy()));
+        }
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         // only kept if you ask: "+ Add to My List" (turns into "✓ In My List"; tap again to take it back)
         saveBtn = new TextView(c);
@@ -440,7 +457,8 @@ final class AskBubble {
             close.setBackground(new MatrixFx.PixelDrawable(MatrixFx.GREEN, 0, 0, dp(2)));
             close.setTextColor(0xFF000800);
             close.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-        } else close.setBackground(cgd);
+        } else if (theme.mini) close.setTextColor(0xB3FFFFFF);   // plain text button
+        else close.setBackground(cgd);
         close.setOnClickListener(v -> dismissCard());
         LinearLayout.LayoutParams cl2 = new LinearLayout.LayoutParams(-2, -2);
         cl2.setMarginStart(dp(8));
@@ -477,6 +495,16 @@ final class AskBubble {
         });
     }
 
+    private View miniAction(String label, View.OnClickListener l) {
+        TextView t = new TextView(c);
+        t.setText(label);
+        t.setTextSize(12);
+        t.setTextColor(0xB3FFFFFF);
+        t.setPadding(dp(2), dp(5), dp(14), dp(5));
+        t.setOnClickListener(l);
+        return t;
+    }
+
     private View action(int icon, View.OnClickListener l) {
         android.widget.ImageView v = Icons.view(c, icon, 20, 0xDDFFFFFF);
         v.setPadding(dp(4), dp(4), dp(14), dp(4));
@@ -503,6 +531,11 @@ final class AskBubble {
             saveBtn.setTypeface(Typeface.MONOSPACE);
             return;
         }
+        if (theme.mini) {   // plain text: teal "+ My List", green "✓ My List"
+            saveBtn.setBackground(null);
+            saveBtn.setTextColor(in ? MiniFx.GREEN : MiniFx.TEAL);
+            return;
+        }
         saveBtn.setBackground(g);
         saveBtn.setTextColor(in ? 0xFF4ADE80 : Color.WHITE);
     }
@@ -525,6 +558,7 @@ final class AskBubble {
         hideTypeButton();
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        if (theme.mini) { miniWords(row); return; }
         row.addView(roundBtn(R.drawable.ic_keyboard, L.t("Type it"), v -> host.askTypeInstead()));
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         row.addView(roundBtn(R.drawable.ic_school, L.t("Lessons"), v -> host.askOpenLessons()));
@@ -552,6 +586,43 @@ final class AskBubble {
         p.x = lp.x + size + dp(6);                    // same x and width as the waveform strip
         p.y = lp.y + (size - sh) / 2 + sh + dp(8);   // just under it
         try { wm.addView(row, p); typeBtn = row; } catch (Exception ignored) { }
+    }
+
+    /** Mini rings: Type it · Lessons · Mode as small words under the ring (no icons). */
+    private void miniWords(LinearLayout row) {
+        row.setGravity(Gravity.CENTER_VERTICAL | (onLeft() ? Gravity.LEFT : Gravity.RIGHT));
+        row.addView(word(L.t("Type it"), v -> host.askTypeInstead()));
+        row.addView(word("·", null));
+        row.addView(word(L.t("Lessons"), v -> host.askOpenLessons()));
+        row.addView(word("·", null));
+        row.addView(word(L.t("Mode"), v -> {
+            String m = prefs.askMode();
+            String next = "translate".equals(m) ? "lean" : "lean".equals(m) ? "general" : "translate";
+            prefs.askMode(next);
+            syncMode();
+            showModeTag();   // the little label shows the new name (in its colour)
+        }));
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W + 40), WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        int sh = dp(prefs.bubbleBtnDp());
+        p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
+        p.x = lp.x;                                   // right under the ring, running inward
+        p.y = lp.y + (size - sh) / 2 + sh;
+        try { wm.addView(row, p); typeBtn = row; } catch (Exception ignored) { }
+    }
+
+    private TextView word(String s, View.OnClickListener l) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(12);
+        t.setTypeface(Fonts.body(c, true));
+        t.setTextColor(0xE6FFFFFF);
+        t.setShadowLayer(dp(3), 0, dp(0.5f), 0xDD000000);   // readable on light and dark apps
+        t.setPadding(l == null ? dp(1) : dp(6), dp(8), l == null ? dp(1) : dp(6), dp(8));   // ~36 dp tall touch area
+        if (l != null) t.setOnClickListener(l);
+        return t;
     }
 
     private android.widget.ImageView roundBtn(int icon, String label, View.OnClickListener l) {
@@ -946,6 +1017,7 @@ final class AskBubble {
         final Runnable hold = () -> {
             if (dragging) return;
             held = true;
+            btn.cancelHold();
             root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             openSettings();   // hold = straight to settings (modes and lessons are under the waveform now)
         };
@@ -956,11 +1028,13 @@ final class AskBubble {
                     downX = e.getRawX(); downY = e.getRawY(); startY = lp.y; dragging = false; held = false;
                     root.removeCallbacks(hold);
                     root.postDelayed(hold, ViewConfiguration.getLongPressTimeout());
+                    btn.startHold(ViewConfiguration.getLongPressTimeout());   // Mini rings only: the arc fills while you hold
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (!dragging && (Math.abs(e.getRawY() - downY) > slop || Math.abs(e.getRawX() - downX) > slop)) {
                         dragging = true;
                         root.removeCallbacks(hold);
+                        btn.cancelHold();
                         root.animate().cancel();
                         root.setTranslationX(0); root.setAlpha(1f);
                     }
@@ -971,6 +1045,7 @@ final class AskBubble {
                     return true;
                 case MotionEvent.ACTION_UP:
                     root.removeCallbacks(hold);
+                    btn.cancelHold();
                     if (held) return true;   // the long-press opened the mode menu
                     if (dragging) {
                         boolean left = e.getRawX() < screen().widthPixels / 2f;
@@ -986,6 +1061,7 @@ final class AskBubble {
                     return true;
                 case MotionEvent.ACTION_CANCEL:
                     root.removeCallbacks(hold);
+                    btn.cancelHold();
                     if (dragging && !awake) sleep(true);
                     return true;
             }

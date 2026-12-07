@@ -134,6 +134,16 @@ public class RecordingStrip extends View {
 
     @Override
     protected void onDraw(Canvas c) {
+        if (theme.mini) {   // Mini rings: no strip, no waveform — only a little × (hidden once it's working)
+            if (status != null || workStart != 0) return;
+            float a = discardAt > 0 ? Math.max(0f, 1f - (SystemClock.elapsedRealtime() - discardAt) / (float) FLATTEN_MS) : 1f;
+            if (a <= 0) return;
+            c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * a));
+            MiniFx.cross(c, getWidth() / 2f, getHeight() / 2f, 3.6f * dp, dp, pressedX, bar);
+            c.restore();
+            if (discardAt > 0) postInvalidateOnAnimation();
+            return;
+        }
         boolean mxRec = theme.matrix && status == null && discardAt == 0;
         if (!mxRec) { drawStrip(c); return; }
         // Matrix while recording: the strip twitches, a lime slice jumps, and the status line types above it
@@ -337,7 +347,7 @@ public class RecordingStrip extends View {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (discardAt > 0) return true;   // already on its way out
-        RectF x = xBox();
+        RectF x = theme.mini ? new RectF(0, 0, getWidth(), getHeight()) : xBox();   // Mini rings: the whole little window is the ×
         x.inset(-6 * dp, -6 * dp);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

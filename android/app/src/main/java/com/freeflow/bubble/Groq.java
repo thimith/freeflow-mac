@@ -149,7 +149,9 @@ public final class Groq {
             sum += sg.optDouble("avg_logprob", -5) * w; weight += w;
         }
         String text = cleanTranscript(dropTailHallucination(o.optString("text", ""), segs));
-        // silence: Whisper sometimes "hears" its own hint (your vocabulary list) — throw that away
+        // Whisper sometimes "hears" its own hint (your My List words): cut it off the edges, keep the real speech
+        text = stripEcho(text, prompt);
+        // silence: nothing left but the hint — throw that away
         if (echoesPrompt(text, prompt) || (segs != null && segs.length() > 0 && minNoSpeech > 0.6 && weight > 0 && sum / weight < -0.6)) {
             Diag.log("transcript dropped as silence/hint echo: \"" + (text.length() > 40 ? text.substring(0, 40) + "…" : text) + "\"");
             text = "";
@@ -180,11 +182,46 @@ public final class Groq {
         return f.substring(0, at).trim();
     }
 
+    private static final java.util.regex.Pattern LABEL_HEAD = java.util.regex.Pattern.compile(
+            "(?iu)^\\s*(?:vocabulary|vocabulario|vocabulaire)\\s*[:.]\\s*");
+    private static final java.util.regex.Pattern LABEL_TAIL = java.util.regex.Pattern.compile(
+            "(?iu)(?:^|(?<=[.!?]))\\s*(?:vocabulary|vocabulario|vocabulaire)\\s*[:.!]?\\s*$");
+
+    /**
+     * Removes the hint when Whisper glues it onto real speech: an old-style "Vocabulary:" label, or a sentence
+     * made only of your My List words, at the very start or end. The word "vocabulary" inside a sentence stays.
+     */
+    static String stripEcho(String text, String prompt) {
+        if (text == null || text.isEmpty()) return text;
+        String t = LABEL_TAIL.matcher(LABEL_HEAD.matcher(text).replaceFirst("")).replaceFirst("").trim();
+        if (prompt != null && !prompt.isEmpty()) {
+            java.util.Set<String> pw = words(prompt);
+            java.util.regex.Matcher head = java.util.regex.Pattern.compile("^[^.!?]*[.!?]+\\s*").matcher(t);
+            if (head.find() && head.end() < t.length() && onlyHint(head.group(), pw)) t = t.substring(head.end()).trim();
+            java.util.regex.Matcher tail = java.util.regex.Pattern.compile("(?<=[.!?])\\s*[^.!?]+[.!?]*\\s*$").matcher(t);
+            if (tail.find() && tail.start() > 0 && onlyHint(tail.group(), pw)) t = t.substring(0, tail.start()).trim();
+        }
+        if (!t.equals(text.trim())) Diag.log("trimmed hint echo from transcript");
+        return t;
+    }
+
+    private static java.util.Set<String> words(String s) {
+        String p = s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ").trim();
+        return new java.util.HashSet<>(java.util.Arrays.asList(p.split("\\s+")));
+    }
+
+    /** A sentence of 2+ words, every one of them straight from the hint. */
+    private static boolean onlyHint(String sentence, java.util.Set<String> pw) {
+        java.util.Set<String> sw = words(sentence);
+        sw.remove("");
+        return sw.size() >= 2 && pw.containsAll(sw);
+    }
+
     /** True when the "transcript" is just the vocabulary hint coming back (happens on silence). */
     static boolean echoesPrompt(String text, String prompt) {
         if (text == null || text.isEmpty()) return false;
         String t = text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ").trim();
-        if (t.startsWith("vocabulary") || t.startsWith("vocabulario") || t.startsWith("vocabulaire")) return true;
+        if (t.matches("vocabulary|vocabulario|vocabulaire")) return true;   // the bare label, nothing else
         if (prompt == null || prompt.isEmpty() || t.isEmpty()) return false;
         String p = prompt.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ");
         java.util.Set<String> pw = new java.util.HashSet<>(java.util.Arrays.asList(p.trim().split("\\s+")));

@@ -25,12 +25,16 @@ public final class Vocabulary {
         return out;
     }
 
-    /** Whisper "prompt": nudges it towards your spellings. Empty if you have no words. */
+    /**
+     * Whisper "prompt": nudges it towards your spellings. Empty if you have no words.
+     * Just the words, no label: Whisper sometimes repeats its prompt back, and a "Vocabulary:" label
+     * used to end up typed into dictations.
+     */
     public static String whisperPrompt(Prefs p) {
         List<String> w = words(p);
         if (w.isEmpty()) return "";
         if (w.size() > 60) w = w.subList(0, 60);
-        return "Vocabulary: " + android.text.TextUtils.join(", ", w) + ".";
+        return android.text.TextUtils.join(", ", w) + ".";
     }
 
     /** Applies your "wrong -> right" fixes (whole words, any capitalisation). */

@@ -1503,7 +1503,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             ScrollView sv = new ScrollView(this);
             LinearLayout list = new LinearLayout(this);
             list.setOrientation(LinearLayout.VERTICAL);
-            for (Langs.Lang l : Langs.ALL) list.addView(tile(l.chip(), () -> translate(l)), full());
+            for (Langs.Lang l : Langs.ALL) list.addView(tile(theme.matrix ? l.label : l.chip(), () -> translate(l)), full());
             sv.addView(list);
             card.addView(sv, new LinearLayout.LayoutParams(dp(192), Math.min(dp(340), (int) (screen().heightPixels * 0.45f))));
         } else {
@@ -1517,7 +1517,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 Langs.Lang l = Langs.byId(id);
                 if (l == null) continue;
                 if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
-                row.addView(tile(l.flag + "  " + shortName(l), () -> translate(l)), half());
+                row.addView(tile(theme.matrix ? matrixName(l, ids) : l.flag + "  " + shortName(l), () -> translate(l)), half());
                 n++;
             }
             // "Other" is just one more tile in the grid
@@ -1544,6 +1544,15 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         p.y = Math.max(dp(24), lp.y - dp(10));
         p.windowAnimations = 0;   // no slow fade: gone the moment you pick
         try { wm.addView(root, p); popup = root; } catch (Exception ignored) { }
+    }
+
+    /** Matrix: no flag emojis — plain name, plus the region code when two quick tiles would read the same ("Español CO"). */
+    private static String matrixName(Langs.Lang l, java.util.List<String> ids) {
+        String n = shortName(l);
+        int same = 0;
+        for (String id : ids) { Langs.Lang o = Langs.byId(id); if (o != null && shortName(o).equals(n)) same++; }
+        String[] p = l.id.split("-");
+        return same > 1 && p.length > 1 ? n + " " + p[1].toUpperCase(java.util.Locale.ROOT) : n;
     }
 
     private static String shortName(Langs.Lang l) {

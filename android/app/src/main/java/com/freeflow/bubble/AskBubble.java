@@ -738,7 +738,7 @@ final class AskBubble {
         lastAnswer = text; lastLang = lang == null ? "" : lang;
         mainTv.setText(text);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
-        if (translation && !d.region.isEmpty() && lastLang.equals(d.base)) mainTv.setText(d.flag + "  " + text);
+        if (translation && !theme.matrix && !d.region.isEmpty() && lastLang.equals(d.base)) mainTv.setText(d.flag + "  " + text);
         if (translation && standard != null && !standard.isEmpty() && stdTv != null) {
             String name = d.baseName.equals("Spanish") ? L.t("Neutral Spanish") : d.baseName.equals("French") ? L.t("Standard French") : L.t("Standard") + " " + d.baseName;
             stdTv.setText(name + ":  " + standard);

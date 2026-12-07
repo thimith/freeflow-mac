@@ -1209,6 +1209,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             f.setOrigin(l[0] + anchor.getWidth() / 2f, l[1] + anchor.getHeight() / 2f);
             f.start();
             if (lockText && f instanceof ArcSonarFx) ((ArcSonarFx) f).lockField(fieldBounds(), 600);
+            if (f instanceof MatrixRainFx && bubble != null) {
+                // the dark veil and the rain leave the writing bubble clear, so it stays readable on top
+                int[] b = new int[2];
+                bubble.getLocationOnScreen(b);
+                ((MatrixRainFx) f).keepClear(new android.graphics.RectF(b[0] - dp(4), b[1] - dp(4), b[0] + bubble.getWidth() + dp(4), b[1] + bubble.getHeight() + dp(4)));
+            }
             if (theme.hearts) startDance();   // only Bubblegum dances
         } catch (Exception e) { Diag.error("hearts", e); fx = null; }
     }

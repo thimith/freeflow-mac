@@ -58,6 +58,6 @@ final class Icons {
 
     /** The smart bubble's face for each mode: globe · smile · sparkles. */
     static int face(String mode) {
-        return "translate".equals(mode) ? R.drawable.ic_globe : "general".equals(mode) ? R.drawable.ic_ask : R.drawable.ic_smile;
+        return "translate".equals(mode) ? R.drawable.ic_translate : "general".equals(mode) ? R.drawable.ic_ask : R.drawable.ic_smile;
     }
 }

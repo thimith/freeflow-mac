@@ -168,6 +168,10 @@ public final class L {
         add("days in a row", "jours d'affilée", "días seguidos");
         add("Perfect set!", "Série parfaite !", "¡Serie perfecta!");
         add("Mode", "Mode", "Modo");
+        add("End", "Terminer", "Terminar");
+        add("End this lesson?", "Terminer cette leçon ?", "¿Terminar esta lección?");
+        add("Today's words will start again from round 1. Words you added to My List stay.", "Les mots du jour recommenceront à la manche 1. Les mots ajoutés à Ma liste restent.", "Las palabras de hoy empezarán de nuevo en la ronda 1. Las que añadiste a Mi lista se quedan.");
+        add("Your score for this session won't be kept.", "Le score de cette séance ne sera pas gardé.", "El puntaje de esta sesión no se guardará.");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

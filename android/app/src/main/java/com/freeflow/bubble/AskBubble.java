@@ -205,6 +205,7 @@ final class AskBubble {
     private android.animation.ValueAnimator life;
 
     private void alive(boolean on) {
+        on = false;   // the face stays still (animation removed on request)
         if (face == null) return;
         if (!on) {
             if (life != null) { life.cancel(); life = null; }
@@ -256,9 +257,10 @@ final class AskBubble {
         String m = prefs.askMode();
         TextView t = new TextView(c);
         t.setText(L.t("translate".equals(m) ? "Translate only" : "general".equals(m) ? "Assistant" : "Mostly translate"));
-        t.setTextSize(9);
+        t.setTextSize(13);
+        t.setTypeface(Fonts.body(c, true));
         t.setTextColor(Color.WHITE);
-        t.setPadding(dp(6), dp(1), dp(6), dp(1));
+        t.setPadding(dp(10), dp(3), dp(10), dp(3));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(8));
         g.setColor(0xCC1E1E28);
@@ -268,8 +270,9 @@ final class AskBubble {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
-        p.x = lp.x;
-        p.y = Math.max(0, lp.y - dp(16));
+        int sh = dp(prefs.largeBubble() ? 46 : 40);
+        p.x = lp.x + size + dp(6);                              // lined up with the waveform…
+        p.y = Math.max(0, lp.y + (size - sh) / 2 - dp(30));     // …just above it
         try { wm.addView(t, p); modeTag = t; } catch (Exception ignored) { }
     }
 
@@ -469,7 +472,9 @@ final class AskBubble {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(roundBtn(R.drawable.ic_school, L.t("Lessons"), v -> host.askOpenLessons()));
+        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         row.addView(roundBtn(R.drawable.ic_keyboard, L.t("Type it"), v -> host.askTypeInstead()));
+        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
         final android.widget.ImageView modeBtn = roundBtn(Icons.face(prefs.askMode()), L.t("Mode"), null);
         modeBtn.setOnClickListener(v -> {
             String m = prefs.askMode();
@@ -484,20 +489,20 @@ final class AskBubble {
             }
         });
         row.addView(modeBtn);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W), WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         int sh = dp(prefs.largeBubble() ? 46 : 40);
         p.gravity = Gravity.TOP | (onLeft() ? Gravity.LEFT : Gravity.RIGHT);
-        p.x = lp.x + size + dp(6);
-        p.y = lp.y + (size - sh) / 2 + sh + dp(8);   // just under the waveform
+        p.x = lp.x + size + dp(6);                    // same x and width as the waveform strip
+        p.y = lp.y + (size - sh) / 2 + sh + dp(8);   // just under it
         try { wm.addView(row, p); typeBtn = row; } catch (Exception ignored) { }
     }
 
     private android.widget.ImageView roundBtn(int icon, String label, View.OnClickListener l) {
-        android.widget.ImageView v = Icons.view(c, icon, 22, Color.WHITE);
-        v.setPadding(dp(10), dp(10), dp(10), dp(10));
+        android.widget.ImageView v = Icons.view(c, icon, 20, Color.WHITE);
+        v.setPadding(dp(8), dp(8), dp(8), dp(8));
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(0xF01E1E28);
@@ -505,9 +510,7 @@ final class AskBubble {
         v.setBackground(g);
         v.setContentDescription(label);
         v.setOnClickListener(l);
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(dp(42), dp(42));
-        lp2.setMarginEnd(dp(8));
-        v.setLayoutParams(lp2);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
         return v;
     }
 

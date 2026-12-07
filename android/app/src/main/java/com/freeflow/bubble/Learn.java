@@ -131,6 +131,18 @@ final class Learn {
         return s;
     }
 
+    /** "End" mid-set: same words, back to round 1, misses forgotten. */
+    static synchronized void restartSet(Context c) {
+        DailySet s = dailySet(c);
+        if (s == null) return;
+        s.round = 1;
+        s.queue.clear();
+        s.queue.addAll(s.active());
+        s.miss = new int[s.words.size()];
+        s.saved = false;
+        saveSet(c, s);
+    }
+
     static synchronized void saveSet(Context c, DailySet s) {
         try { sp(c).edit().putString("dw", s.json().toString()).apply(); } catch (Exception ignored) { }
     }

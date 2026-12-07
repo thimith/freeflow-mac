@@ -156,7 +156,7 @@ public class ReviewActivity extends Activity {
         homeBtn = text(L.t("Home"), 15, true, Color.WHITE);
         Icons.lead(homeBtn, R.drawable.ic_back, 22);
         homeBtn.setPadding(0, dp(6), dp(12), dp(6));
-        homeBtn.setOnClickListener(v -> showHome());
+        homeBtn.setOnClickListener(v -> { if (inExercise()) confirmEnd(); else showHome(); });
         head.addView(homeBtn);
         titleTv = text(L.t("Review") + " " + L.t(d.baseName), 20, true, Color.WHITE);
         head.addView(titleTv);
@@ -249,6 +249,30 @@ public class ReviewActivity extends Activity {
         boolean home = name.equals("home");
         homeBtn.setVisibility(home ? View.GONE : View.VISIBLE);
         titleTv.setVisibility(home ? View.VISIBLE : View.GONE);
+        // in an exercise the top-left reads "✕ End"; elsewhere "← Home"
+        boolean ex = inExercise();
+        homeBtn.setText(L.t(ex ? "End" : "Home"));
+        Icons.lead(homeBtn, ex ? R.drawable.ic_close : R.drawable.ic_back, 22);
+    }
+
+    private boolean inExercise() {
+        if (screen.equals("mine") || screen.equals("grammar")) return true;
+        if (screen.equals("discover")) { Learn.DailySet ds = Learn.dailySet(c); return ds != null && ds.round < 5; }
+        return false;
+    }
+
+    /** "End this lesson?" — Keep going / End (throws the exercise in progress away and goes home). */
+    private void confirmEnd() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("End this lesson?"))
+                .setMessage(L.t(screen.equals("discover") ? "Today's words will start again from round 1. Words you added to My List stay." : "Your score for this session won't be kept."))
+                .setNegativeButton(L.t("Keep going"), null)
+                .setPositiveButton(L.t("End"), (d, w) -> {
+                    if (screen.equals("discover")) Learn.restartSet(c);
+                    current = null;
+                    showHome();
+                })
+                .show();
     }
 
     // ───────── Home: four tiles ─────────
@@ -388,14 +412,14 @@ public class ReviewActivity extends Activity {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(12), 0, dp(12));
-        TextView ic = text("", 14, false, tint);
-        Icons.only(ic, icon, 20);
-        ic.setGravity(Gravity.CENTER);
+        android.widget.ImageView ic = Icons.view(c, icon, 26, tint);
+        ic.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        ic.setPadding(dp(10), dp(10), dp(10), dp(10));
         GradientDrawable ig = new GradientDrawable();
-        ig.setCornerRadius(dp(12));
+        ig.setCornerRadius(dp(14));
         ig.setColor((tint & 0x00FFFFFF) | 0x26000000);
         ic.setBackground(ig);
-        r.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        r.addView(ic, new LinearLayout.LayoutParams(dp(46), dp(46)));
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(14), 0, dp(8), 0);

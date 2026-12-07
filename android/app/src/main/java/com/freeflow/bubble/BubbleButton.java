@@ -205,7 +205,7 @@ public class BubbleButton extends View {
             ring.setColor(LINE);
             c.drawCircle(cx, cy, r * 0.95f, ring);
         } else {
-            float speed = state == State.BUSY ? 14f : recording() ? 6f : state == State.DONE ? 3f : 1.2f;
+            float speed = state == State.BUSY ? 14f : recording() ? 2.5f : state == State.DONE ? 3f : 1.2f;
             spin = (spin + speed) % 360;
             spinB = (spinB - speed * 0.7f) % 360;
             float ro = r * 0.95f, ri = r * 0.76f;

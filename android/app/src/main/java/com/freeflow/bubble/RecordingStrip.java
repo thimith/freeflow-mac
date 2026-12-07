@@ -196,6 +196,19 @@ public class RecordingStrip extends View {
             return;
         }
 
+        if (theme.arc) {
+            // Arc reactor: a red REC light just left of the ✕, fading on and off once a second
+            right -= 12 * dp;
+            long ph = (SystemClock.elapsedRealtime() - start) % 1000;
+            float a = ph < 550 ? 1f : ph < 700 ? 1f - (ph - 550) / 150f : ph < 850 ? 0f : (ph - 850) / 150f;
+            if (a > 0) {
+                Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dot.setColor(0xFFFF3B30);
+                dot.setAlpha((int) (255 * a));
+                dot.setShadowLayer(5 * dp * a, 0, 0, 0xFFFF3B30);
+                c.drawCircle(x.left - 8 * dp, 10 * dp, 3.5f * dp, dot);
+            }
+        }
 
         if (theme.matrix) {
             // the secret language: newest glyph brightest, older ones fade to the left
@@ -250,7 +263,7 @@ public class RecordingStrip extends View {
             }
             bar.setAlpha(255);
         }
-        postInvalidateDelayed(250);   // keep the timer ticking even in silence
+        postInvalidateDelayed(theme.arc ? 33 : 250);   // keep the timer ticking even in silence (and the REC light fading)
     }
 
     private static int blend(int a, int b, float t) {

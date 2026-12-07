@@ -1192,6 +1192,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         if (!fxAllowed()) return;
         boolean saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode();
         boolean full = prefs.effectsFull() && theme.fullFx && !saver;
+        if (theme.arc && !full) return;   // Arc reactor: sonar only as a full-screen effect; off = calm, no overlay at all
         HeartFx f = theme.matrix ? new MatrixRainFx(this, full) : theme.arc ? new ArcSonarFx(this, full) : new HeartFx(this, full);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,

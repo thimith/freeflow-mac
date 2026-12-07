@@ -487,9 +487,10 @@ public class ReviewActivity extends Activity {
         TextView mask = text(hidden, 20, true, Color.WHITE);
         mask.setGravity(Gravity.CENTER);
         mask.setPadding(dp(10), dp(8), dp(10), dp(8));   // room for the ripples to spread
-        if (!Prism.supported()) mask.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // the fallback blur needs software drawing
         hintBox.addView(mask, new LinearLayout.LayoutParams(-1, -2));
-        final Prism prism = Prism.supported() ? new Prism(mask) : null;
+        Prism pr = Prism.supported() ? new Prism(mask) : null;
+        final Prism prism = pr != null && pr.ok() ? pr : null;
+        if (prism == null) mask.setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // the fallback blur needs software drawing
         TextView holdLbl = text(L.t("Hold to unblur"), 12, false, 0x99FFFFFF);
         holdLbl.setGravity(Gravity.CENTER);
         holdLbl.setPadding(0, dp(4), 0, 0);

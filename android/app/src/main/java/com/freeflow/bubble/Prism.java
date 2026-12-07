@@ -49,12 +49,16 @@ final class Prism {
         this.v = v;
         dp = v.getResources().getDisplayMetrics().density;
         if (!supported()) return;
-        shader = new RuntimeShader(SRC);
+        try { shader = new RuntimeShader(SRC); }
+        catch (Throwable e) { Diag.error("prism shader", e); return; }   // fall back to the plain blur
         clock = ValueAnimator.ofFloat(0f, 1f);
         clock.setDuration(1000);
         clock.setRepeatCount(ValueAnimator.INFINITE);
         long start = android.os.SystemClock.uptimeMillis();
-        clock.addUpdateListener(a -> { time = (android.os.SystemClock.uptimeMillis() - start) / 1000f; apply(); });
+        clock.addUpdateListener(a -> {
+            time = (android.os.SystemClock.uptimeMillis() - start) / 1000f;
+            try { apply(); } catch (Throwable e) { Diag.error("prism", e); clock.cancel(); v.setRenderEffect(null); shader = null; }
+        });
         v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View x) { if (amount > 0.001f) clock.start(); }
             @Override public void onViewDetachedFromWindow(View x) { clock.cancel(); }
@@ -62,16 +66,19 @@ final class Prism {
         apply();
     }
 
+    /** False if the shader couldn't be built on this phone (then use the plain blur). */
+    boolean ok() { return shader != null; }
+
     void amount(float a) {
         amount = Math.max(0f, Math.min(1f, a));
-        if (!supported()) return;
+        if (shader == null) return;
         if (amount <= 0.001f) { clock.cancel(); v.setRenderEffect(null); return; }
         if (!clock.isStarted() && v.isAttachedToWindow()) clock.start();
         apply();
     }
 
     private void apply() {
-        if (!supported() || amount <= 0.001f) return;
+        if (shader == null || amount <= 0.001f) return;
         RuntimeShader s = (RuntimeShader) shader;
         s.setFloatUniform("t", time);
         s.setFloatUniform("amt", amount);

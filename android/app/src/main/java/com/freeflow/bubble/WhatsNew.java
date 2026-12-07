@@ -7,13 +7,13 @@ package com.freeflow.bubble;
 public final class WhatsNew {
     private WhatsNew() { }
 
-    static final int ID = 11;
+    static final int ID = 12;
     private static final String[] LATEST = {
-            "New: the smart bubble 😊 — tap it and ask “how do you say … in Spanish?” or any quick question. Turn it on under Features.",
-            "Features: switch dictation, translation, text improvement and the smart bubble on or off — settings only show what you use.",
-            "Separate lists for the languages you speak and the ones you translate to, with regional versions.",
-            "A copy button after each dictation, music pauses while you talk, and no more made-up “thank you” at the end.",
-            "Works in more places (like Instagram in Chrome), a new icon, and a cleaner settings screen.",
+            "New: Spanish lessons — hold the smart bubble and tap Review. Quiz your saved words, discover 10 new words a day, and practise verbs by tense.",
+            "Your word list: add words yourself, tap one to see examples, and watch each word's score fill up as you learn it.",
+            "Hold the main bubble to copy your last two dictations, and undo a dictation right after it lands.",
+            "Fixed: text sometimes pasted twice, and a false “didn't accept the text” after Improve.",
+            "New icons, cleaner pop-ups, and recording stops when the screen turns off.",
     };
 
     public static String[] latest() { return LATEST; }

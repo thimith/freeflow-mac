@@ -47,6 +47,21 @@ public final class L {
         add("Listen", "Écouter", "Escuchar");
         add("Add", "Ajouter", "Añadir");
         add("Loading…", "Chargement…", "Cargando…");
+        add("New: Spanish lessons — hold the smart bubble and tap Review. Quiz your saved words, discover 10 new words a day, and practise verbs by tense.",
+                "Nouveau : leçons d'espagnol — maintenez la bulle intelligente et touchez Réviser. Quiz sur vos mots, 10 nouveaux mots par jour, et les verbes par temps.",
+                "Nuevo: lecciones de español — mantén la burbuja inteligente y toca Repasar. Quiz de tus palabras, 10 palabras nuevas al día y verbos por tiempo.");
+        add("Your word list: add words yourself, tap one to see examples, and watch each word's score fill up as you learn it.",
+                "Votre liste : ajoutez vos propres mots, touchez-en un pour voir des exemples, et regardez le score de chaque mot monter.",
+                "Tu lista: añade tus propias palabras, toca una para ver ejemplos y mira cómo sube el puntaje de cada palabra.");
+        add("Hold the main bubble to copy your last two dictations, and undo a dictation right after it lands.",
+                "Maintenez la bulle principale pour copier vos deux dernières dictées, et annulez une dictée juste après.",
+                "Mantén la burbuja principal para copiar tus dos últimos dictados, y deshaz un dictado justo después.");
+        add("Fixed: text sometimes pasted twice, and a false “didn't accept the text” after Improve.",
+                "Corrigé : texte parfois collé deux fois, et un faux « texte refusé » après Améliorer.",
+                "Arreglado: texto pegado dos veces a veces, y un falso «no aceptó el texto» después de Mejorar.");
+        add("New icons, cleaner pop-ups, and recording stops when the screen turns off.",
+                "Nouvelles icônes, fenêtres plus nettes, et l'enregistrement s'arrête quand l'écran s'éteint.",
+                "Iconos nuevos, ventanas más limpias, y la grabación se detiene al apagar la pantalla.");
         add("Retake", "Refaire", "Repetir");
         add("Which tenses?", "Quels temps ?", "¿Qué tiempos?");
         add("Pick one or more.", "Choisissez-en un ou plusieurs.", "Elige uno o varios.");

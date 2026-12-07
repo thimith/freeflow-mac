@@ -571,9 +571,6 @@ public class ReviewActivity extends Activity {
             nl.dionsegijn.konfetti.core.Party party = new nl.dionsegijn.konfetti.core.PartyFactory(
                     new nl.dionsegijn.konfetti.core.emitter.Emitter(300L, java.util.concurrent.TimeUnit.MILLISECONDS).max(140))
                     .spread(360)
-                    .speed(10f)
-                    .maxSpeed(38f)
-                    .damping(0.9f)
                     .colors(java.util.Arrays.asList(0xFF7C4DFF, 0xFF4ADE80, 0xFFC8BEFF, 0xFFFFC857, 0xFFFFFFFF))
                     .position(new nl.dionsegijn.konfetti.core.Position.Relative(0.5, 0.25))
                     .build();

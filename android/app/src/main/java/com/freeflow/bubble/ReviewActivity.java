@@ -156,7 +156,7 @@ public class ReviewActivity extends Activity {
         homeBtn = text(L.t("Home"), 15, true, Color.WHITE);
         Icons.lead(homeBtn, R.drawable.ic_back, 22);
         homeBtn.setPadding(0, dp(6), dp(12), dp(6));
-        homeBtn.setOnClickListener(v -> { if (inExercise()) confirmEnd(); else showHome(); });
+        homeBtn.setOnClickListener(v -> showHome());   // pauses: your place is kept, the home page offers "Continue"
         head.addView(homeBtn);
         titleTv = text(L.t("Review") + " " + L.t(d.baseName), 20, true, Color.WHITE);
         head.addView(titleTv);
@@ -167,6 +167,12 @@ public class ReviewActivity extends Activity {
         close.setPadding(dp(14), dp(4), dp(8), dp(4));
         close.setContentDescription(L.t("Close"));
         close.setOnClickListener(v -> finish());
+        endBtn = text(L.t("End"), 15, true, 0xFFFF8A8A);
+        endBtn.setPadding(dp(14), dp(6), dp(10), dp(6));
+        endBtn.setOnClickListener(v -> confirmEnd());
+        endBtn.setVisibility(View.GONE);
+        head.addView(endBtn);
+        closeBtn = close;
         head.addView(close);
         box.addView(head);
         updateCount();
@@ -249,11 +255,17 @@ public class ReviewActivity extends Activity {
         boolean home = name.equals("home");
         homeBtn.setVisibility(home ? View.GONE : View.VISIBLE);
         titleTv.setVisibility(home ? View.VISIBLE : View.GONE);
-        // in an exercise the top-left reads "✕ End"; elsewhere "← Home"
+        // in an exercise: ← Home (pause) on the left, End (throw it away) on the right instead of the page's ✕
         boolean ex = inExercise();
-        homeBtn.setText(L.t(ex ? "End" : "Home"));
-        Icons.lead(homeBtn, ex ? R.drawable.ic_close : R.drawable.ic_back, 22);
+        if (ex) paused.add(name);
+        if (endBtn != null) endBtn.setVisibility(ex ? View.VISIBLE : View.GONE);
+        if (closeBtn != null) closeBtn.setVisibility(ex ? View.GONE : View.VISIBLE);
     }
+
+    private TextView endBtn;
+    private View closeBtn;
+    /** Exercises you left for the home page without ending them (they show "Continue"). */
+    private final java.util.Set<String> paused = new java.util.HashSet<>();
 
     private boolean inExercise() {
         if (screen.equals("mine") || screen.equals("grammar")) return true;
@@ -269,7 +281,9 @@ public class ReviewActivity extends Activity {
                 .setNegativeButton(L.t("Keep going"), null)
                 .setPositiveButton(L.t("End"), (d, w) -> {
                     if (screen.equals("discover")) Learn.restartSet(c);
+                    if (screen.equals("grammar")) { gRight = 0; gTotal = 0; }
                     current = null;
+                    paused.remove(screen);
                     showHome();
                 })
                 .show();
@@ -280,7 +294,6 @@ public class ReviewActivity extends Activity {
     private void showHome() {
         enter("home");
         clear();
-        gRight = 0; gTotal = 0;
         gPickerOpen = false; gSel = null;
         bottom.setVisibility(View.GONE);
         Dialects.D d = Dialects.byId(prefs.learnDialect());
@@ -354,37 +367,47 @@ public class ReviewActivity extends Activity {
         }
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(18), dp(16), dp(18), dp(18));
+        card.setPadding(dp(16), dp(12), dp(14), dp(14));
         GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF2E2266, 0xFF1C1838});
         cg.setCornerRadius(dp(24));
         cg.setStroke(dp(1), 0x669D7BFF);
         card.setBackground(cg);
-        card.addView(text(kicker.toUpperCase(java.util.Locale.ROOT), 12, true, 0xFFC8BEFF));
-        TextView ct = text(title, 26, true, Color.WHITE);
-        ct.setPadding(0, dp(4), 0, dp(2));
-        card.addView(ct);
-        card.addView(text(sub, 14, false, 0xB3FFFFFF));
+        // title + line on the left, a round ▶ on the right
+        LinearLayout crow = new LinearLayout(c);
+        crow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout ccol = new LinearLayout(c);
+        ccol.setOrientation(LinearLayout.VERTICAL);
+        ccol.addView(text(kicker.toUpperCase(java.util.Locale.ROOT), 11, true, 0xFFC8BEFF));
+        TextView ct = text(title, 20, true, Color.WHITE);
+        ct.setPadding(0, dp(2), 0, dp(1));
+        ccol.addView(ct);
+        ccol.addView(text(sub, 13, false, 0xB3FFFFFF));
+        crow.addView(ccol, new LinearLayout.LayoutParams(0, -2, 1));
+        android.widget.ImageView play = Icons.view(c, R.drawable.ic_forward, 22, Color.WHITE);
+        play.setPadding(dp(11), dp(11), dp(11), dp(11));
+        GradientDrawable pg = new GradientDrawable();
+        pg.setShape(GradientDrawable.OVAL);
+        pg.setColor(0xFF7C4DFF);
+        play.setBackground(pg);
+        play.setContentDescription(cta);
+        play.setOnClickListener(v -> go.run());
+        crow.addView(play, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        card.addView(crow);
         if (segDone >= 0) {
             LinearLayout segs = new LinearLayout(c);
-            segs.setPadding(0, dp(14), 0, 0);
+            segs.setPadding(0, dp(10), 0, 0);
             for (int i = 1; i <= 4; i++) {
                 View sgv = new View(c);
                 GradientDrawable g = new GradientDrawable();
                 g.setCornerRadius(dp(3));
                 g.setColor(i < segDone ? 0xFF4ADE80 : i == segDone ? 0xFF9D7BFF : 0x26FFFFFF);
                 sgv.setBackground(g);
-                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(6), 1);
-                if (i < 4) sl.setMarginEnd(dp(5));
+                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(4), 1);
+                if (i < 4) sl.setMarginEnd(dp(4));
                 segs.addView(sgv, sl);
             }
             card.addView(segs);
         }
-        LinearLayout cr = new LinearLayout(c);
-        cr.setPadding(0, dp(16), 0, 0);
-        TextView cb = pillBtn(cta, true, v -> go.run());
-        Icons.trail(cb, R.drawable.ic_forward, 18);
-        cr.addView(cb);
-        card.addView(cr);
         card.setOnClickListener(v -> go.run());
         body.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
@@ -393,11 +416,12 @@ public class ReviewActivity extends Activity {
         ph.setPadding(0, dp(24), 0, dp(4));
         body.addView(ph);
         if (ds != null && ds.round >= 5) {}   // Daily words already done: the card above is the quiz
-        else body.addView(homeRow(R.drawable.ic_review, 0xFF4ADE80, L.t("Quiz my list"),
+        else body.addView(homeRow(paused.contains("mine"), R.drawable.ic_review, 0xFF4ADE80, L.t("Quiz my list"),
                 n == 0 ? L.t("No saved words yet") : n + " " + L.t(n == 1 ? "word" : "words") + "  ·  " + pct + "% " + L.t("known"),
                 v -> { quizSub = 0; showQuiz(); }));
         if (ds != null && ds.round >= 5) body.addView(homeRow(R.drawable.ic_rocket, 0xFFC8BEFF, L.t("Daily words"), L.t("Set done") + "  ✓  ·  " + L.t("Another set"), v -> generate()));
-        body.addView(homeRow(R.drawable.ic_school, 0xFFFFB454, L.t("Verbs"), tenseSummary(), v -> showGrammar()));
+        body.addView(homeRow(paused.contains("grammar"), R.drawable.ic_school, 0xFFFFB454, L.t("Verbs"),
+                paused.contains("grammar") && gTotal > 0 ? L.t("Continue") + "  ·  " + gRight + " / " + gTotal : tenseSummary(), v -> showGrammar()));
         List<Word> newest = new ArrayList<>(words);
         newest.sort((p, q) -> Long.compare(q.at, p.at));
         body.addView(homeRow(R.drawable.ic_list, 0xCCFFFFFF, L.t("My List"),
@@ -408,7 +432,10 @@ public class ReviewActivity extends Activity {
     }
 
     /** One calm row on the home page: tinted icon, title, one line, chevron. */
-    private View homeRow(int icon, int tint, String title, String sub, View.OnClickListener l) {
+    private View homeRow(int icon, int tint, String title, String sub, View.OnClickListener l) { return homeRow(false, icon, tint, title, sub, l); }
+
+    /** resume = you left this exercise half-way: a "▶ Continue" chip instead of the arrow. */
+    private View homeRow(boolean resume, int icon, int tint, String title, String sub, View.OnClickListener l) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(12), 0, dp(12));
@@ -429,9 +456,20 @@ public class ReviewActivity extends Activity {
         st.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(st);
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView ch = text("", 14, false, 0x66FFFFFF);
-        Icons.only(ch, R.drawable.ic_forward, 18);
-        r.addView(ch);
+        if (resume) {
+            TextView go = text(L.t("Continue"), 13, true, Color.WHITE);
+            Icons.lead(go, R.drawable.ic_forward, 16);
+            go.setPadding(dp(10), dp(5), dp(12), dp(5));
+            GradientDrawable gg = new GradientDrawable();
+            gg.setCornerRadius(dp(14));
+            gg.setColor(0xFF7C4DFF);
+            go.setBackground(gg);
+            r.addView(go);
+        } else {
+            TextView ch = text("", 14, false, 0x66FFFFFF);
+            Icons.only(ch, R.drawable.ic_forward, 18);
+            r.addView(ch);
+        }
         r.setOnClickListener(l);
         View line = new View(c);
         line.setBackgroundColor(0x12FFFFFF);

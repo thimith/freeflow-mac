@@ -70,6 +70,10 @@ public class MainActivity extends Activity {
     /** Arrivals from the update card, the installer, or the quick-settings report tile. */
     private void handleIntent(Intent i) {
         if (i == null) return;
+        if (i.getBooleanExtra("open_smart_bubble", false)) {
+            i.removeExtra("open_smart_bubble");
+            h.postDelayed(() -> scrollToView(akCard), 250);
+        }
         if (i.getBooleanExtra("install_update", false)) {
             i.removeExtra("install_update");
             Updates.Available a = Updates.pending(this);
@@ -496,6 +500,16 @@ public class MainActivity extends Activity {
     private android.widget.ProgressBar updBar;
 
     /** Glide up to the update card so you can watch it install. */
+    private void scrollToView(View target) {
+        if (mainScroll == null || target == null) return;
+        mainScroll.post(() -> {
+            int y = 0;
+            View v = target;
+            while (v != null && v != mainScroll) { y += v.getTop(); v = v.getParent() instanceof View ? (View) v.getParent() : null; }
+            mainScroll.smoothScrollTo(0, Math.max(0, y - dp(12)));
+        });
+    }
+
     private void scrollToUpdate() {
         if (mainScroll == null || updHolder == null) return;
         mainScroll.post(() -> {

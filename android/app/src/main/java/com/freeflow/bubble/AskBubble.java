@@ -800,6 +800,14 @@ final class AskBubble {
     // ───────── tap / drag ─────────
 
 
+    /** VoxFlow settings, scrolled to the Smart bubble section. */
+    private void openSettings() {
+        try {
+            c.startActivity(new android.content.Intent(c, MainActivity.class).putExtra("open_smart_bubble", true)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        } catch (Exception e) { Diag.error("open settings", e); }
+    }
+
     private class Drag implements View.OnTouchListener {
         float downX, downY; int startY; boolean dragging, held;
         // a finger wobbles while it holds: only a real move (~16 dp) counts as a drag
@@ -808,11 +816,7 @@ final class AskBubble {
             if (dragging) return;
             held = true;
             root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            if (Math.abs(root.getTranslationX()) > 1 || root.getAlpha() < 0.99f) {
-                // tucked half off the edge: slide fully out first, then open the options
-                root.animate().cancel();
-                root.animate().translationX(0).alpha(1f).setDuration(160).withEndAction(() -> showModeMenu()).start();
-            } else showModeMenu();
+            openSettings();   // hold = straight to settings (modes and lessons are under the waveform now)
         };
 
         @Override public boolean onTouch(View v, MotionEvent e) {

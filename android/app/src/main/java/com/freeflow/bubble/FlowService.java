@@ -1585,9 +1585,9 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             tips.add(new TipOverlay.Tip(ask.view(), L.t("Your smart bubble"), L.t("Always waiting at the edge of your screen."))
                     .point(ask.view(), L.t("Tap and talk"), tap)
                     .list(L.t("Three modes. Its face shows which one is on."),
-                            new TipOverlay.Item(R.drawable.ic_translate, L.t("Translate only"), L.t("Say anything, get it in") + " " + learning),
-                            new TipOverlay.Item(R.drawable.ic_smile, L.t("Mostly translate"), L.t("Translates, and answers questions about words")),
-                            new TipOverlay.Item(R.drawable.ic_ask, L.t("Assistant"), L.t("Quick answers to any question")))
+                            new TipOverlay.Item(R.drawable.ic_mode_translate, L.t("Translate only"), L.t("Say anything, get it in") + " " + learning),
+                            new TipOverlay.Item(R.drawable.ic_mode_lean, L.t("Mostly translate"), L.t("Translates, and answers questions about words")),
+                            new TipOverlay.Item(R.drawable.ic_mode_general, L.t("Assistant"), L.t("Quick answers to any question")))
                     .onShow(() -> { if (ask != null) ask.peek(); }));
         }
 
@@ -1596,7 +1596,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
                 .point(bubble, L.t("Hold me"), L.t("Last dictations") + "\n" + L.t("Settings"))
                 .onShow(() -> { if (ask != null) ask.unpeek(); }));
         if (hasAsk) tips.add(new TipOverlay.Tip(ask.view(), L.t("Press and hold"), null)
-                .point(ask.view(), L.t("Hold me"), L.t("Change the bubble function") + "\n" + L.t("Review") + " " + learning + "\n" + L.t("Settings"))
+                .point(ask.view(), L.t("Hold me"), L.t("Settings"))
                 .onShow(() -> { if (ask != null) ask.peek(); }));
 
         TipOverlay ov = new TipOverlay(this, tips, () -> { if (ask != null) ask.unpeek(); closePopup(); });

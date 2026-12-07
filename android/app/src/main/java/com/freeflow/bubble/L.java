@@ -113,6 +113,12 @@ public final class L {
         add("Which", "Quel", "¿Qué");
         add("Your level", "Votre niveau", "Tu nivel");
         add("Just starting", "Je débute", "Estoy empezando");
+        add("Learning", "J'apprends", "Aprendo");
+        add("Beginner", "Débutant", "Principiante");
+        add("Elementary", "Élémentaire", "Básico");
+        add("Intermediate", "Intermédiaire", "Intermedio");
+        add("Upper intermediate", "Intermédiaire avancé", "Intermedio alto");
+        add("Advanced", "Avancé", "Avanzado");
         add("I get by", "Je me débrouille", "Me defiendo");
         add("Pretty good", "Assez bien", "Bastante bien");
         add("Not right now", "Pas maintenant", "Ahora no");

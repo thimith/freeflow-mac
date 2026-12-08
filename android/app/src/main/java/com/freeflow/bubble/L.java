@@ -47,6 +47,7 @@ public final class L {
         add("Listen", "Écouter", "Escuchar");
         add("Add", "Ajouter", "Añadir");
         add("Loading…", "Chargement…", "Cargando…");
+        add("VoxFlow is now YaVoz. Same app, new name.", "VoxFlow s'appelle maintenant YaVoz. Même appli, nouveau nom.", "VoxFlow ahora se llama YaVoz. La misma app, nuevo nombre.");
         add("New: Spanish lessons — hold the smart bubble and tap Review. Quiz your saved words, discover 10 new words a day, and practise verbs by tense.",
                 "Nouveau : leçons d'espagnol — maintenez la bulle intelligente et touchez Réviser. Quiz sur vos mots, 10 nouveaux mots par jour, et les verbes par temps.",
                 "Nuevo: lecciones de español — mantén la burbuja inteligente y toca Repasar. Quiz de tus palabras, 10 palabras nuevas al día y verbos por tiempo.");

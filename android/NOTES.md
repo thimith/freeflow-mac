@@ -29,7 +29,7 @@ Read this first in a new session. It's the state of the Android app and how Thie
 - Download page: repo `thimith/voxflow` → https://thimith.github.io/voxflow/ (fetches the latest `android-v` release). The share button links there.
 - Remote config: `remote/android.json` (support text, model overrides like `ask_fast_model`).
 - Beta updates in the app: tap the version 7× in settings (`Prefs.betaUpdates`).
-- Last public release: **1.47**. Latest beta at time of writing: **1.61**.
+- Last public release: first YaVoz public release on 8 Dec 2026 (after beta 1.91). What's New ID 13.
 - Dependencies: Konfetti (`nl.dionsegijn:konfetti-xml:2.0.4`), `android.useAndroidX=true`. Size isn't a concern for him ("20 MB is fine") — cool libraries are welcome.
 - Icons: Material Symbols Rounded as VectorDrawables (`res/drawable/ic_*.xml`, viewport 960, `translateY=960`), generated from the `@material-symbols/svg-400` / `svg-300` npm packages (the workspace's shell can install npm packages; it can't browse websites like LottieFiles).
 - Fonts (SIL OFL, `assets/fonts/`): **Fraunces** for big titles/words (≥20 sp bold), **Nunito** for everything else — via `Fonts.apply()` in the `text()` helpers.

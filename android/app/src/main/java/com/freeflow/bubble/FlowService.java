@@ -1532,12 +1532,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
         TextView title = new TextView(this);
         title.setText(theme.matrix ? "> SELECT TARGET_" : all ? "All languages" : "Translate to");
-        boolean stack = theme.mini && !all;   // Mini icons: one tidy column, no title
+        boolean stack = !all;                  // quick menu: one vertical column in every theme (no 2×2 grid)
         title.setTextColor(theme.matrix ? MatrixFx.DIM : Color.argb(170, 255, 255, 255));
         if (theme.matrix) title.setTypeface(Typeface.MONOSPACE);
         title.setTextSize(11);
         title.setPadding(dp(4), 0, 0, dp(4));
-        if (!stack) card.addView(title);
+        if (!(stack && theme.mini)) card.addView(title);   // Mini icons: no title
 
         if (all) {
             ScrollView sv = new ScrollView(this);
@@ -1556,14 +1556,14 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             for (String id : ids) {
                 Langs.Lang l = Langs.byId(id);
                 if (l == null) continue;
-                if (stack) { card.addView(tile(matrixName(l, ids), () -> translate(l)), slim()); n++; continue; }
+                if (stack) { card.addView(tile(theme.matrix || theme.mini ? matrixName(l, ids) : l.flag + "  " + shortName(l), () -> translate(l)), slim()); n++; continue; }
                 if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
                 row.addView(tile(theme.matrix ? matrixName(l, ids) : theme.mini ? shortName(l) : l.flag + "  " + shortName(l), () -> translate(l)), half());
                 n++;
             }
             // "Other" is just one more tile in the grid
             TextView other = tile(L.t("Other"), () -> showMenu(true));
-            if (stack) card.addView(other, slim());   // Mini icons: names only, no globe
+            if (stack) { if (!theme.mini) Icons.lead(other, R.drawable.ic_globe, 16); card.addView(other, slim()); }   // Mini icons: names only, no globe
             else {
                 if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
                 if (!theme.mini) Icons.lead(other, R.drawable.ic_globe, 16);
@@ -1611,7 +1611,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         return p;
     }
 
-    /** Mini icons: one narrow column of language names. */
+    /** Quick Translate menu: one narrow column of languages (every theme). */
     private LinearLayout.LayoutParams slim() {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(132), dp(34));
         p.setMargins(dp(2), dp(1), dp(2), dp(1));

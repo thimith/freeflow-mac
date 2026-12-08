@@ -1,6 +1,7 @@
 package com.freeflow.bubble;
 
 import android.graphics.Canvas;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Paint;
 import android.graphics.Path;
 
@@ -18,6 +19,20 @@ final class MiniFx {
 
     /** Icon "radius" handed to the BubbleButton icon painters (~18 dp tall icons). */
     static final float ICON_DP = 18f;
+
+    /** Frosted dark backing: the pill behind the three icons, the circle behind the smart bubble,
+     *  and slim chips behind the smart bubble's small labels. Dark see-through so white stays readable. */
+    static final int FROST = 0x940E1014, FROST_EDGE = 0x1AFFFFFF;
+    static GradientDrawable frost(float dp, boolean oval, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        if (oval) g.setShape(GradientDrawable.OVAL); else g.setCornerRadius(radiusDp * dp);
+        g.setColor(FROST);
+        g.setStroke(Math.max(1, Math.round(dp)), FROST_EDGE);
+        return g;
+    }
+
+    /** Icons follow Bubble size: Small / Medium / Large buttons (34 / 40 / 46 dp) → ~15 / 18 / 21 dp icons. */
+    static float iconScale(float viewPx, float dp) { return viewPx <= 0 ? 1f : Math.max(0.7f, Math.min(1.3f, viewPx / (40f * dp))); }
 
     /** Smart bubble mode label colour: Translate only teal, Mostly translate amber, Assistant violet. */
     static int modeColor(String mode) {

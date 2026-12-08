@@ -73,7 +73,7 @@ final class AskBubble {
         g.setShape(GradientDrawable.OVAL);
         g.setColor(theme.capsule);
         g.setStroke(Math.max(1, dp(1)), theme.stroke);
-        root.setBackground(theme.mini ? null : theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : g);
+        root.setBackground(theme.mini ? MiniFx.frost(dp, true, 0) : theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : g);
         root.setPadding(dp(3), dp(3), dp(3), dp(3));
         root.addView(btn, new FrameLayout.LayoutParams(size - dp(6), size - dp(6)));
         // icon in the theme's own icon colour: white on dark bubbles, dark on the light themes (Glass, Bubblegum)
@@ -249,6 +249,7 @@ final class AskBubble {
         hideStrip();
         holdScreen(true);
         RecordingStrip st = new RecordingStrip(c, theme, host::askCancel);
+        st.setMiniScale(prefs.bubbleBtnDp() / 40f);
         st.setElevation(theme.mini ? 0 : dp(10));
         int sh = dp(prefs.bubbleBtnDp()) + RecordingStrip.extraHeight(theme, dp);   // same size as the dictation strip
         st.setSide(!onLeft());   // Mini icons: the wave starts by the icon, the × at the far end
@@ -308,11 +309,11 @@ final class AskBubble {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(8));
         g.setColor(0xCC1E1E28);
-        if (theme.mini) {   // Mini icons: just small words in the mode's colour
+        if (theme.mini) {   // Mini icons: small white words on a slim frosted chip (no mode colours)
             t.setTextSize(11);
-            t.setTextColor(MiniFx.modeColor(m));
-            t.setShadowLayer(dp(3), 0, dp(0.5f), 0xCC000000);
-            t.setPadding(dp(2), dp(2), dp(2), dp(2));
+            t.setTextColor(0xFFF2F4F7);
+            t.setPadding(dp(8), dp(2), dp(8), dp(2));
+            t.setBackground(MiniFx.frost(dp, false, 9));
         } else t.setBackground(g);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -597,6 +598,8 @@ final class AskBubble {
     /** Mini icons: Type it · Lessons · Mode as small words under the icon. */
     private void miniWords(LinearLayout row) {
         row.setGravity(Gravity.CENTER_VERTICAL | (onLeft() ? Gravity.LEFT : Gravity.RIGHT));
+        row.setBackground(MiniFx.frost(dp, false, 12));   // slim frosted chip so white words read on any app
+        row.setPadding(dp(4), 0, dp(4), 0);
         row.addView(word(L.t("Type it"), v -> host.askTypeInstead()));
         row.addView(word("·", null));
         row.addView(word(L.t("Lessons"), v -> host.askOpenLessons()));
@@ -608,7 +611,7 @@ final class AskBubble {
             syncMode();
             showModeTag();   // the little label shows the new name (in its colour)
         }));
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(FlowService.STRIP_W + 40), WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
@@ -624,9 +627,8 @@ final class AskBubble {
         t.setText(s);
         t.setTextSize(12);
         t.setTypeface(Fonts.body(c, true));
-        t.setTextColor(0xE6FFFFFF);
-        t.setShadowLayer(dp(3), 0, dp(0.5f), 0xDD000000);   // readable on light and dark apps
-        t.setPadding(l == null ? dp(1) : dp(6), dp(8), l == null ? dp(1) : dp(6), dp(8));   // ~36 dp tall touch area
+        t.setTextColor(0xE6FFFFFF);   // sits on the frosted chip
+        t.setPadding(l == null ? dp(1) : dp(6), dp(6), l == null ? dp(1) : dp(6), dp(6));   // ~30 dp tall touch area
         if (l != null) t.setOnClickListener(l);
         return t;
     }

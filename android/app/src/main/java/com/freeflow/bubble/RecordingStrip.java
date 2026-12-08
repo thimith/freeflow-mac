@@ -135,6 +135,10 @@ public class RecordingStrip extends View {
     // ── Mini icons: transparent window, one thin wave line from the bubble side, × at the far end ──
     private boolean bubbleOnRight = true;
     private float miniLevel;
+    private float miniK = 1f;
+
+    /** Mini icons: line thickness and × follow Bubble size (Small / Medium / Large). */
+    public void setMiniScale(float k) { miniK = Math.max(0.7f, Math.min(1.3f, k)); invalidate(); }
 
     /** Mini icons: which side the bubble is on, so the line starts next to it and the × sits at the far end. */
     public void setSide(boolean bubbleRight) { bubbleOnRight = bubbleRight; invalidate(); }
@@ -146,24 +150,25 @@ public class RecordingStrip extends View {
         float near = bubbleOnRight ? getWidth() - 2 * dp : 2 * dp;          // the end next to the bubble
         float far = bubbleOnRight ? xX + 10 * dp : xX - 10 * dp;            // just before the ×
         long t = SystemClock.uptimeMillis();
+        float d = dp * miniK;
         if (discardAt > 0) {   // thrown away: the line flattens and fades
             float a = Math.max(0f, 1f - (SystemClock.elapsedRealtime() - discardAt) / (float) FLATTEN_MS);
             if (a <= 0) return;
             c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * a));
-            MiniFx.wave(c, near, far, cy, 0, t, dp, bar);
+            MiniFx.wave(c, near, far, cy, 0, t, d, bar);
             c.restore();
             postInvalidateOnAnimation();
             return;
         }
         if (status != null || workStart != 0) {   // working: faint line, a green dash slides along it
-            MiniFx.work(c, near, xX, cy, t, dp, bar);
+            MiniFx.work(c, near, xX, cy, t, d, bar);
             postInvalidateOnAnimation();
             return;
         }
         float lv = levels[levels.length - 1] * 0.6f + levels[levels.length - 2] * 0.4f;
         miniLevel = miniLevel * 0.7f + lv * 0.3f;
-        MiniFx.wave(c, near, far, cy, miniLevel, t, dp, bar);
-        MiniFx.cross(c, xX, cy, 3.4f * dp, dp, pressedX, bar);
+        MiniFx.wave(c, near, far, cy, miniLevel, t, d, bar);
+        MiniFx.cross(c, xX, cy, 3.4f * d, d, pressedX, bar);
         postInvalidateOnAnimation();
     }
 

@@ -1046,7 +1046,7 @@ public class MainActivity extends Activity {
             cell.setBackground(g);
             cell.addView(miniBubble(t), new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
             cell.setContentDescription(t.name);
-            cell.setOnClickListener(v -> { prefs.theme(t.id); FlowService.reload(); buildThemes(); buildLegend(); });
+            cell.setOnClickListener(v -> { prefs.theme(t.id); FlowService.reload(); buildThemes(); buildLegend(); refreshSizePreview(); });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
             if (i % perRow != perRow - 1) cl.setMarginEnd(dp(8));
             row.addView(cell, cl);
@@ -2397,7 +2397,8 @@ public class MainActivity extends Activity {
         // live preview: the real writing bubble at the chosen size, in your theme
         android.widget.FrameLayout preview = new android.widget.FrameLayout(this);
         preview.setMinimumHeight(dp(3 * 46 + 2 * 5 + 10));
-        preview.addView(sizedBubble(Theme.byId(prefs.theme()), prefs.bubbleBtnDp()), new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        sizePreview = preview;
+        refreshSizePreview();
         LinearLayout head = hrow();
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(text("Bubble size", 16, true, TEXT), new LinearLayout.LayoutParams(0, -2, 1));
@@ -2416,8 +2417,7 @@ public class MainActivity extends Activity {
                 if (!user || v == prefs.bubbleSize()) return;
                 prefs.bubbleSize(v);
                 val.setText(L.t(names[v]));
-                preview.removeAllViews();
-                preview.addView(sizedBubble(Theme.byId(prefs.theme()), prefs.bubbleBtnDp()), new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+                refreshSizePreview();
                 FlowService.reload();
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
@@ -2439,13 +2439,23 @@ public class MainActivity extends Activity {
         return outer;
     }
 
+    private android.widget.FrameLayout sizePreview;
+
+    /** Redraws the size preview in the current theme and size (slider moved or theme picked). */
+    private void refreshSizePreview() {
+        if (sizePreview == null) return;
+        sizePreview.removeAllViews();
+        sizePreview.addView(sizedBubble(Theme.byId(prefs.theme()), prefs.bubbleBtnDp()), new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+    }
+
     /** The writing bubble exactly as FlowService builds it (same padding, button size and gap), for the size preview. */
     private View sizedBubble(Theme t, int btnDp) {
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
         b.setGravity(Gravity.CENTER_HORIZONTAL);
         b.setPadding(dp(4), dp(5), dp(4), dp(5));
-        if (!t.mini) {
+        if (t.mini) b.setBackground(MiniFx.frost(getResources().getDisplayMetrics().density, false, 40));   // frosted pill
+        else {
             GradientDrawable cap = new GradientDrawable();
             cap.setColor(t.capsule);
             cap.setCornerRadius(t.cornerDp < 0 ? dp(40) : dp(t.cornerDp));

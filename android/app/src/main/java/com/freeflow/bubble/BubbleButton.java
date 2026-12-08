@@ -254,7 +254,8 @@ public class BubbleButton extends View {
 
     /** Bare white icon with a soft shadow; green check when done; the wave line lives in the RecordingStrip. */
     private void drawMini(Canvas c, float cx, float cy) {
-        if (state == State.DONE || state == State.WHITE) { MiniFx.check(c, cx, cy, dp, miniP); return; }
+        float k = MiniFx.iconScale(Math.min(getWidth(), getHeight()), dp);   // icons follow Bubble size
+        if (state == State.DONE || state == State.WHITE) { MiniFx.check(c, cx, cy, dp * k, miniP); return; }
         float a = state == State.IDLE && siblingLive() ? 0.28f : 1f;
         if (state == State.BUSY) {   // a gentle breathe while it works (the green dash runs in the strip)
             a = 0.6f + 0.4f * (float) (Math.sin(android.os.SystemClock.uptimeMillis() / 220.0) + 1) / 2f;
@@ -262,11 +263,11 @@ public class BubbleButton extends View {
         }
         int col = state == State.ERROR ? MiniFx.GREY : MiniFx.ICON;
         float s = holdStart != 0 ? 0.85f : 1f;
-        float r = MiniFx.ICON_DP * dp;
+        float r = MiniFx.ICON_DP * dp * k;
         c.save();
         c.scale(s, s, cx, cy);
         if (miniIcon != null) {
-            int half = Math.round(10 * dp);
+            int half = Math.round(10 * dp * k);
             // fake shadow: the same icon in translucent black, nudged down, then the white one on top
             miniIcon.setBounds((int) cx - half, (int) (cy + 0.8f * dp) - half, (int) cx + half, (int) (cy + 0.8f * dp) + half);
             miniIcon.setTint(0x66000000);
@@ -280,7 +281,7 @@ public class BubbleButton extends View {
             icon.setAlpha(Math.round(255 * a));
             text.setColor(col);
             text.setAlpha(Math.round(255 * a));
-            icon.setStrokeWidth(1.8f * dp);
+            icon.setStrokeWidth(1.8f * dp * k);
             MiniFx.shadow(icon, dp);
             MiniFx.shadow(text, dp);
             if (state == State.ERROR) {

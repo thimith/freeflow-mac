@@ -376,8 +376,8 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
         capsule.setColor(theme.capsule);
         capsule.setCornerRadius(theme.cornerDp < 0 ? dp(40) : dp(theme.cornerDp));
         capsule.setStroke(Math.max(1, dp(1)), theme.stroke);   // same thin border as the smart bubble
-        bubble.setBackground(theme.mini ? null : theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : capsule);
-        bubble.setElevation(theme.mini ? 0 : dp(12));   // Mini icons: no capsule, just the icons
+        bubble.setBackground(theme.mini ? MiniFx.frost(screen().density, false, 40) : theme.matrix ? new MatrixFx.PixelDrawable(theme.capsule, theme.stroke, Math.max(1, dp(1)), dp(2.5f)) : capsule);
+        bubble.setElevation(theme.mini ? 0 : dp(12));   // Mini icons: flat frosted pill, no shadow
 
         edit = new BubbleButton(this, BubbleButton.Kind.EDIT, theme);
         tr = new BubbleButton(this, BubbleButton.Kind.TRANSLATE, theme);
@@ -1278,6 +1278,7 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private void showCancel() {
         hideCancel();
         RecordingStrip st = new RecordingStrip(this, theme, this::cancelDictation);
+        st.setMiniScale(prefs.bubbleBtnDp() / 40f);
         st.setElevation(dp(10));
         // same height as a bubble button → the ✕ is exactly the size of the stop circle
         int hgt = dp(prefs.bubbleBtnDp()) + RecordingStrip.extraHeight(theme, getResources().getDisplayMetrics().density);
@@ -1531,11 +1532,12 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
         TextView title = new TextView(this);
         title.setText(theme.matrix ? "> SELECT TARGET_" : all ? "All languages" : "Translate to");
+        boolean stack = theme.mini && !all;   // Mini icons: one tidy column, no title
         title.setTextColor(theme.matrix ? MatrixFx.DIM : Color.argb(170, 255, 255, 255));
         if (theme.matrix) title.setTypeface(Typeface.MONOSPACE);
         title.setTextSize(11);
         title.setPadding(dp(4), 0, 0, dp(4));
-        card.addView(title);
+        if (!stack) card.addView(title);
 
         if (all) {
             ScrollView sv = new ScrollView(this);
@@ -1554,15 +1556,19 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             for (String id : ids) {
                 Langs.Lang l = Langs.byId(id);
                 if (l == null) continue;
+                if (stack) { card.addView(tile(matrixName(l, ids), () -> translate(l)), slim()); n++; continue; }
                 if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
                 row.addView(tile(theme.matrix ? matrixName(l, ids) : theme.mini ? shortName(l) : l.flag + "  " + shortName(l), () -> translate(l)), half());
                 n++;
             }
             // "Other" is just one more tile in the grid
-            if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
             TextView other = tile(L.t("Other"), () -> showMenu(true));
-            if (!theme.mini) Icons.lead(other, R.drawable.ic_globe, 16);   // Mini icons: names only, no flags
-            row.addView(other, half());
+            if (stack) card.addView(other, slim());   // Mini icons: names only, no globe
+            else {
+                if (n % 2 == 0) { row = new LinearLayout(this); card.addView(row); }
+                if (!theme.mini) Icons.lead(other, R.drawable.ic_globe, 16);
+                row.addView(other, half());
+            }
         }
 
         FrameLayout root = new FrameLayout(this);
@@ -1602,6 +1608,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
     private LinearLayout.LayoutParams half() {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(92), dp(36));
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
+        return p;
+    }
+
+    /** Mini icons: one narrow column of language names. */
+    private LinearLayout.LayoutParams slim() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(132), dp(34));
+        p.setMargins(dp(2), dp(1), dp(2), dp(1));
         return p;
     }
 

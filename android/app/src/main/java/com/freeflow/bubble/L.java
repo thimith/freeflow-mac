@@ -876,6 +876,11 @@ public final class L {
         add("Turned on",
                 "Activée",
                 "Activada");
+        add("Alert me if the bubble gets switched off", "M'avertir si la bulle est désactivée", "Avisarme si la burbuja se desactiva");
+        add("A quiet notification with a shortcut to turn it back on.", "Une notification discrète avec un raccourci pour la réactiver.", "Una notificación discreta con un acceso directo para reactivarla.");
+        add("Bubble status", "État de la bulle", "Estado de la burbuja");
+        add("Bubble is off", "La bulle est désactivée", "La burbuja está desactivada");
+        add("Android switched it off. Tap to turn it back on.", "Android l'a désactivée. Touchez pour la réactiver.", "Android la desactivó. Toca para reactivarla.");
         add("Vibrate on tap",
                 "Vibrer au toucher",
                 "Vibrar al tocar");

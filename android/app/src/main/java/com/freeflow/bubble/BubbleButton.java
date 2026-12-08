@@ -317,7 +317,8 @@ public class BubbleButton extends View {
             ring.setColor(LINE);
             c.drawCircle(cx, cy, r * 0.95f, ring);
         } else {
-            float speed = state == State.BUSY ? 14f : recording() ? 2.5f : state == State.DONE ? 3f : 1.2f;
+            // idle: the rings stand still (no redraws, no battery); they only turn while recording / working
+            float speed = state == State.BUSY ? 14f : recording() ? 2.5f : state == State.DONE ? 3f : 0f;
             spin = (spin + speed) % 360;
             spinB = (spinB - speed * 0.7f) % 360;
             float ro = r * 0.95f, ri = r * 0.76f;
@@ -337,9 +338,7 @@ public class BubbleButton extends View {
             ring.setStrokeWidth(1f * dp);
             ring.setColor(CYAN);
             c.drawCircle(cx, cy, core, ring);
-            // idle: a slow spin at ~20 fps (easy on the battery); talking/processing: smooth
             if (recording() || state == State.BUSY || state == State.DONE) postInvalidateOnAnimation();
-            else postInvalidateDelayed(50);
         }
 
         int iconColor = state == State.ERROR ? 0xFFFF9F0A : state == State.DONE ? 0xFFFFFFFF : active ? 0xFFE6FDFF : ICON;

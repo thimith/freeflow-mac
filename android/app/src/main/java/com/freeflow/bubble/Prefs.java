@@ -124,6 +124,9 @@ public final class Prefs {
     public boolean pauseMedia() { return p.getBoolean("pauseMedia", true); }
     public void pauseMedia(boolean v) { p.edit().putBoolean("pauseMedia", v).apply(); }
     public void haptics(boolean v) { p.edit().putBoolean("haptics", v).apply(); }
+    /** Notify me if Android switches the bubble off (on by default). */
+    public boolean offAlert() { return p.getBoolean("offAlert", true); }
+    public void offAlert(boolean v) { p.edit().putBoolean("offAlert", v).apply(); }
 
     /** Your main language (explanations are written in it). Defaults to the first language you speak. */
     public String primaryLanguage() {

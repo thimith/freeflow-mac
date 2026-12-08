@@ -80,10 +80,16 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
 
     @Override
     protected void onServiceConnected() {
+        // a crash here would make Android switch the bubble off: log it and carry on instead
+        try { startUp(); } catch (Throwable t) { Diag.error("start", t); }
+    }
+
+    private void startUp() {
         instance = this;
         prefs = new Prefs(this);
         Diag.init(this);
         Diag.log("service started");
+        BubbleWatch.serviceStarted(this);
         Remote.refresh(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         Mic.setListener(this);
@@ -217,11 +223,13 @@ public class FlowService extends AccessibilityService implements Mic.Listener, A
             if (shown) { Diag.log("smart-bubble type box → hide writing bubble"); setShown(false); closePopup(); }
             return;
         }
+        boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
+        boolean kbd = keyboardVisible();
+        // the usual case (no keyboard, bubble hidden): nothing to show, so skip searching the screen and logging
+        if (prefs.onlyWithKeyboard() && !kbd && !waitingForKeyboard && !shown) { missRetries = 0; return; }
         AccessibilityNodeInfo f = focusedEditable();
         // our own "type it" box for the smart bubble isn't a place for the writing bubble
         if (f != null && f.getPackageName() != null && getPackageName().contentEquals(f.getPackageName()) && ask != null && ask.typing()) f = null;
-        boolean waitingForKeyboard = android.os.SystemClock.uptimeMillis() < focusGraceUntil;
-        boolean kbd = keyboardVisible();
         boolean show = f != null && !f.isPassword() && (!prefs.onlyWithKeyboard() || waitingForKeyboard || kbd)
                 && bubble != null && bubble.getChildCount() > 0;   // every feature switched off → no bubble
         if (f == null && kbd) {

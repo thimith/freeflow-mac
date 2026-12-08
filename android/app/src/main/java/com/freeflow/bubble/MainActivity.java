@@ -424,6 +424,8 @@ public class MainActivity extends Activity {
 
         LinearLayout more = card(adv, "⚙️", "More bubble options", null);
         more.addView(toggle("Vibrate on tap", null, prefs.haptics(), BLUE, prefs::haptics));
+        more.addView(toggle("Alert me if the bubble gets switched off", "A quiet notification with a shortcut to turn it back on.",
+                prefs.offAlert(), BLUE, v -> { prefs.offAlert(v); if (!v) BubbleWatch.cancel(this); }));
         more.addView(toggle("Pause music and videos while I talk", "YouTube, Spotify and others pause while you record, then carry on.", prefs.pauseMedia(), BLUE, prefs::pauseMedia));
         LinearLayout r = hrow();
         r.setPadding(0, dp(6), 0, 0);
@@ -650,6 +652,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         FlowService.syncWithSettings();   // bubbles on screen always match these settings
+        try { BubbleWatch.check(this); } catch (Throwable t) { Diag.error("watch", t); }
         if (usedLine != null) usedLine.setText(usedText());
         // coming back to YaVoz: look for updates again (at most every 15 min)
         if (wizardStep < 0 && updHolder != null && System.currentTimeMillis() - lastUpdateCheck > 15 * 60_000L) checkUpdatesNow(false);
